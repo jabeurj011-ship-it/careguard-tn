@@ -145,13 +145,24 @@ jobs:
           from pathlib import Path
           import re
 
+          vg = Path('android/variables.gradle')
+          if vg.exists():
+              vs = vg.read_text()
+              vs = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', vs)
+              vg.write_text(vs)
+
           bg = Path('android/app/build.gradle')
           s = bg.read_text()
           s = re.sub(r'versionCode\s+\d+', 'versionCode ${{ github.run_number }}', s)
+          s = re.sub(r'minSdkVersion\s+\d+', 'minSdkVersion 26', s)
           bg.write_text(s)
 
           mf = Path('android/app/src/main/AndroidManifest.xml')
           m = mf.read_text()
+          if 'android:allowBackup=' in m:
+              m = re.sub(r'android:allowBackup="(true|false)"', 'android:allowBackup="false"', m)
+          else:
+              m = m.replace('<application', '<application android:allowBackup="false"', 1)
           perms = [
               'android.permission.POST_NOTIFICATIONS',
               'android.permission.SCHEDULE_EXACT_ALARM',
@@ -221,7 +232,7 @@ jobs:
           mf = Path('android/app/src/main/AndroidManifest.xml')
           m = mf.read_text(encoding='utf-8')
           if 'SoinsDarAlarmService' not in m:
-              decls = base64.b64decode('ICAgICAgICA8c2VydmljZQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5Tb2luc0RhckFsYXJtU2VydmljZSIKICAgICAgICAgICAgYW5kcm9pZDpleHBvcnRlZD0iZmFsc2UiCiAgICAgICAgICAgIGFuZHJvaWQ6Zm9yZWdyb3VuZFNlcnZpY2VUeXBlPSJtZWRpYVBsYXliYWNrIiAvPgogICAgICAgIDxhY3Rpdml0eQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5Tb2luc0RhckFsYXJtQWN0aXZpdHkiCiAgICAgICAgICAgIGFuZHJvaWQ6ZXhwb3J0ZWQ9InRydWUiCiAgICAgICAgICAgIGFuZHJvaWQ6c2hvd1doZW5Mb2NrZWQ9InRydWUiCiAgICAgICAgICAgIGFuZHJvaWQ6dHVyblNjcmVlbk9uPSJ0cnVlIgogICAgICAgICAgICBhbmRyb2lkOmxhdW5jaE1vZGU9InNpbmdsZVRvcCIKICAgICAgICAgICAgYW5kcm9pZDpleGNsdWRlRnJvbVJlY2VudHM9InRydWUiCiAgICAgICAgICAgIGFuZHJvaWQ6dGhlbWU9IkBhbmRyb2lkOnN0eWxlL1RoZW1lLkRldmljZURlZmF1bHQuTm9BY3Rpb25CYXIuRnVsbHNjcmVlbiIgLz4KICAgICAgICA8cmVjZWl2ZXIgYW5kcm9pZDpuYW1lPSIuU29pbnNEYXJBbGFybVJlY2VpdmVyIiBhbmRyb2lkOmV4cG9ydGVkPSJmYWxzZSIgLz4KICAgICAgICA8cmVjZWl2ZXIgYW5kcm9pZDpuYW1lPSIuU29pbnNEYXJCb290UmVjZWl2ZXIiIGFuZHJvaWQ6ZXhwb3J0ZWQ9InRydWUiPgogICAgICAgICAgICA8aW50ZW50LWZpbHRlcj4KICAgICAgICAgICAgICAgIDxhY3Rpb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5hY3Rpb24uQk9PVF9DT01QTEVURUQiIC8+CiAgICAgICAgICAgICAgICA8YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLlRJTUVfU0VUIiAvPgogICAgICAgICAgICAgICAgPGFjdGlvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmFjdGlvbi5USU1FWk9ORV9DSEFOR0VEIiAvPgogICAgICAgICAgICA8L2ludGVudC1maWx0ZXI+CiAgICAgICAgPC9yZWNlaXZlcj4KICAgIDwvYXBwbGljYXRpb24+').decode('utf-8')
+              decls = base64.b64decode('ICAgICAgICA8c2VydmljZQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5Tb2luc0RhckFsYXJtU2VydmljZSIKICAgICAgICAgICAgYW5kcm9pZDpleHBvcnRlZD0iZmFsc2UiCiAgICAgICAgICAgIGFuZHJvaWQ6Zm9yZWdyb3VuZFNlcnZpY2VUeXBlPSJtZWRpYVBsYXliYWNrIiAvPgogICAgICAgIDxhY3Rpdml0eQogICAgICAgICAgICBhbmRyb2lkOm5hbWU9Ii5Tb2luc0RhckFsYXJtQWN0aXZpdHkiCiAgICAgICAgICAgIGFuZHJvaWQ6ZXhwb3J0ZWQ9ImZhbHNlIgogICAgICAgICAgICBhbmRyb2lkOnNob3dXaGVuTG9ja2VkPSJ0cnVlIgogICAgICAgICAgICBhbmRyb2lkOnR1cm5TY3JlZW5Pbj0idHJ1ZSIKICAgICAgICAgICAgYW5kcm9pZDpsYXVuY2hNb2RlPSJzaW5nbGVUb3AiCiAgICAgICAgICAgIGFuZHJvaWQ6ZXhjbHVkZUZyb21SZWNlbnRzPSJ0cnVlIgogICAgICAgICAgICBhbmRyb2lkOnRoZW1lPSJAYW5kcm9pZDpzdHlsZS9UaGVtZS5EZXZpY2VEZWZhdWx0Lk5vQWN0aW9uQmFyLkZ1bGxzY3JlZW4iIC8+CiAgICAgICAgPHJlY2VpdmVyIGFuZHJvaWQ6bmFtZT0iLlNvaW5zRGFyQWxhcm1SZWNlaXZlciIgYW5kcm9pZDpleHBvcnRlZD0iZmFsc2UiIC8+CiAgICAgICAgPHJlY2VpdmVyIGFuZHJvaWQ6bmFtZT0iLlNvaW5zRGFyQm9vdFJlY2VpdmVyIiBhbmRyb2lkOmV4cG9ydGVkPSJ0cnVlIj4KICAgICAgICAgICAgPGludGVudC1maWx0ZXI+CiAgICAgICAgICAgICAgICA8YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLkJPT1RfQ09NUExFVEVEIiAvPgogICAgICAgICAgICAgICAgPGFjdGlvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQuaW50ZW50LmFjdGlvbi5USU1FX1NFVCIgLz4KICAgICAgICAgICAgICAgIDxhY3Rpb24gYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5hY3Rpb24uVElNRVpPTkVfQ0hBTkdFRCIgLz4KICAgICAgICAgICAgPC9pbnRlbnQtZmlsdGVyPgogICAgICAgIDwvcmVjZWl2ZXI+CiAgICA8L2FwcGxpY2F0aW9uPg==').decode('utf-8')
               m = m.replace('    </application>', decls, 1)
               mf.write_text(m, encoding='utf-8')
           PYEOF
