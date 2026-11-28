@@ -102,7 +102,7 @@
     <div class="cg-card p-4 space-y-3">
       <div>
         <h2 id="fnHeading" class="text-lg font-black text-[#0A4D68]">🩺 طلب ممرض لقريبك</h2>
-        <p id="fnSub" class="text-xs font-bold text-[#4A657A]">ممرضون موثّقون في تونس مرتبون حسب القرب</p>
+        <p id="fnSub" class="text-xs font-bold text-[#4A657A]">يرسل طلبك لأقرب ممرض موثق متاح في ولاية قابس</p>
       </div>
       <select id="careReasonSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-bold text-[#0B2538]">
         <option value="💉 حقنة / إبرة">💉 حقنة / إبرة (Injection)</option>
@@ -124,7 +124,6 @@
         <span id="bcBadge" class="shrink-0 rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white">⚡ إرسال</span>
       </button>
       <div id="fnStatus" class="hidden rounded-2xl border border-emerald-400 bg-emerald-50 px-3 py-2 text-center text-xs font-black text-[#0A4D68]"></div>
-      <div id="nursesList" class="space-y-2.5"></div>
     </div>
 
     <div class="grid grid-cols-2 gap-2.5">
@@ -217,7 +216,6 @@
   let user = null;
   let linkedCards = [];
   let chatSeniorId = null;
-  let cachedNurses = [];
 
   function switchTab(tab) {
     $('secHome').classList.toggle('hidden', tab !== 'home');
@@ -226,7 +224,6 @@
     $('navHome').className = 'flex flex-col items-center gap-0.5 ' + (tab === 'home' ? 'text-[#0A4D68]' : 'text-[#4A657A]');
     $('navAlerts').className = 'flex flex-col items-center gap-0.5 ' + (tab === 'alerts' ? 'text-[#0A4D68]' : 'text-[#4A657A]');
     $('navNurse').className = 'flex flex-col items-center gap-0.5 ' + (tab === 'nurse' ? 'text-[#0A4D68]' : 'text-[#4A657A]');
-    if (tab === 'nurse') loadNurses();
   }
 
   function applyTexts() {
@@ -237,6 +234,7 @@
     $('navHomeLbl').textContent = isFr ? 'Suivi' : 'المتابعة';
     $('navAlertsLbl').textContent = isFr ? 'Alertes' : 'التنبيهات';
     $('navNurseLbl').textContent = isFr ? 'Infirmier' : 'طلب ممرض';
+    $('fnSub').textContent = isFr ? 'Demande envoyée au 1er infirmier vérifié à Gabès' : 'يرسل طلبك لأقرب ممرض موثق متاح في ولاية قابس';
     $('bcTitle').textContent = isFr ? '⚡ 1er infirmier disponible' : '⚡ طلب أقرب ممرض متاح الآن';
     $('bcSub').textContent = isFr ? 'Envoyé à tous — le 1er qui accepte vient' : 'يرسل الطلب للجميع — أول ممرض يقبل يحضر';
     $('switchRoleBtn').textContent = isFr ? '🔄 Changer de rôle' : '🔄 تغيير الدور';
@@ -630,42 +628,6 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     box.scrollTop = box.scrollHeight;
   }
 
-  async function loadNurses() {
-    const { data } = await S.client.from('nurse_profiles').select('id, user_id, full_name, credential, credential_type, gender, country, region, city, city_zip, phone, years_exp, languages, specialties, base_lat, base_lng, verification_status, directory_opt_in, is_banned, suspended_until').eq('country', 'TN').eq('directory_opt_in', true).eq('verification_status', 'verified').eq('region', 'Gabès').neq('is_banned', true);
-    const nowMs = Date.now();
-    cachedNurses = (data || []).filter((n) => !(n.suspended_until && new Date(n.suspended_until).getTime() > nowMs));
-    renderNurses();
-  }
-
-  function renderNurses() {
-    const isFr = S.getLang() === 'fr';
-    const gPref = $('genderPrefSel').value;
-    const list = cachedNurses.filter((n) => gPref === 'any' || (n.gender || 'male') === gPref);
-    const box = $('nursesList');
-    box.replaceChildren();
-    if (!list.length) {
-      const emp = document.createElement('p');
-      emp.className = 'text-center text-xs font-bold text-[#4A657A] py-4';
-      emp.textContent = isFr ? 'Aucun infirmier trouvé.' : 'لا يوجد ممرضون مطابقون حالياً.';
-      box.appendChild(emp);
-      return;
-    }
-    list.forEach((n) => {
-      const c = document.createElement('div');
-      c.className = 'rounded-2xl border border-[#CFE3F5] bg-white p-3.5 space-y-2';
-      const nm = document.createElement('p');
-      nm.className = 'text-sm font-black text-[#0B2538]';
-      nm.textContent = `${n.full_name || 'ممرض'} • ${n.region ? S.formatGovLabel(n.region) : 'تونس'}` + (n.city_zip ? ` (${n.city_zip})` : '');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'tap-btn w-full rounded-xl bg-[#0A4D68] px-3 py-2 text-xs font-black text-white';
-      btn.textContent = isFr ? '📋 Demander une visite' : '📋 طلب زيارة';
-      btn.addEventListener('click', () => sendNurseReq('direct', n.user_id, n.full_name));
-      c.append(nm, btn);
-      box.appendChild(c);
-    });
-  }
-
   async function sendNurseReq(mode, nurseUid, nurseName) {
     const st = $('fnStatus');
     const isFr = S.getLang() === 'fr';
@@ -759,7 +721,15 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     try { initGps = JSON.parse(localStorage.getItem('cg_v2_init_gps') || 'null'); } catch (_) {}
     const sLat = (sp && sp.home_lat) ? sp.home_lat : (initGps && initGps.lat ? Number(initGps.lat) : null);
     const sLng = (sp && sp.home_lng) ? sp.home_lng : (initGps && initGps.lng ? Number(initGps.lng) : null);
-    const reqGov = (sLat && sLng) ? S.detectTnGovernorate(sLat, sLng) : '';
+    const reqGov = (sLat && sLng) ? S.detectTnGovernorate(sLat, sLng) : 'Gabès';
+    if (reqGov && S.normGov(reqGov) !== S.normGov('Gabès')) {
+      st.className = 'rounded-2xl border border-amber-400 bg-amber-50 px-3 py-2 text-center text-xs font-black text-amber-950';
+      st.textContent = isFr
+        ? '📍 Phase pilote : le service infirmier est réservé au gouvernorat de Gabès pour le moment.'
+        : '📍 المرحلة التجريبية الأولى لخدمة التمريض مخصّصة لولاية قابس فقط حالياً.';
+      st.classList.remove('hidden');
+      return;
+    }
     const basePayload = {
       senior_id: sp ? sp.id : null,
       requester_user_id: user.id,
@@ -792,7 +762,6 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
   $('navAlerts').addEventListener('click', () => switchTab('alerts'));
   $('navNurse').addEventListener('click', () => switchTab('nurse'));
   $('refreshBtn').addEventListener('click', loadFamilyData);
-  $('genderPrefSel').addEventListener('change', renderNurses);
   $('broadcastBtn').addEventListener('click', () => sendNurseReq('open', null, null));
   $('closeChatBtn').addEventListener('click', () => $('chatModal').classList.add('hidden'));
   $('langBtn').addEventListener('click', () => { S.setLang(S.getLang() === 'fr' ? 'ar' : 'fr'); applyTexts(); renderFamilyCards(); });
