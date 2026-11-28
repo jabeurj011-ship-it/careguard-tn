@@ -55,8 +55,8 @@
         <button id="refreshBtn" type="button" class="rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2.5 py-1 text-xs font-black text-[#0A4D68]">🔄 تحديث</button>
       </div>
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-        <input id="linkCodeInput" type="text" dir="ltr" placeholder="CG-123456" class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase" />
-        <select id="linkRelationSel" class="shrink-0 rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2.5 py-2 text-xs font-black text-[#0B2538]">
+        <input id="linkCodeInput" type="text" dir="ltr" placeholder="CG-123456" class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase"  aria-label="CG-123456" />
+        <select id="linkRelationSel" class="shrink-0 rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2.5 py-2 text-xs font-black text-[#0B2538]" aria-label="linkRelationSel">
           <option value="ابن">ابن</option>
           <option value="ابنة">ابنة</option>
           <option value="أخ">أخ</option>
@@ -72,7 +72,7 @@
         <button id="famCatPatientBtn" type="button" class="rounded-lg bg-white py-1.5 text-xs font-black text-[#0B2538] border border-[#C2DBF0]">🩺 عائلة مريض</button>
       </div>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <input id="famPhoneInput" type="tel" dir="ltr" placeholder="رقم هاتفك الدولي إجباري * (+33 / +216 ...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold" />
+        <input id="famPhoneInput" type="tel" dir="ltr" placeholder="رقم هاتفك الدولي إجباري * (+33 / +216 ...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold"  aria-label="رقم هاتفك الدولي إجباري * (+33 / +216 ...)" />
         <div class="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5">
           <button id="famGpsBtn" type="button" class="tap-btn shrink-0 rounded-lg bg-[#0A4D68] px-2.5 py-1.5 text-[11px] font-black text-white">📍 موقعك GPS *</button>
           <span id="famGpsTxt" class="truncate text-[11px] font-bold text-[#0A4D68]"></span>
@@ -104,14 +104,14 @@
         <h2 id="fnHeading" class="text-lg font-black text-[#0A4D68]">🩺 طلب ممرض لقريبك</h2>
         <p id="fnSub" class="text-xs font-bold text-[#4A657A]">يرسل طلبك لأقرب ممرض موثق متاح في ولاية قابس</p>
       </div>
-      <select id="careReasonSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-bold text-[#0B2538]">
+      <select id="careReasonSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-bold text-[#0B2538]" aria-label="نوع خدمة التمريض المطلوبة">
         <option value="💉 حقنة / إبرة">💉 حقنة / إبرة (Injection)</option>
         <option value="🩹 تغيير ضمادات">🩹 تغيير ضمادات (Pansement)</option>
         <option value="💧 تركيب سيروم / مصل">💧 تركيب سيروم / مصل (Sérum)</option>
         <option value="🩺 قياس ضغط / سكري">🩺 قياس ضغط / سكري (Tension / Glycémie)</option>
         <option value="🏥 رعاية شاملة / مساعدة">🏥 رعاية شاملة / مساعدة</option>
       </select>
-      <select id="genderPrefSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-bold text-[#0B2538]">
+      <select id="genderPrefSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-bold text-[#0B2538]" aria-label="تفضيل جنس الممرض">
         <option value="any">🤝 لا يهم (ممرض أو ممرضة)</option>
         <option value="female">👩‍⚕️ ممرضة فقط</option>
         <option value="male">👨‍⚕️ ممرض فقط</option>
@@ -173,7 +173,7 @@
       <button id="closeRingModalBtn" type="button" class="rounded-xl px-3 py-1 text-lg font-black text-slate-600">✕</button>
     </div>
     <div id="ringStudioList" class="max-h-60 space-y-2 overflow-y-auto pr-0.5"></div>
-    <select id="ringPresetSel" class="hidden">
+    <select id="ringPresetSel" class="hidden" aria-label="ringPresetSel">
       <option value="loud_phone">1</option><option value="urgent_alarm">2</option><option value="classic_bell">3</option>
       <option value="piano_melody">4</option><option value="morning_harp">5</option><option value="high_clarity">6</option>
       <option value="custom_file">custom</option>
@@ -201,7 +201,7 @@
     <div class="flex gap-2">
       <button id="chatMicBtn" type="button" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-2.5 py-2 text-sm font-black text-[#0A4D68]" title="رسالة صوتية">🎤</button>
       <button id="chatImgBtn" type="button" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-2.5 py-2 text-sm font-black text-[#0A4D68]" title="إرسال صورة">📷</button>
-      <input id="chatInput" type="text" placeholder="اكتب رسالة للمسنّ أو الممرض..." class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold" />
+      <input id="chatInput" type="text" placeholder="اكتب رسالة للمسنّ أو الممرض..." class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold"  aria-label="اكتب رسالة للمسنّ أو الممرض..." />
       <button id="chatSendBtn" type="button" class="tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-xs font-black text-white">إرسال</button>
     </div>
   </div>
@@ -744,9 +744,12 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       nurse_name: mode === 'open' ? null : (nurseName || 'ممرض'),
       status: mode === 'open' ? 'open' : 'pending'
     };
-    let { error } = await S.client.from('nurse_visit_requests').insert(reqGov ? Object.assign({ region: reqGov }, basePayload) : basePayload);
+    let { data: insReq, error } = await S.client.from('nurse_visit_requests').insert(reqGov ? Object.assign({ region: reqGov }, basePayload) : basePayload).select('id').maybeSingle();
     if (error && /region/i.test(error.message || '')) {
-      ({ error } = await S.client.from('nurse_visit_requests').insert(basePayload));
+      ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(basePayload).select('id').maybeSingle());
+    }
+    if (!error && insReq && insReq.id) {
+      try { S.client.functions.invoke('notify-nurse-fcm', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
     }
     st.classList.remove('hidden');
     st.textContent = error ? ('⚠️ ' + error.message) : (isFr ? '✅ Demande envoyée avec succès !' : '✅ تم إرسال طلب الزيارة بنجاح!');

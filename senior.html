@@ -195,8 +195,8 @@
     <div class="cg-card p-4 space-y-2.5">
       <h2 id="medsHeading" class="text-lg font-black text-[#0A4D68]">💊 جدول الأدوية اليومي</h2>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <input id="newMedName" type="text" placeholder="اسم الدواء والجرعة (مثال: Doliprane 1000)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
-        <select id="newMedFreq" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-sm font-bold">
+        <input id="newMedName" type="text" placeholder="اسم الدواء والجرعة (مثال: Doliprane 1000)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold"  aria-label="اسم الدواء والجرعة (مثال: Doliprane 1000)" />
+        <select id="newMedFreq" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-sm font-bold" aria-label="newMedFreq">
           <option value="1">مرة واحدة يومياً (08:00)</option>
           <option value="2">مرتان يومياً (08:00 و 20:00)</option>
           <option value="3">3 مرات يومياً (08:00، 14:00، 20:00)</option>
@@ -204,7 +204,7 @@
         </select>
       </div>
       <div class="flex gap-2">
-        <input id="newMedTime" type="time" value="08:00" class="rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black" />
+        <input id="newMedTime" type="time" value="08:00" class="rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black"  aria-label="newMedTime" />
         <button id="addMedBtn" type="button" class="tap-btn flex-1 rounded-xl bg-[#0A4D68] px-4 py-2 text-sm font-black text-white">+ إضافة دواء</button>
       </div>
 
@@ -237,7 +237,7 @@
     <div class="cg-card p-4 space-y-2.5">
       <h2 id="apptsHeading" class="text-lg font-black text-[#0A4D68]">📅 المواعيد الطبية والفحوصات</h2>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <select id="apptTypeSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-sm font-bold">
+        <select id="apptTypeSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-sm font-bold" aria-label="نوع الموعد الطبي">
           <option value="doctor">🩺 عيادة طبية / طبيب</option>
           <option value="labs">🧪 تحاليل طبية</option>
           <option value="xray">🩻 أشعة / سكانير / راديو</option>
@@ -247,15 +247,15 @@
           <option value="vision">👁️ عيون / أسنان / سمع</option>
           <option value="cnam">🪪 تجديد CNAM / دفتر العلاج</option>
         </select>
-        <input id="apptTitleIn" type="text" placeholder="الطبيب أو الفحص (مثال: د. بن سالم / تحليل سكري)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
+        <input id="apptTitleIn" type="text" placeholder="الطبيب أو الفحص (مثال: د. بن سالم / تحليل سكري)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold"  aria-label="الطبيب أو الفحص (مثال: د. بن سالم / تحليل سكري)" />
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <input id="apptDateIn" type="date" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold" dir="ltr" />
-        <input id="apptTimeIn" type="time" value="09:00" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black" dir="ltr" />
+        <input id="apptDateIn" type="date" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold" dir="ltr"  aria-label="apptDateIn" />
+        <input id="apptTimeIn" type="time" value="09:00" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black" dir="ltr"  aria-label="apptTimeIn" />
       </div>
-      <input id="apptLocIn" type="text" placeholder="المكان / المصحة / المخبر (إلزامي)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold" />
+      <input id="apptLocIn" type="text" placeholder="المكان / المصحة / المخبر (إلزامي)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold"  aria-label="المكان / المصحة / المخبر (إلزامي)" />
       <label class="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-black text-amber-950">
-        <input id="apptFastingChk" type="checkbox" class="h-4 w-4 accent-amber-600" />
+        <input id="apptFastingChk" type="checkbox" class="h-4 w-4 accent-amber-600"  aria-label="يتطلب صياماً قبل الموعد" />
         <span id="apptFastingLbl">🍽️ يتطلب صياماً قبل الموعد (تحليل على الريق)</span>
       </label>
       <button id="addApptBtn" type="button" class="tap-btn w-full rounded-xl bg-[#0A4D68] px-4 py-2.5 text-sm font-black text-white">+ حفظ الموعد الطبي</button>
@@ -275,7 +275,7 @@
     <div class="flex gap-2">
       <button id="dmMicBtn" type="button" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2.5 text-base font-black text-[#0A4D68]" title="رسالة صوتية">🎤</button>
       <button id="dmImgBtn" type="button" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2.5 text-base font-black text-[#0A4D68]" title="إرسال صورة">📷</button>
-      <input id="dmInput" type="text" placeholder="اكتب رسالتك هنا..." class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
+      <input id="dmInput" type="text" placeholder="اكتب رسالتك هنا..." class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold"  aria-label="اكتب رسالتك هنا..." />
       <button id="dmSendBtn" type="button" class="tap-btn rounded-xl bg-[#0A4D68] px-5 py-2.5 text-sm font-black text-white">إرسال</button>
     </div>
   </section>
@@ -365,14 +365,14 @@
       <button id="closeFindNurseBtn" type="button" class="rounded-xl px-3 py-1 text-xl font-black text-slate-600">✕</button>
     </div>
     <div class="mt-3 space-y-2">
-      <select id="fnReasonSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2 text-xs font-bold">
+      <select id="fnReasonSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2 text-xs font-bold" aria-label="نوع الخدمة المطلوبة">
         <option value="💉 حقنة / إبرة">💉 حقنة / إبرة (Injection)</option>
         <option value="🩹 تغيير ضمادات">🩹 تغيير ضمادات (Pansement)</option>
         <option value="💧 تركيب سيروم / مصل">💧 تركيب سيروم / مصل (Sérum)</option>
         <option value="🩺 قياس ضغط / سكري">🩺 قياس ضغط / سكري (Tension / Glycémie)</option>
         <option value="🏥 رعاية شاملة / مساعدة">🏥 رعاية شاملة / مساعدة</option>
       </select>
-      <select id="fnGenderSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2 text-xs font-bold">
+      <select id="fnGenderSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2 text-xs font-bold" aria-label="تفضيل جنس الممرض">
         <option value="any">🤝 لا يهم (ممرض أو ممرضة)</option>
         <option value="female">👩‍⚕️ ممرضة فقط</option>
         <option value="male">👨‍⚕️ ممرض فقط</option>
@@ -418,14 +418,14 @@
         <label for="seniorAvatarFile" class="tap-btn cursor-pointer rounded-xl bg-[#0A4D68] px-3.5 py-1.5 text-xs font-black text-white">تغيير الصورة</label>
         <input id="seniorAvatarFile" type="file" accept="image/*" class="hidden" />
       </div>
-      <input id="pName" type="text" placeholder="الاسم الكامل" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-sm font-bold" />
+      <input id="pName" type="text" placeholder="الاسم الكامل" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-sm font-bold"  aria-label="الاسم الكامل" />
       <div class="grid grid-cols-2 gap-2 rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] p-2">
         <button id="pTypeSeniorBtn" type="button" class="rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white">👴 كبير سنّ</button>
         <button id="pTypePatientBtn" type="button" class="rounded-xl bg-white py-2 text-xs font-black text-[#0B2538] border border-[#C2DBF0]">🩺 مريض</button>
       </div>
-      <input id="pPhone" type="tel" dir="ltr" placeholder="هاتف المسنّ (إجباري *)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-sm font-bold" />
-      <input id="pEmPhone" type="tel" dir="ltr" placeholder="رقم الطوارئ للعائلة (إجباري *)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-sm font-bold" />
-      <input id="pBlood" type="text" placeholder="فصيلة الدم (مثال: O+)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-sm font-bold" />
+      <input id="pPhone" type="tel" dir="ltr" placeholder="هاتف المسنّ (إجباري *)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-sm font-bold"  aria-label="هاتف المسنّ (إجباري *)" />
+      <input id="pEmPhone" type="tel" dir="ltr" placeholder="رقم الطوارئ للعائلة (إجباري *)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-sm font-bold"  aria-label="رقم الطوارئ للعائلة (إجباري *)" />
+      <input id="pBlood" type="text" placeholder="فصيلة الدم (مثال: O+)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-sm font-bold"  aria-label="فصيلة الدم" />
       <div class="rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] p-3 space-y-2">
         <p class="text-xs font-black text-[#0A4D68]">⚠️ الحساسية (إجباري — اختر واحدة على الأقل *)</p>
         <div id="allergyChoicesBox" class="grid grid-cols-2 gap-1.5 text-xs font-bold"></div>
@@ -510,7 +510,7 @@
       <button id="closeRingBtn" type="button" class="rounded-xl px-3 py-1 text-lg font-black text-slate-600">✕</button>
     </div>
     <div id="ringStudioList" class="max-h-60 space-y-2 overflow-y-auto pr-0.5"></div>
-    <select id="ringPresetSel" class="hidden">
+    <select id="ringPresetSel" class="hidden" aria-label="ringPresetSel">
       <option value="loud_phone">1</option><option value="urgent_alarm">2</option><option value="classic_bell">3</option>
       <option value="piano_melody">4</option><option value="morning_harp">5</option><option value="high_clarity">6</option>
       <option value="warm_chime">7</option><option value="gentle_flute">8</option><option value="digital_beep">9</option><option value="crystal_pulse">10</option>
@@ -1752,9 +1752,12 @@
       nurse_name: mode === 'open' ? null : (nurseName || 'ممرض'),
       status: mode === 'open' ? 'open' : 'pending'
     };
-    let { error } = await S.client.from('nurse_visit_requests').insert(reqGov ? Object.assign({ region: reqGov }, basePayload) : basePayload);
+    let { data: insReq, error } = await S.client.from('nurse_visit_requests').insert(reqGov ? Object.assign({ region: reqGov }, basePayload) : basePayload).select('id').maybeSingle();
     if (error && /region/i.test(error.message || '')) {
-      ({ error } = await S.client.from('nurse_visit_requests').insert(basePayload));
+      ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(basePayload).select('id').maybeSingle());
+    }
+    if (!error && insReq && insReq.id) {
+      try { S.client.functions.invoke('notify-nurse-fcm', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
     }
     st.textContent = error ? ('⚠️ ' + error.message) : '✅ تم إرسال طلب الزيارة بنجاح!';
   }

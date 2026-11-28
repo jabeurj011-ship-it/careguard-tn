@@ -72,7 +72,7 @@
 
     <div id="admToast" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-center text-xs font-black text-[#0A4D68]"></div>
     <div class="flex items-center gap-2">
-      <input id="admSearchInp" type="search" placeholder="🔍 ابحث بالاسم، رقم الهاتف، الولاية، أو الرمز (CG-)..." class="w-full rounded-2xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0B2538] shadow-sm" />
+      <input id="admSearchInp" type="search" placeholder="🔍 ابحث بالاسم، رقم الهاتف، الولاية، أو الرمز (CG-)..." class="w-full rounded-2xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0B2538] shadow-sm"  aria-label="بحث في المشتركين" />
     </div>
     <div id="admList" class="space-y-2.5"></div>
   </div>
@@ -535,10 +535,65 @@
       [['all', 'الجميع (المسنّون + العائلات + الممرضون)'], ['senior', 'المسنّون فقط'], ['family', 'العائلات فقط'], ['nurse', 'الممرضون فقط']].forEach(([v, l]) => {
         const o = document.createElement('option'); o.value = v; o.textContent = l; roleSel.appendChild(o);
       });
+      const regSel = document.createElement('select');
+      regSel.setAttribute('aria-label', 'استهداف الولاية');
+      regSel.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold';
+      [['all', '📍 كل الولايات (تونس كاملة)'], ['Gabès', '📍 ولاية قابس فقط (إعلان محلي)']].forEach(([v, l]) => {
+        const o = document.createElement('option'); o.value = v; o.textContent = l; regSel.appendChild(o);
+      });
       const bInp = document.createElement('textarea');
       bInp.rows = 3;
+      bInp.setAttribute('aria-label', 'نص الإعلان');
       bInp.placeholder = 'نص الإعلان الذي سيظهر للمستخدمين... *';
       bInp.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold';
+      const imgInp = document.createElement('input');
+      imgInp.type = 'url';
+      imgInp.dir = 'ltr';
+      imgInp.setAttribute('aria-label', 'رابط صورة الإعلان');
+      imgInp.placeholder = '🖼️ رابط صورة البانر (اختياري) أو ارفع صورة بالأسفل...';
+      imgInp.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold';
+      let uploadedAdImg = '';
+      const imgFile = document.createElement('input');
+      imgFile.type = 'file';
+      imgFile.accept = 'image/*';
+      imgFile.setAttribute('aria-label', 'رفع صورة البانر');
+      imgFile.className = 'w-full text-[11px] font-bold text-[#4A657A]';
+      imgFile.addEventListener('change', (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          const im = new Image();
+          im.onload = () => {
+            const cv = document.createElement('canvas');
+            const maxW = 720;
+            const sc = im.width > maxW ? (maxW / im.width) : 1;
+            cv.width = Math.round(im.width * sc);
+            cv.height = Math.round(im.height * sc);
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            uploadedAdImg = cv.toDataURL('image/jpeg', 0.72);
+            showMsg('✓ تم تجهيز صورة البانر');
+          };
+          im.src = rd.result;
+        };
+        rd.readAsDataURL(f);
+      });
+      const linkInp = document.createElement('input');
+      linkInp.type = 'url';
+      linkInp.dir = 'ltr';
+      linkInp.setAttribute('aria-label', 'رابط الإعلان أو واتساب');
+      linkInp.placeholder = '🔗 رابط عند الضغط (موقع أو https://wa.me/216...) اختياري';
+      linkInp.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold';
+      const expInp = document.createElement('input');
+      expInp.type = 'datetime-local';
+      expInp.setAttribute('aria-label', 'تاريخ انتهاء الإعلان');
+      expInp.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold';
+      const permLbl = document.createElement('label');
+      permLbl.className = 'flex items-center gap-2 text-xs font-black text-[#0A4D68]';
+      const permChk = document.createElement('input');
+      permChk.type = 'checkbox';
+      permChk.setAttribute('aria-label', 'إعلان دائم');
+      permLbl.append(permChk, document.createTextNode('📌 إعلان دائم (يظهر في كل فتح للتطبيق حتى يتم إيقافه أو انتهاء مدته)'));
       const pubBtn = document.createElement('button');
       pubBtn.type = 'button';
       pubBtn.className = 'tap-btn w-full rounded-xl bg-[#0A4D68] px-4 py-2.5 text-xs font-black text-white';
@@ -547,15 +602,30 @@
         const title = tInp.value.trim(), message = bInp.value.trim();
         if (!title || !message) { showMsg('⚠️ أدخل العنوان ونص الإعلان'); return; }
         pubBtn.disabled = true;
-        const { error } = await S.client.from('app_announcements').insert({
-          title, message, target_role: roleSel.value, is_active: true, created_by: user ? user.id : null
-        });
+        const payload = {
+          title,
+          message,
+          target_role: roleSel.value,
+          target_region: regSel.value,
+          image_url: uploadedAdImg || imgInp.value.trim() || null,
+          link_url: linkInp.value.trim() || null,
+          expires_at: expInp.value ? new Date(expInp.value).toISOString() : null,
+          is_permanent: !!permChk.checked,
+          is_active: true,
+          created_by: user ? user.id : null
+        };
+        let { error } = await S.client.from('app_announcements').insert(payload);
+        if (error && /target_region|image_url|link_url|expires_at|is_permanent/i.test(error.message || '')) {
+          ({ error } = await S.client.from('app_announcements').insert({
+            title, message, target_role: roleSel.value, is_active: true, created_by: user ? user.id : null
+          }));
+        }
         pubBtn.disabled = false;
         if (error) { showMsg('⚠️ ' + error.message); return; }
         showMsg('✓ تم نشر الإعلان وسيظهر للمستخدمين عند فتح التطبيق');
         await loadAll();
       });
-      form.append(fh, tInp, roleSel, bInp, pubBtn);
+      form.append(fh, tInp, roleSel, regSel, bInp, imgInp, imgFile, linkInp, expInp, permLbl, pubBtn);
       box.appendChild(form);
 
       if (!dataState.announcements.length) {
@@ -577,7 +647,16 @@
         bg.textContent = `${roleLbl[ann.target_role] || 'الجميع'} • ${ann.is_active ? 'نشط' : 'متوقف'}`;
         h.append(tt, bg);
         const msg = document.createElement('p'); msg.className = 'text-xs font-bold text-[#0A4D68] whitespace-pre-line'; msg.textContent = ann.message;
-        const dt = document.createElement('p'); dt.className = 'text-[10px] font-bold text-[#4A657A]'; dt.textContent = fmtDate(ann.created_at);
+        const dt = document.createElement('p'); dt.className = 'text-[10px] font-bold text-[#4A657A]';
+        const statsParts = [
+          fmtDate(ann.created_at),
+          ann.target_region && ann.target_region !== 'all' ? ('📍 ' + ann.target_region) : '📍 كل تونس',
+          `👁️ ${ann.views_count || 0} مشاهدة`,
+          `🖱️ ${ann.clicks_count || 0} نقرة`
+        ];
+        if (ann.is_permanent) statsParts.push('📌 دائم');
+        if (ann.expires_at) statsParts.push('⏳ ينتهي: ' + fmtDate(ann.expires_at));
+        dt.textContent = statsParts.join(' • ');
         const row = document.createElement('div'); row.className = 'flex gap-2';
         const tog = document.createElement('button'); tog.type = 'button';
         tog.className = 'rounded-xl border border-[#C2DBF0] bg-white px-3 py-1 text-[11px] font-black text-[#0A4D68]';

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soinsdar-tn-v198';
+const CACHE_NAME = 'soinsdar-tn-v201';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -59,6 +59,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  if (event.origin && event.origin !== self.location.origin) return;
   const data = event.data || {};
   if (data.type === 'SHOW_NOTIFICATION' && self.registration) {
     event.waitUntil(

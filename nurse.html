@@ -78,7 +78,7 @@
             <svg class="h-4 w-4 text-[#0EA5E9]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
             <span>نطاق الطلبات:</span>
           </span>
-          <select id="radiusFilterSel" class="rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2.5 py-1 text-xs font-black text-[#0B2538]">
+          <select id="radiusFilterSel" class="rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2.5 py-1 text-xs font-black text-[#0B2538]" aria-label="نطاق المسافة">
             <option value="5000">5 كم</option>
             <option value="10000">10 كم</option>
             <option value="20000">20 كم</option>
@@ -114,7 +114,7 @@
     <div class="cg-card p-4 space-y-2.5">
       <p id="linkTitle" class="text-sm font-black text-[#0A4D68]">🔗 ربط مسنّ عبر الرمز (CG-...)</p>
       <div class="flex gap-2">
-        <input id="linkCodeInput" type="text" dir="ltr" placeholder="CG-123456" class="flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase" />
+        <input id="linkCodeInput" type="text" dir="ltr" placeholder="CG-123456" class="flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase"  aria-label="CG-123456" />
         <button id="linkSubmitBtn" type="button" class="tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-xs font-black text-white">ربط</button>
       </div>
       <p id="linkMsg" class="hidden text-xs font-extrabold"></p>
@@ -142,31 +142,31 @@
             <span id="profPhotoLbl" class="text-xs font-extrabold text-[#0B2538]">📷 صورة الممرض الشخصية</span>
           </div>
           <button type="button" id="profPhotoBtnLbl" class="tap-btn shrink-0 cursor-pointer rounded-xl bg-[#0A4D68] px-3.5 py-1.5 text-xs font-black text-white">تغيير الصورة</button>
-          <input id="avatarFileInput" type="file" accept="image/*" class="sr-only" />
+          <input id="avatarFileInput" type="file" accept="image/*" class="sr-only"  aria-label="avatarFileInput" />
         </div>
         <p id="profPhotoStatus" class="hidden text-center text-[11px] font-extrabold"></p>
       </div>
 
       <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <input id="npFullName" type="text" placeholder="الاسم الكامل *" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
-        <select id="npCredential" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold">
+        <input id="npFullName" type="text" placeholder="الاسم الكامل *" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold"  aria-label="الاسم الكامل *" />
+        <select id="npCredential" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" aria-label="npCredential">
           <option value="INF_MAJOR">ممرض رئيسي (Infirmier Major)</option>
           <option value="INF_PRINCIPAL">ممرض أول (Infirmier Principal)</option>
           <option value="IDE" selected>ممرض مجاز (IDE)</option>
           <option value="AIDE">عون تمريض (Aide-soignant)</option>
         </select>
-        <select id="npGender" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold">
+        <select id="npGender" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" aria-label="الجنس">
           <option value="male">👨‍⚕️ ممرض (Homme)</option>
           <option value="female">👩‍⚕️ ممرضة (Femme)</option>
         </select>
-        <select id="npRegion" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold">
+        <select id="npRegion" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" aria-label="الولاية">
           <option value="Gabès" selected>Gabès / قابس (المرحلة التجريبية)</option>
         </select>
-        <input id="npCityZip" type="text" placeholder="المعتمدية / الحي (اختياري — مثال: الحامة، حي الأمل)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
-        <input id="npPhone" type="tel" dir="ltr" placeholder="رقم الهاتف إجباري * (+216 ...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
-        <input id="npYearsExp" type="number" min="0" max="60" placeholder="سنوات الخبرة" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
-        <input id="npLanguages" type="text" placeholder="اللغات (العربية، Français...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold sm:col-span-2" />
-        <input id="npSpecialties" type="text" placeholder="التخصصات (حقن، ضمادات، سكري...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold sm:col-span-2" />
+        <input id="npCityZip" type="text" placeholder="المعتمدية / الحي (اختياري — مثال: الحامة، حي الأمل)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold"  aria-label="المعتمدية / الحي (اختياري — مثال: الحامة، حي الأمل)" />
+        <input id="npPhone" type="tel" dir="ltr" placeholder="رقم الهاتف إجباري * (+216 ...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold"  aria-label="رقم الهاتف إجباري * (+216 ...)" />
+        <input id="npYearsExp" type="number" min="0" max="60" placeholder="سنوات الخبرة" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold"  aria-label="سنوات الخبرة" />
+        <input id="npLanguages" type="text" placeholder="اللغات (العربية، Français...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold sm:col-span-2"  aria-label="اللغات (العربية، Français...)" />
+        <input id="npSpecialties" type="text" placeholder="التخصصات (حقن، ضمادات، سكري...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold sm:col-span-2"  aria-label="التخصصات (حقن، ضمادات، سكري...)" />
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] p-3">
@@ -177,7 +177,7 @@
         <span id="gpsStatus" class="text-xs font-bold text-[#4A657A]"></span>
         <div class="flex w-full items-center justify-between gap-2 pt-1 border-t border-[#DCEBF8]">
           <span class="text-[11px] font-black text-[#0A4D68]">📡 نطاق العمل الكيلومتري (للرنين والطلبات):</span>
-          <select id="npWorkRadiusSel" class="rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-1 text-xs font-black text-[#0B2538]">
+          <select id="npWorkRadiusSel" class="rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-1 text-xs font-black text-[#0B2538]" aria-label="نطاق العمل بالكيلومتر">
             <option value="5000">5 كم</option>
             <option value="10000">10 كم</option>
             <option value="20000">20 كم</option>
@@ -198,7 +198,7 @@
       </div>
 
       <label class="flex items-start gap-2 rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] p-2.5 text-[11px] font-bold text-[#0B2538]">
-        <input id="npTermsAgree" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#0A4D68]" />
+        <input id="npTermsAgree" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#0A4D68]"  aria-label="npTermsAgree" />
         <span id="termsLbl">أوافق على الشروط وسياسة التعليق الأسبوعي بعد 3 مرات حظر وعدم استرجاع الاشتراك عند المخالفة *</span>
       </label>
 
@@ -259,7 +259,7 @@
       <button id="closeRingModalBtn" type="button" class="rounded-xl px-3 py-1 text-lg font-black text-slate-600">✕</button>
     </div>
     <div id="ringStudioList" class="max-h-60 space-y-2 overflow-y-auto pr-0.5"></div>
-    <select id="ringPresetSel" class="hidden">
+    <select id="ringPresetSel" class="hidden" aria-label="ringPresetSel">
       <option value="loud_phone">1</option><option value="urgent_alarm">2</option><option value="classic_bell">3</option>
       <option value="piano_melody">4</option><option value="morning_harp">5</option><option value="high_clarity">6</option>
       <option value="custom_file">custom</option>
@@ -287,7 +287,7 @@
     <div class="flex gap-2">
       <button id="chatMicBtn" type="button" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-2.5 py-2 text-sm font-black text-[#0A4D68]" title="رسالة صوتية">🎤</button>
       <button id="chatImgBtn" type="button" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-2.5 py-2 text-sm font-black text-[#0A4D68]" title="إرسال صورة">📷</button>
-      <input id="chatInput" type="text" placeholder="اكتب رسالة للمسنّ والعائلة..." class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold" />
+      <input id="chatInput" type="text" placeholder="اكتب رسالة للمسنّ والعائلة..." class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold"  aria-label="اكتب رسالة للمسنّ والعائلة..." />
       <button id="chatSendBtn" type="button" class="tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-xs font-black text-white">إرسال</button>
     </div>
   </div>
@@ -727,7 +727,10 @@
       return;
     }
 
-    const items = activeSubTab === 'new' ? newReqs : (activeSubTab === 'accepted' ? accReqs : histReqs);
+    const sortedNewReqs = activeSubTab === 'new'
+      ? newReqs.slice().sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime())
+      : newReqs;
+    const items = activeSubTab === 'new' ? sortedNewReqs : (activeSubTab === 'accepted' ? accReqs : histReqs);
     if (!items.length) {
       const emp = document.createElement('div');
       emp.className = 'cg-card p-6 text-center text-xs font-bold text-[#4A657A]';
@@ -736,9 +739,18 @@
       return;
     }
 
-    items.forEach((r) => {
+    items.forEach((r, idx) => {
+      const isFirstPriority = activeSubTab === 'new' && idx === 0;
       const card = document.createElement('div');
-      card.className = 'cg-card p-4 space-y-2.5';
+      card.className = isFirstPriority
+        ? 'cg-card p-4 space-y-2.5 border-2 border-amber-400 bg-amber-50/70 shadow-md'
+        : 'cg-card p-4 space-y-2.5';
+      if (isFirstPriority) {
+        const prio = document.createElement('div');
+        prio.className = 'inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-3 py-1 text-[11px] font-black text-white shadow-sm';
+        prio.textContent = isFr ? '🔔 1ère demande prioritaire' : '🔔 أول طلب جديد • أولوية الآن';
+        card.appendChild(prio);
+      }
       const top = document.createElement('div');
       top.className = 'flex items-center justify-between gap-2';
       const nm = document.createElement('p');
@@ -1743,19 +1755,31 @@
           const okGov = !myGov || !reqGov || myGov === reqGov;
           const okDist = (maxDist === 0 || dmRt === null || dmRt <= maxDist);
           if (!isMyBlk && ((r.request_mode === 'open' && okG && okGov && okDist && !blockedBySet.has(r.requester_user_id)) || r.nurse_user_id === user.id)) {
+            const isFirstNew = cachedReqs.filter((x) => x.status === 'open' || (x.status === 'pending' && x.nurse_user_id === user.id)).length <= 1;
+            const notifTitle = isFirstNew
+              ? (S.getLang() === 'fr' ? '🚨 1ère demande de soin en attente !' : '🚨 أول طلب تمريض جديد بانتظارك الآن!')
+              : (S.getLang() === 'fr' ? '🩺 Nouvelle demande de soin !' : '🩺 طلب زيارة جديد قريب منك!');
+            const notifBody = `${r.requester_name || ''} • ${r.care_reason || ''}`;
             S.playStrongRingtone();
+            try { openReqsModal('new'); } catch (_) {}
             try {
               const Cap = window.Capacitor;
-              const LN = Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.LocalNotifications;
-              if (LN) {
-                LN.schedule({
-                  notifications: [{
-                    id: Math.floor(Date.now() % 100000),
-                    title: S.getLang() === 'fr' ? '🩺 Nouvelle demande de soin !' : '🩺 طلب زيارة جديد قريب منك!',
-                    body: `${r.requester_name || ''} • ${r.care_reason || ''}`,
-                    schedule: { at: new Date(Date.now() + 200) }
-                  }]
-                }).catch(() => {});
+              const isNat = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+              const SA = isNat && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
+              if (SA && typeof SA.testAlarm === 'function') {
+                SA.testAlarm({ delayMs: 250, title: notifTitle, body: notifBody, sound: 'careguard_urgent' }).catch(() => {});
+              } else {
+                const LN = isNat && Cap.Plugins && Cap.Plugins.LocalNotifications;
+                if (LN) {
+                  LN.schedule({
+                    notifications: [{
+                      id: isFirstNew ? 9001 : Math.floor(Date.now() % 100000),
+                      title: notifTitle,
+                      body: notifBody,
+                      schedule: { at: new Date(Date.now() + 200) }
+                    }]
+                  }).catch(() => {});
+                }
               }
             } catch (_) {}
           }
@@ -1767,8 +1791,11 @@
       })
       .subscribe();
     }
+    window.CG_ON_FCM_PUSH = () => { loadRequests().catch(() => {}); try { openReqsModal('new'); } catch (_) {} };
+    window.CG_ON_FCM_OPEN = () => { loadRequests().catch(() => {}); try { openReqsModal('new'); } catch (_) {} };
     S.initNativeFcm(user.id, 'nurse');
     connectNurseRt();
+    setInterval(() => { if (!document.hidden) loadRequests().catch(() => {}); }, 30000);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && nurseRt) { S.client.removeChannel(nurseRt); nurseRt = null; }
       else if (!document.hidden) { connectNurseRt(); loadRequests(); }
