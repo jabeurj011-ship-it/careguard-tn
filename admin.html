@@ -68,6 +68,7 @@
       <button type="button" data-adm-tab="alerts" class="rounded-xl text-[#334E63] py-2 text-xs font-extrabold">🚨 التنبيهات</button>
       <button type="button" data-adm-tab="feedback" class="rounded-xl text-[#334E63] py-2 text-xs font-extrabold">📩 البلاغات</button>
       <button type="button" data-adm-tab="announcements" class="rounded-xl text-[#334E63] py-2 text-xs font-extrabold">📢 الإعلانات</button>
+      <button type="button" data-adm-tab="delegations" class="rounded-xl text-[#334E63] py-2 text-xs font-extrabold">📜 أرشيف التفويضات</button>
     </div>
 
     <div id="admToast" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-center text-xs font-black text-[#0A4D68]"></div>
@@ -391,7 +392,7 @@
   const $ = S.$;
   let user = null;
   let activeTab = 'nurses';
-  let dataState = { seniors: [], families: [], nurses: [], reqs: [], reviews: [], alerts: [], feedback: [], announcements: [] };
+  let dataState = { seniors: [], families: [], nurses: [], reqs: [], reviews: [], alerts: [], feedback: [], announcements: [], delegations: [] };
 
   function showMsg(txt) {
     const el = $('admToast');
@@ -409,15 +410,16 @@
 
   async function loadAll() {
     $('admList').textContent = '⏳ جاري تحميل البيانات...';
-    const [sRes, fRes, nRes, rRes, revRes, alRes, fbRes, annRes] = await Promise.all([
+    const [sRes, fRes, nRes, rRes, revRes, alRes, fbRes, annRes, delRes] = await Promise.all([
       S.client.from('senior_profiles').select('id, user_id, display_name, registration_number, senior_phone, emergency_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, patient_type, created_at').order('created_at', { ascending: false }).limit(200),
-      S.client.from('senior_care_links').select('id, senior_id, requester_user_id, requester_name, requester_phone, care_category, role_type, status, created_at, senior_profiles(display_name, senior_phone, emergency_phone, home_address, home_lat, home_lng, patient_type)').eq('role_type', 'family').order('created_at', { ascending: false }).limit(200),
+      S.client.from('senior_care_links').select('id, senior_id, requester_user_id, requester_name, requester_phone, care_category, role_type, status, can_edit_meds, med_delegated_at, created_at, senior_profiles(display_name, senior_phone, emergency_phone, home_address, home_lat, home_lng, patient_type)').eq('role_type', 'family').order('created_at', { ascending: false }).limit(200),
       S.client.from('nurse_profiles').select('*').order('created_at', { ascending: false }).limit(200),
       S.client.from('nurse_visit_requests').select('*').order('created_at', { ascending: false }).limit(120),
       S.client.from('nurse_reviews').select('*').order('created_at', { ascending: false }).limit(100),
       S.client.from('alerts').select('*').order('created_at', { ascending: false }).limit(100),
       S.client.from('app_feedback').select('*').order('created_at', { ascending: false }).limit(80),
-      S.client.from('app_announcements').select('*').order('created_at', { ascending: false }).limit(50)
+      S.client.from('app_announcements').select('*').order('created_at', { ascending: false }).limit(50),
+      S.client.from('med_delegation_logs').select('*').order('created_at', { ascending: false }).limit(200)
     ]);
     dataState.seniors = (!sRes.error && sRes.data) || [];
     dataState.families = (!fRes.error && fRes.data) || [];
@@ -427,6 +429,7 @@
     dataState.alerts = (!alRes.error && alRes.data) || [];
     dataState.feedback = (!fbRes.error && fbRes.data) || [];
     dataState.announcements = (!annRes.error && annRes.data) || [];
+    dataState.delegations = (!delRes.error && delRes.data) || [];
 
     $('kpiSeniors').textContent = String(dataState.seniors.length);
     $('kpiNurses').textContent = String(dataState.nurses.length);
@@ -836,7 +839,8 @@
         const fmGovRaw = (spf.home_lat && spf.home_lng) ? S.detectTnGovernorate(spf.home_lat, spf.home_lng) : '';
         const fmGov = fmGovRaw ? S.formatGovLabel(fmGovRaw) : '—';
         p2.classList.add('whitespace-pre-line', 'leading-relaxed');
-        p2.textContent = `مرتبط بـ: ${senName} • الحالة: ${f.status}\n🏛️ الولاية: ${fmGov} • 📍 العنوان: ${spf.home_address || '—'}\n📅 تاريخ إنشاء الحساب: ${fmtDate(f.created_at)}`;
+        const delLine = f.can_edit_meds ? `\n💊 مفوَّض بتعديل الأدوية • 🕒 ${fmtDate(f.med_delegated_at)}` : '';
+        p2.textContent = `مرتبط بـ: ${senName} • الحالة: ${f.status}\n🏛️ الولاية: ${fmGov} • 📍 العنوان: ${spf.home_address || '—'}\n📅 تاريخ إنشاء الحساب: ${fmtDate(f.created_at)}${delLine}`;
         d.append(p1, p2);
         const bDel = document.createElement('button');
         bDel.type = 'button';
@@ -861,6 +865,7 @@
           ['المسنّ المرتبط', f.senior_profiles && f.senior_profiles.display_name],
           ['هاتف المسنّ', f.senior_profiles && f.senior_profiles.senior_phone],
           ['الولاية', fmGov],
+          ['تفويض الأدوية', f.can_edit_meds ? ('✅ مفوَّض بالأدوية — ' + fmtDate(f.med_delegated_at)) : 'مراقبة فقط'],
           ['الحالة', f.status],
           ['تاريخ التسجيل', fmtDate(f.created_at)]
         ]));
@@ -870,6 +875,24 @@
         bPmF.textContent = '✉️ رسالة';
         bPmF.addEventListener('click', () => openPrivateMessageModal(f.requester_user_id, f.requester_name || 'عائلة', 'family'));
         c.append(d, bPmF, bDet, bDel);
+        box.appendChild(c);
+      });
+      return;
+    }
+
+    if (activeTab === 'delegations') {
+      if (!dataState.delegations.length) { box.textContent = 'لا توجد سجلات تفويض للأدوية بعد.'; return; }
+      dataState.delegations.filter((dl) => matchTimeFilter(dl.created_at) && matchSearch([dl.senior_name, dl.delegate_name, dl.delegate_phone])).forEach((dl) => {
+        const c = document.createElement('div');
+        c.className = 'cg-card p-3.5 space-y-1 border-emerald-200';
+        const actLbl = dl.action === 'granted' ? '✅ منح تفويض الأدوية' : (dl.action === 'transferred' ? `🔄 نقل تفويض (من ${dl.previous_delegate_name || '—'})` : '❌ إلغاء تفويض');
+        const p1 = document.createElement('p');
+        p1.className = 'text-xs font-black text-[#0A4D68]';
+        p1.textContent = `${actLbl} ← ${dl.delegate_name || 'قريب'}` + (dl.delegate_phone ? ` (${dl.delegate_phone})` : '');
+        const p2 = document.createElement('p');
+        p2.className = 'text-[11px] font-bold text-[#4A657A]';
+        p2.textContent = `المسنّ: ${dl.senior_name || '—'} • 🕒 ${fmtDate(dl.created_at)}`;
+        c.append(p1, p2);
         box.appendChild(c);
       });
       return;

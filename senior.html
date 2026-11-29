@@ -305,6 +305,17 @@
         </span>
         <span id="safeZoneState" class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white">مفعّل ✓</span>
       </button>
+      <div id="medDelegationCard" class="rounded-2xl border-2 border-[#B6D8F2] bg-[#F2F8FF] p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="medDelegTitle" class="text-sm font-black text-[#0A4D68]">💊 تفويض تعديل الأدوية (لشخص واحد من العائلة)</h3>
+        </div>
+        <p id="medDelegHint" class="text-[11px] font-bold text-[#4A657A]">يمكنك تفويض فرد واحد فقط من عائلتك لإضافة أو تعديل أدويتك، ويُحفظ سجل التفويض بالتاريخ والتوقيت في أرشيفك وأرشيف الإدارة.</p>
+        <div id="medDelegList" class="space-y-2"></div>
+        <details class="rounded-xl border border-[#CFE3F5] bg-white p-2.5">
+          <summary id="medDelegArchTitle" class="cursor-pointer text-xs font-black text-[#0A4D68]">📜 أرشيف تفويضات الأدوية</summary>
+          <div id="medDelegArchive" class="mt-2 space-y-1.5 text-[11px] font-bold text-[#334E63]"></div>
+        </details>
+      </div>
       <button id="editProfSetBtn" type="button" class="tap-btn w-full rounded-2xl border border-[#C2DBF0] bg-white px-4 py-3 text-base font-extrabold text-[#0B2538]">👤 تحديث معلومات المسنّ والصورة</button>
       <button id="exportReportBtn" type="button" class="tap-btn w-full rounded-2xl border border-emerald-300 bg-[#E8F4FD] px-4 py-3 text-base font-extrabold text-[#0A4D68]">📥 تصدير التقرير الصحي (PDF / HTML)</button>
       <div class="grid grid-cols-2 gap-2 pt-1">
@@ -1889,10 +1900,124 @@
       const row = document.createElement('div'); row.className = 'flex items-center justify-between gap-2 rounded-xl bg-white p-2.5 text-xs font-black';
       const lbl = document.createElement('span'); lbl.textContent = lk.role_type === 'nurse' ? ('🩺 طلب ربط من ممرض' + (lk.requester_name ? ': ' + lk.requester_name : '')) : ('👨‍👩‍👧 طلب ربط من العائلة' + (lk.requester_name ? ': ' + lk.requester_name : ''));
       const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'rounded-lg bg-[#0A4D68] px-3 py-1 text-white'; ok.textContent = 'قبول ✓';
-      ok.addEventListener('click', async () => { await S.client.from('senior_care_links').update({ status: 'approved' }).eq('id', lk.id); loadPendingLinks(); });
+      ok.addEventListener('click', async () => { await S.client.from('senior_care_links').update({ status: 'approved' }).eq('id', lk.id); loadPendingLinks(); loadMedDelegation(); });
       row.append(lbl, ok); list.appendChild(row);
     });
     box.classList.remove('hidden');
+  }
+
+  async function loadMedDelegation() {
+    if (!seniorId || !S.client) return;
+    const isFr = S.getLang() === 'fr';
+    const list = $('medDelegList');
+    const arch = $('medDelegArchive');
+    if (!list) return;
+    const fmtDt = (iso) => {
+      if (!iso) return '—';
+      try { return new Date(iso).toLocaleString(isFr ? 'fr-TN' : 'ar-TN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return String(iso); }
+    };
+    let { data: famLinks, error } = await S.client
+      .from('senior_care_links')
+      .select('id, requester_user_id, requester_name, requester_phone, can_edit_meds, med_delegated_at')
+      .eq('senior_id', seniorId)
+      .eq('role_type', 'family')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: true });
+    if (error) {
+      ({ data: famLinks } = await S.client
+        .from('senior_care_links')
+        .select('id, requester_user_id, requester_name, requester_phone')
+        .eq('senior_id', seniorId)
+        .eq('role_type', 'family')
+        .eq('status', 'approved'));
+    }
+    const rows = famLinks || [];
+    list.replaceChildren();
+    if (!rows.length) {
+      const emp = document.createElement('p');
+      emp.className = 'text-xs font-bold text-[#4A657A]';
+      emp.textContent = isFr ? 'Aucun membre de la famille approuvé pour le moment.' : 'لا يوجد أفراد عائلة مقبولون بعد. عند قبول قريب سيظهر هنا.';
+      list.appendChild(emp);
+    } else {
+      const currentDel = rows.find((r) => r.can_edit_meds);
+      rows.forEach((r) => {
+        const isDel = !!r.can_edit_meds;
+        const card = document.createElement('div');
+        card.className = isDel
+          ? 'flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-2.5 text-xs'
+          : 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CFE3F5] bg-white p-2.5 text-xs';
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1 space-y-0.5';
+        const nm = document.createElement('p');
+        nm.className = 'font-black text-[#0B2538]';
+        nm.textContent = `👨‍👩‍👧 ${r.requester_name || 'قريب'}` + (r.requester_phone ? ` (${r.requester_phone})` : '');
+        info.appendChild(nm);
+        if (isDel) {
+          const st = document.createElement('p');
+          st.className = 'text-[11px] font-extrabold text-[#0A4D68]';
+          st.textContent = (isFr ? '✅ Délégué médicaments • Depuis: ' : '✅ مفوَّض بتعديل الأدوية • منذ: ') + fmtDt(r.med_delegated_at);
+          info.appendChild(st);
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isDel
+          ? 'shrink-0 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-[11px] font-black text-rose-800'
+          : 'shrink-0 rounded-xl bg-[#0A4D68] px-3 py-1.5 text-[11px] font-black text-white';
+        btn.textContent = isDel ? (isFr ? 'Révoquer' : 'إلغاء التفويض') : (isFr ? 'Déléguer 💊' : 'تفويض 💊');
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          const nowIso = new Date().toISOString();
+          if (isDel) {
+            await S.client.from('senior_care_links').update({ can_edit_meds: false, med_delegated_at: null }).eq('id', r.id);
+            await S.client.from('med_delegation_logs').insert({
+              senior_id: seniorId, senior_name: (seniorProfile && seniorProfile.display_name) || '',
+              delegate_link_id: r.id, delegate_user_id: r.requester_user_id,
+              delegate_name: r.requester_name || '', delegate_phone: r.requester_phone || '',
+              action: 'revoked', created_by: user && user.id
+            });
+          } else {
+            if (currentDel && currentDel.id !== r.id) {
+              await S.client.from('senior_care_links').update({ can_edit_meds: false, med_delegated_at: null }).eq('id', currentDel.id);
+            }
+            const { error: upErr } = await S.client.from('senior_care_links').update({ can_edit_meds: true, med_delegated_at: nowIso }).eq('id', r.id);
+            if (upErr) { alert('⚠️ ' + upErr.message); btn.disabled = false; return; }
+            await S.client.from('med_delegation_logs').insert({
+              senior_id: seniorId, senior_name: (seniorProfile && seniorProfile.display_name) || '',
+              delegate_link_id: r.id, delegate_user_id: r.requester_user_id,
+              delegate_name: r.requester_name || '', delegate_phone: r.requester_phone || '',
+              action: currentDel ? 'transferred' : 'granted',
+              previous_delegate_name: currentDel ? (currentDel.requester_name || '') : null,
+              created_by: user && user.id
+            });
+          }
+          await loadMedDelegation();
+        });
+        card.append(info, btn);
+        list.appendChild(card);
+      });
+    }
+    if (arch) {
+      const { data: logs } = await S.client
+        .from('med_delegation_logs')
+        .select('*')
+        .eq('senior_id', seniorId)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      arch.replaceChildren();
+      if (!logs || !logs.length) {
+        const p = document.createElement('p');
+        p.textContent = isFr ? 'Aucun historique pour le moment.' : 'لا توجد سجلات تفويض بعد.';
+        arch.appendChild(p);
+      } else {
+        logs.forEach((lg) => {
+          const row = document.createElement('div');
+          row.className = 'border-b border-[#E3EFFB] pb-1 last:border-0';
+          const actTxt = lg.action === 'granted' ? '✅ منح تفويض' : (lg.action === 'transferred' ? `🔄 نقل تفويض (من ${lg.previous_delegate_name || '—'})` : '❌ إلغاء تفويض');
+          row.textContent = `${actTxt} ← ${lg.delegate_name || 'قريب'} • 🕒 ${fmtDt(lg.created_at)}`;
+          arch.appendChild(row);
+        });
+      }
+    }
   }
 
   // Export Printable Health Report
@@ -3063,7 +3188,7 @@
         }, () => { openProfileModal(); }, { enableHighAccuracy: true, timeout: 10000 });
       }
     }
-    await Promise.all([loadMeds(), loadAppts(), loadPendingLinks(), loadVisitBanner(), refreshUnreadBadge()]);
+    await Promise.all([loadMeds(), loadAppts(), loadPendingLinks(), loadMedDelegation(), loadVisitBanner(), refreshUnreadBadge()]);
     const handleBatterySample = async (pctRaw, isChg) => {
       const pct = Math.max(0, Math.min(100, Math.round(Number(pctRaw))));
       if (!Number.isFinite(pct)) return;
