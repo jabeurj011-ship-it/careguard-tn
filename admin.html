@@ -635,6 +635,7 @@
           card.appendChild(img);
         }
         const bdy = document.createElement('p');
+        bdy.dir = 'auto';
         bdy.className = 'rounded-2xl bg-[#F2F8FF] p-3.5 text-sm font-bold text-[#0B2538] leading-relaxed whitespace-pre-line text-start';
         bdy.textContent = annObj.message || '(بدون نص)';
         card.appendChild(bdy);
@@ -763,7 +764,7 @@
         bg.className = 'rounded-full px-2 py-0.5 text-[10px] font-black ' + (ann.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700');
         bg.textContent = `${roleLbl[ann.target_role] || 'الجميع'} • ${ann.is_active ? 'نشط' : 'متوقف'}`;
         h.append(tt, bg);
-        const msg = document.createElement('p'); msg.className = 'text-xs font-bold text-[#0A4D68] whitespace-pre-line'; msg.textContent = ann.message;
+        const msg = document.createElement('p'); msg.dir = 'auto'; msg.className = 'text-xs font-bold text-[#0A4D68] whitespace-pre-line text-start'; msg.textContent = ann.message;
         const dt = document.createElement('p'); dt.className = 'text-[10px] font-bold text-[#4A657A]';
         const statsParts = [
           fmtDate(ann.created_at),

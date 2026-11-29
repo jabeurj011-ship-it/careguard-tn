@@ -1043,6 +1043,7 @@
           card.appendChild(img);
         }
         const body = document.createElement('p');
+        body.dir = 'auto';
         body.className = 'rounded-2xl bg-[#F2F8FF] p-3.5 text-sm font-bold text-[#0B2538] leading-relaxed whitespace-pre-line text-start';
         body.textContent = ann.message || '';
         card.appendChild(body);
