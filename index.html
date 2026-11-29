@@ -118,15 +118,21 @@
   </p>
 </main>
 
-<script src="./cg-core.js?v=213"></script>
-<script src="./cg-audio-push.js?v=213"></script>
-<script src="./cg-chat-media.js?v=213"></script>
-<script src="./cg-ads.js?v=213"></script>
-<script src="./shared.js?v=213"></script>
+<script src="./cg-core.js?v=215" onerror="var m=document.getElementById('authMsg');if(m){m.textContent='⚠️ تعذر تحميل cg-core.js';m.classList.remove('hidden');}"></script>
 <script>
 (function () {
   'use strict';
   const S = window.CG_SHARED;
+  if (!S || !S.$ || typeof S.getRole !== 'function') {
+    var rs = document.getElementById('roleSection');
+    if (rs) {
+      var err = document.createElement('p');
+      err.className = 'rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-center text-xs font-extrabold text-rose-900';
+      err.textContent = '⚠️ لم يتم تحميل وحدة النظام الأساسية (cg-core.js). تأكد من رفع الملف وتحديث الصفحة.';
+      rs.appendChild(err);
+    }
+    return;
+  }
   const $ = S.$;
   let pickedRole = S.getRole();
 
@@ -172,14 +178,17 @@
     pickedRole = role;
     S.setRole(role);
     renderText();
-    let user = null;
-    try { user = await S.getSessionUser(); } catch (_) {}
-    if (user) {
-      window.location.href = S.rolePageUrl(role);
-      return;
-    }
     $('roleSection').classList.add('hidden');
     $('authSection').classList.remove('hidden');
+    try {
+      const user = await Promise.race([
+        S.getSessionUser(),
+        new Promise((res) => setTimeout(() => res(null), 900))
+      ]);
+      if (user) {
+        window.location.href = S.rolePageUrl(role);
+      }
+    } catch (_) {}
   }
 
   $('btnSenior').addEventListener('click', () => selectRole('senior'));
