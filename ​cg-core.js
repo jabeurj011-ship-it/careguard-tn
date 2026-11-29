@@ -380,6 +380,8 @@
   }
 
 
+  applyDocDir();
+
   window.CG_SHARED = Object.assign(window.CG_SHARED || {}, {
     CONFIG, $, client: sbClient,
     getLang, setLang, applyDocDir, getRole, setRole, rolePageUrl,

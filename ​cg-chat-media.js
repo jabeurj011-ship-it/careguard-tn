@@ -136,7 +136,6 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  applyDocDir();
 
 
   function attachImagePicker(btnEl, onPicked) {
