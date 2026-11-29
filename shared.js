@@ -526,11 +526,20 @@
     const Cap = window.Capacitor;
     if (Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform()) {
       try {
+        const rName = getRole() || 'nurse';
+        const isMuted = localStorage.getItem('cg_push_muted') === '1';
+        const wasOn = localStorage.getItem('cg_v2_' + rName + '_alerts_on') === '1';
+        if (!isMuted && wasOn) {
+          localStorage.setItem('cg_push_muted', '1');
+          try { await sbClient.from('fcm_tokens').delete().eq('user_id', user.id).eq('role', rName); } catch (_) {}
+          return { ok: true, active: false, native: true };
+        }
+        localStorage.removeItem('cg_push_muted');
         const NA = Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
         const LN = Cap.Plugins && Cap.Plugins.LocalNotifications;
         if (LN && typeof LN.requestPermissions === 'function') await LN.requestPermissions();
         fcmInitialized = false;
-        await initNativeFcm(user.id, getRole() || 'nurse');
+        await initNativeFcm(user.id, rName);
         if (NA && typeof NA.openAlarmPermissions === 'function') await NA.openAlarmPermissions();
         alert(isFr ? '✅ Alertes en arrière-plan activées sur Android.' : '✅ تم تفعيل تنبيهات الخلفية على تطبيق الأندرويد.');
         return { ok: true, active: true, native: true };

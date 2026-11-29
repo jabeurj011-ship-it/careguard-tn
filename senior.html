@@ -2870,9 +2870,9 @@
       const Cap = window.Capacitor;
       const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
       let active = localStorage.getItem('cg_v2_senior_alerts_on') === '1';
-      if (isNat && $('nativeAlarmStatus') && $('nativeAlarmStatus').textContent.includes('✓')) active = true;
+      if (isNat && localStorage.getItem('cg_push_muted') !== '1' && $('nativeAlarmStatus') && $('nativeAlarmStatus').textContent.includes('✓')) active = true;
       if (!isNat && 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('cg_push_muted') !== '1') active = true;
-      if (localStorage.getItem('cg_push_muted') === '1' && !isNat) active = false;
+      if (localStorage.getItem('cg_push_muted') === '1') active = false;
       setSeniorPushBtnUI(active, isNat);
     } catch (_) {}
   }
@@ -2882,6 +2882,14 @@
   $('pushBtn').addEventListener('click', async () => {
     const Cap = window.Capacitor;
     if (Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform()) {
+      const wasActive = localStorage.getItem('cg_v2_senior_alerts_on') === '1' && localStorage.getItem('cg_push_muted') !== '1';
+      if (wasActive) {
+        try { localStorage.setItem('cg_push_muted', '1'); localStorage.setItem('cg_v2_senior_alerts_on', '0'); } catch (_) {}
+        try { if (user) await S.client.from('fcm_tokens').delete().eq('user_id', user.id).eq('role', 'senior'); } catch (_) {}
+        setSeniorPushBtnUI(false, true);
+        return;
+      }
+      try { localStorage.removeItem('cg_push_muted'); } catch (_) {}
       $('pushBtn').textContent = '⏳ جاري تفعيل منبّهات الأندرويد...';
       try { await syncNativeMedAlarms(); } catch (_) {}
       try { await withNativeTimeout(syncNativeApptAlarms(), 3000, 'appts'); } catch (_) {}

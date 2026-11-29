@@ -938,13 +938,16 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
   }
   (async () => {
     try {
-      let active = localStorage.getItem('cg_v2_family_alerts_on') === '1';
-      const Cap = window.Capacitor;
-      if (Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.PushNotifications) {
-        const perm = await Cap.Plugins.PushNotifications.checkPermissions();
-        if (perm && perm.receive === 'granted') active = true;
-      } else if ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem('cg_push_muted') !== '1') {
-        active = true;
+      let active = localStorage.getItem('cg_push_muted') !== '1' && localStorage.getItem('cg_v2_family_alerts_on') === '1';
+      if (localStorage.getItem('cg_push_muted') !== '1') {
+        const Cap = window.Capacitor;
+        if (Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.PushNotifications) {
+          const perm = await Cap.Plugins.PushNotifications.checkPermissions();
+          if (perm && perm.receive === 'granted') active = true;
+        } else if ('Notification' in window && Notification.permission === 'granted') {
+          active = true;
+        }
+        if (active) localStorage.setItem('cg_v2_family_alerts_on', '1');
       }
       setFamilyPushBtnUI(active);
     } catch (_) {}

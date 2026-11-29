@@ -1626,25 +1626,33 @@
   async function syncAlertBtnsState() {
     let active = false;
     try {
+      if (localStorage.getItem('cg_push_muted') === '1') {
+        setAlertBtnsActive(false);
+        return;
+      }
       const Cap = window.Capacitor;
       if (Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.PushNotifications) {
         const perm = await Cap.Plugins.PushNotifications.checkPermissions();
         if (perm && perm.receive === 'granted') active = true;
-      } else if ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem('cg_push_muted') !== '1') {
+      } else if ('Notification' in window && Notification.permission === 'granted') {
         active = true;
       }
-      if (!active && localStorage.getItem('cg_v2_nurse_alerts_on') === '1' && localStorage.getItem('cg_push_muted') !== '1') {
+      if (!active && localStorage.getItem('cg_v2_nurse_alerts_on') === '1') {
         active = true;
       }
+      if (active) localStorage.setItem('cg_v2_nurse_alerts_on', '1');
     } catch (_) {}
     setAlertBtnsActive(active);
   }
   if ($('reqModalBellBtn')) {
     $('reqModalBellBtn').addEventListener('click', async () => {
-      S.playStrongRingtone();
-      setTimeout(() => S.stopRingtone(), 1800);
+      const wasActive = localStorage.getItem('cg_v2_nurse_alerts_on') === '1' && localStorage.getItem('cg_push_muted') !== '1';
+      if (!wasActive) {
+        S.playStrongRingtone();
+        setTimeout(() => S.stopRingtone(), 1800);
+      }
       const r = await S.toggleWebPush(user);
-      const on = (r && r.ok) ? !!r.active : true;
+      const on = (r && r.ok) ? !!r.active : !wasActive;
       try { localStorage.setItem('cg_v2_nurse_alerts_on', on ? '1' : '0'); } catch (_) {}
       setAlertBtnsActive(on);
     });
@@ -1781,7 +1789,8 @@
           const maxDist = Number(($('radiusFilterSel') && $('radiusFilterSel').value) || ($('npWorkRadiusSel') && $('npWorkRadiusSel').value) || 5000);
           const okGov = !myGov || !reqGov || myGov === reqGov;
           const okDist = (maxDist === 0 || dmRt === null || dmRt <= maxDist);
-          if (!isMyBlk && ((r.request_mode === 'open' && okG && okGov && okDist && !blockedBySet.has(r.requester_user_id)) || r.nurse_user_id === user.id)) {
+          const alertsMuted = localStorage.getItem('cg_push_muted') === '1';
+          if (!alertsMuted && !isMyBlk && ((r.request_mode === 'open' && okG && okGov && okDist && !blockedBySet.has(r.requester_user_id)) || r.nurse_user_id === user.id)) {
             const isFirstNew = cachedReqs.filter((x) => x.status === 'open' || (x.status === 'pending' && x.nurse_user_id === user.id)).length <= 1;
             const notifTitle = isFirstNew
               ? (S.getLang() === 'fr' ? '🚨 1ère demande de soin en attente !' : '🚨 أول طلب تمريض جديد بانتظارك الآن!')
