@@ -72,7 +72,13 @@
 
     <div id="admToast" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-center text-xs font-black text-[#0A4D68]"></div>
     <div class="flex items-center gap-2">
-      <input id="admSearchInp" type="search" placeholder="🔍 ابحث بالاسم، رقم الهاتف، الولاية، أو الرمز (CG-)..." class="w-full rounded-2xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0B2538] shadow-sm"  aria-label="بحث في المشتركين" />
+      <input id="admSearchInp" type="search" placeholder="🔍 ابحث بالاسم، رقم الهاتف، الولاية، أو الرمز (CG-)..." class="w-full min-w-0 flex-1 rounded-2xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0B2538] shadow-sm" aria-label="بحث في المشتركين" />
+      <select id="admTimeFilterSel" aria-label="تصفية حسب وقت الإضافة" class="shrink-0 rounded-2xl border border-[#C2DBF0] bg-white px-2.5 py-2.5 text-xs font-black text-[#0A4D68] shadow-sm">
+        <option value="all">الكل</option>
+        <option value="1h">🕒 آخر ساعة</option>
+        <option value="24h">📅 آخر 24 ساعة</option>
+        <option value="7d">📆 آخر 7 أيام</option>
+      </select>
     </div>
     <div id="admList" class="space-y-2.5"></div>
   </div>
@@ -185,6 +191,17 @@
     document.body.appendChild(wrap);
   }
 
+  function matchTimeFilter(iso) {
+    const tf = ($('admTimeFilterSel') && $('admTimeFilterSel').value) || 'all';
+    if (tf === 'all') return true;
+    if (!iso) return false;
+    const ms = Date.now() - new Date(iso).getTime();
+    if (tf === '1h') return ms <= 3600000;
+    if (tf === '24h') return ms <= 86400000;
+    if (tf === '7d') return ms <= 7 * 86400000;
+    return true;
+  }
+
   function matchSearch(parts) {
     const q = ($('admSearchInp') && $('admSearchInp').value || '').trim().toLowerCase();
     if (!q) return true;
@@ -202,7 +219,7 @@
 
     if (activeTab === 'nurses') {
       if (!dataState.nurses.length) { box.textContent = 'لا يوجد ممرضون مسجّلون بعد.'; return; }
-      dataState.nurses.filter((n) => matchSearch([n.full_name, n.phone, n.region, n.city_zip, n.city, n.credential, n.specialties])).forEach((n) => {
+      dataState.nurses.filter((n) => matchTimeFilter(n.created_at) && matchSearch([n.full_name, n.phone, n.region, n.city_zip, n.city, n.credential, n.specialties])).forEach((n) => {
         const isBan = !!n.is_banned;
         const isVer = n.verification_status === 'verified';
         const isSusp = !!(n.suspended_until && new Date(n.suspended_until).getTime() > Date.now());
@@ -315,7 +332,7 @@
 
     if (activeTab === 'requests') {
       if (!dataState.reqs.length) { box.textContent = 'لا توجد طلبات زيارة بعد.'; return; }
-      dataState.reqs.forEach((r) => {
+      dataState.reqs.filter((r) => matchTimeFilter(r.created_at)).forEach((r) => {
         const c = document.createElement('div');
         c.className = 'cg-card p-3.5 space-y-1.5 ' + (r.discrepancy_flag ? 'border-rose-400 bg-rose-50/40' : '');
         const top = document.createElement('div');
@@ -348,7 +365,7 @@
 
     if (activeTab === 'reviews') {
       if (!dataState.reviews.length) { box.textContent = 'لا توجد تقييمات أو شكاوى بعد.'; return; }
-      dataState.reviews.forEach((rv) => {
+      dataState.reviews.filter((rv) => matchTimeFilter(rv.created_at)).forEach((rv) => {
         const c = document.createElement('div');
         c.className = 'cg-card p-3.5 space-y-1.5 ' + (rv.is_complaint ? 'border-rose-300 bg-rose-50/40' : '');
         const p1 = document.createElement('p');
@@ -374,7 +391,7 @@
 
     if (activeTab === 'seniors') {
       if (!dataState.seniors.length) { box.textContent = 'لا يوجد مسنّون مسجّلون بعد.'; return; }
-      dataState.seniors.filter((sp) => matchSearch([sp.display_name, sp.senior_phone, sp.emergency_phone, sp.registration_number, sp.home_address, sp.conditions, sp.allergies])).forEach((sp) => {
+      dataState.seniors.filter((sp) => matchTimeFilter(sp.created_at) && matchSearch([sp.display_name, sp.senior_phone, sp.emergency_phone, sp.registration_number, sp.home_address, sp.conditions, sp.allergies])).forEach((sp) => {
         const c = document.createElement('div');
         c.className = 'cg-card p-3.5 flex items-center justify-between gap-2';
         const d = document.createElement('div');
@@ -427,7 +444,7 @@
 
     if (activeTab === 'families') {
       if (!dataState.families.length) { box.textContent = 'لا توجد حسابات عائلات مرتبطة بعد.'; return; }
-      dataState.families.filter((f) => matchSearch([f.requester_name, f.requester_phone, f.senior_profiles && f.senior_profiles.display_name, f.senior_profiles && f.senior_profiles.emergency_phone])).forEach((f) => {
+      dataState.families.filter((f) => matchTimeFilter(f.created_at) && matchSearch([f.requester_name, f.requester_phone, f.senior_profiles && f.senior_profiles.display_name, f.senior_profiles && f.senior_profiles.emergency_phone])).forEach((f) => {
         const c = document.createElement('div');
         c.className = 'cg-card p-3.5 flex items-center justify-between gap-2';
         const d = document.createElement('div');
@@ -483,7 +500,7 @@
         em.textContent = 'لا توجد رسائل أو بلاغات مستخدمين حالياً.';
         box.appendChild(em);
       }
-      dataState.feedback.forEach((f) => {
+      dataState.feedback.filter((f) => matchTimeFilter(f.created_at)).forEach((f) => {
         const c = document.createElement('div');
         c.className = 'cg-card p-3.5 space-y-2 text-xs';
         const hdr = document.createElement('div');
@@ -681,7 +698,7 @@
     }
     if (activeTab === 'alerts') {
       if (!dataState.alerts.length) { box.textContent = 'لا توجد تنبيهات حالياً.'; return; }
-      dataState.alerts.forEach((al) => {
+      dataState.alerts.filter((al) => matchTimeFilter(al.created_at)).forEach((al) => {
         const isOpen = al.status === 'open';
         const c = document.createElement('div');
         c.className = 'cg-card p-3.5 space-y-1.5 ' + (isOpen ? 'border-rose-300 bg-rose-50/40' : '');
@@ -719,6 +736,7 @@
   });
   $('admRefreshBtn').addEventListener('click', loadAll);
   if ($('admSearchInp')) $('admSearchInp').addEventListener('input', renderTab);
+  if ($('admTimeFilterSel')) $('admTimeFilterSel').addEventListener('change', renderTab);
 
   (async function init() {
     user = await S.getSessionUser();
