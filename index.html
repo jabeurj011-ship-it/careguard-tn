@@ -118,28 +118,70 @@
   </p>
 </main>
 
-<script src="./cg-core.js?v=215" onerror="var m=document.getElementById('authMsg');if(m){m.textContent='⚠️ تعذر تحميل cg-core.js';m.classList.remove('hidden');}"></script>
 <script>
 (function () {
   'use strict';
-  const S = window.CG_SHARED;
-  if (!S || !S.$ || typeof S.getRole !== 'function') {
-    var rs = document.getElementById('roleSection');
-    if (rs) {
-      var err = document.createElement('p');
-      err.className = 'rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-center text-xs font-extrabold text-rose-900';
-      err.textContent = '⚠️ لم يتم تحميل وحدة النظام الأساسية (cg-core.js). تأكد من رفع الملف وتحديث الصفحة.';
-      rs.appendChild(err);
-    }
-    return;
+  const $ = (id) => document.getElementById(id);
+  const CONFIG = {
+    VERSION: 'v2.6-TN',
+    SUPABASE_URL: 'https://jobzviplbwfdoyrdrblt.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_Q8uQO_x9qrTEbohCi99Gpw__A2lo-Gi',
+    LANG_KEY: 'cg_v2_lang',
+    ROLE_KEY: 'cg_v2_role'
+  };
+
+  function getLang() {
+    try { return localStorage.getItem(CONFIG.LANG_KEY) === 'fr' ? 'fr' : 'ar'; } catch (_) { return 'ar'; }
   }
-  const $ = S.$;
-  let pickedRole = S.getRole();
+  function setLang(lang) {
+    const clean = lang === 'fr' ? 'fr' : 'ar';
+    try { localStorage.setItem(CONFIG.LANG_KEY, clean); } catch (_) {}
+    document.documentElement.lang = clean;
+    document.documentElement.dir = clean === 'fr' ? 'ltr' : 'rtl';
+    return clean;
+  }
+  function getRole() {
+    try { return localStorage.getItem(CONFIG.ROLE_KEY) || ''; } catch (_) { return ''; }
+  }
+  function setRole(role) {
+    try {
+      if (role) localStorage.setItem(CONFIG.ROLE_KEY, role);
+      else localStorage.removeItem(CONFIG.ROLE_KEY);
+    } catch (_) {}
+  }
+  function rolePageUrl(role) {
+    if (role === 'senior') return './senior.html';
+    if (role === 'family') return './family.html';
+    if (role === 'nurse' || role === 'center') return './nurse.html';
+    return './index.html';
+  }
+
+  let sbClient = null;
+  try {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      sbClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
+        auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+      });
+    }
+  } catch (_) {}
+
+  async function getSessionUser() {
+    if (!sbClient) return null;
+    try {
+      const { data } = await sbClient.auth.getSession();
+      return (data && data.session && data.session.user) || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  setLang(getLang());
+  let pickedRole = getRole();
 
   function renderText() {
-    const isFr = S.getLang() === 'fr';
+    const isFr = getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
-    $('gwSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION;
+    $('gwSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + CONFIG.VERSION;
     if ($('gwSloganCard')) {
       $('gwSloganCard').className = 'rounded-3xl bg-white border border-[#B6D8F2] px-4 py-3 text-center shadow-sm';
     }
@@ -176,17 +218,17 @@
 
   async function selectRole(role) {
     pickedRole = role;
-    S.setRole(role);
+    setRole(role);
     renderText();
     $('roleSection').classList.add('hidden');
     $('authSection').classList.remove('hidden');
     try {
       const user = await Promise.race([
-        S.getSessionUser(),
+        getSessionUser(),
         new Promise((res) => setTimeout(() => res(null), 900))
       ]);
       if (user) {
-        window.location.href = S.rolePageUrl(role);
+        window.location.href = rolePageUrl(role);
       }
     } catch (_) {}
   }
@@ -199,49 +241,9 @@
     $('roleSection').classList.remove('hidden');
   });
   $('langBtn').addEventListener('click', () => {
-    S.setLang(S.getLang() === 'fr' ? 'ar' : 'fr');
+    setLang(getLang() === 'fr' ? 'ar' : 'fr');
     renderText();
   });
-
-  function ensureInitialGps() {
-    return new Promise((resolve) => {
-      try {
-        const cached = JSON.parse(localStorage.getItem('cg_v2_init_gps') || 'null');
-        if (cached && Number.isFinite(Number(cached.lat)) && Number.isFinite(Number(cached.lng))) {
-          resolve(cached);
-          return;
-        }
-      } catch (_) {}
-      if (!navigator.geolocation) {
-        showErr(S.getLang() === 'fr'
-          ? '⚠️ La géolocalisation (GPS) est obligatoire lors de la première inscription.'
-          : '⚠️ تحديد الموقع الجغرافي (GPS) إجباري في أول تسجيل لربطك بالخدمات القريبة منك.');
-        resolve(null);
-        return;
-      }
-      showErr(S.getLang() === 'fr' ? '⏳ Localisation GPS en cours...' : '⏳ جاري تحديد الموقع الجغرافي (GPS)...');
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          $('authMsg').classList.add('hidden');
-          const obj = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            gov: S.detectTnGovernorate(pos.coords.latitude, pos.coords.longitude) || '',
-            at: Date.now()
-          };
-          try { localStorage.setItem('cg_v2_init_gps', JSON.stringify(obj)); } catch (_) {}
-          resolve(obj);
-        },
-        () => {
-          showErr(S.getLang() === 'fr'
-            ? '⚠️ Activez et autorisez la position GPS : elle est obligatoire pour la première inscription.'
-            : '⚠️ يرجى تفعيل والسماح بتحديد الموقع (GPS)؛ فهو إجباري في أول تسجيل.');
-          resolve(null);
-        },
-        { enableHighAccuracy: false, timeout: 6000, maximumAge: 120000 }
-      );
-    });
-  }
 
   const isCapNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 
@@ -253,12 +255,13 @@
         if (window.Capacitor.Plugins.Browser) await window.Capacitor.Plugins.Browser.close();
       } catch (_) {}
       try {
+        if (!sbClient) throw new Error('Supabase non prêt');
         const parsed = new URL(u);
         const code = parsed.searchParams.get('code');
         if (!code) throw new Error('رمز التحقق PKCE غير موجود.');
-        const { error: exErr } = await S.client.auth.exchangeCodeForSession(code);
+        const { error: exErr } = await sbClient.auth.exchangeCodeForSession(code);
         if (exErr) throw exErr;
-        window.location.href = S.rolePageUrl(pickedRole || S.getRole() || 'senior');
+        window.location.href = rolePageUrl(pickedRole || getRole() || 'senior');
       } catch (e) {
         showErr((e && e.message) || 'تعذر إتمام الدخول بحساب Google.');
       }
@@ -266,9 +269,9 @@
   }
 
   $('googleBtn').addEventListener('click', async () => {
-    if (!S.client) return;
+    if (!sbClient) return showErr(getLang() === 'fr' ? 'Connexion serveur indisponible. Vérifiez Internet.' : 'تعذر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة.');
     if (isCapNative && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
-      const { data, error } = await S.client.auth.signInWithOAuth({
+      const { data, error } = await sbClient.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: 'tn.careguard.app://callback',
@@ -280,8 +283,8 @@
       if (data && data.url) await window.Capacitor.Plugins.Browser.open({ url: data.url });
       return;
     }
-    const redirectTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + S.rolePageUrl(pickedRole || 'senior').replace('./', '');
-    const { error } = await S.client.auth.signInWithOAuth({
+    const redirectTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + rolePageUrl(pickedRole || 'senior').replace('./', '');
+    const { error } = await sbClient.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo, queryParams: { prompt: 'select_account' } }
     });
@@ -289,33 +292,34 @@
   });
 
   $('signInBtn').addEventListener('click', async () => {
+    if (!sbClient) return showErr(getLang() === 'fr' ? 'Connexion serveur indisponible.' : 'تعذر الاتصال بالخادم.');
     const email = $('emailInput').value.trim(), password = $('passInput').value;
-    if (!email || password.length < 6) return showErr(S.getLang() === 'fr' ? 'E-mail et mot de passe (6+ car.) requis.' : 'أدخل البريد الإلكتروني وكلمة مرور (6 أحرف على الأقل).');
-    const { error } = await S.client.auth.signInWithPassword({ email, password });
+    if (!email || password.length < 6) return showErr(getLang() === 'fr' ? 'E-mail et mot de passe (6+ car.) requis.' : 'أدخل البريد الإلكتروني وكلمة مرور (6 أحرف على الأقل).');
+    const { error } = await sbClient.auth.signInWithPassword({ email, password });
     if (error) return showErr(error.message);
-    window.location.href = S.rolePageUrl(pickedRole || 'senior');
+    window.location.href = rolePageUrl(pickedRole || 'senior');
   });
 
   $('signUpBtn').addEventListener('click', async () => {
+    if (!sbClient) return showErr(getLang() === 'fr' ? 'Connexion serveur indisponible.' : 'تعذر الاتصال بالخادم.');
     const email = $('emailInput').value.trim(), password = $('passInput').value, name = $('emailName').value.trim();
-    if (!email || password.length < 6) return showErr(S.getLang() === 'fr' ? 'E-mail et mot de passe (6+ car.) requis.' : 'أدخل البريد الإلكتروني وكلمة مرور (6 أحرف على الأقل).');
-    const { data, error } = await S.client.auth.signUp({ email, password, options: { data: { full_name: name || email.split('@')[0], display_name: name || email.split('@')[0] } } });
+    if (!email || password.length < 6) return showErr(getLang() === 'fr' ? 'E-mail et mot de passe (6+ car.) requis.' : 'أدخل البريد الإلكتروني وكلمة مرور (6 أحرف على الأقل).');
+    const { data, error } = await sbClient.auth.signUp({ email, password, options: { data: { full_name: name || email.split('@')[0], display_name: name || email.split('@')[0] } } });
     if (error) return showErr(error.message);
-    if (data && data.session) window.location.href = S.rolePageUrl(pickedRole || 'senior');
-    else showErr(S.getLang() === 'fr' ? 'Vérifiez votre boîte e-mail pour confirmer.' : 'تم إنشاء الحساب — تحقق من بريدك الإلكتروني للتأكيد.');
+    if (data && data.session) window.location.href = rolePageUrl(pickedRole || 'senior');
+    else showErr(getLang() === 'fr' ? 'Vérifiez votre boîte e-mail pour confirmer.' : 'تم إنشاء الحساب — تحقق من بريدك الإلكتروني للتأكيد.');
   });
 
   renderText();
-  // Auto-redirect if already logged in with a saved role (unless ?choose=1)
-  S.getSessionUser().then(async (u) => {
-    if (u && $('adminGateWrap')) {
+  getSessionUser().then(async (u) => {
+    if (u && $('adminGateWrap') && sbClient) {
       try {
-        const { data: isAdm } = await S.client.rpc('is_cg_admin');
+        const { data: isAdm } = await sbClient.rpc('is_cg_admin');
         if (isAdm) $('adminGateWrap').classList.remove('hidden');
       } catch (_) {}
     }
     if (!new URLSearchParams(window.location.search).get('choose') && u && pickedRole) {
-      window.location.href = S.rolePageUrl(pickedRole);
+      window.location.href = rolePageUrl(pickedRole);
     }
   });
 })();
