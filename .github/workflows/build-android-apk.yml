@@ -38,6 +38,7 @@ jobs:
           npm install
           npm install @capacitor/push-notifications@^6.0.0 --legacy-peer-deps
           npm run prepare:www
+          cp -f *.js www/ 2>/dev/null || true
           if curl -fsSL -A "Mozilla/5.0" https://cdn.tailwindcss.com/3.4.17 -o www/tailwind.js && [ -s www/tailwind.js ]; then
             python3 -c "from pathlib import Path; [f.write_text(f.read_text(encoding='utf-8').replace('https://cdn.tailwindcss.com/3.4.17', './tailwind.js'), encoding='utf-8') for f in Path('www').glob('*.html')]"
           fi
