@@ -529,6 +529,8 @@
         const NA = Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
         const LN = Cap.Plugins && Cap.Plugins.LocalNotifications;
         if (LN && typeof LN.requestPermissions === 'function') await LN.requestPermissions();
+        fcmInitialized = false;
+        await initNativeFcm(user.id, getRole() || 'nurse');
         if (NA && typeof NA.openAlarmPermissions === 'function') await NA.openAlarmPermissions();
         alert(isFr ? '✅ Alertes en arrière-plan activées sur Android.' : '✅ تم تفعيل تنبيهات الخلفية على تطبيق الأندرويد.');
         return { ok: true, active: true, native: true };

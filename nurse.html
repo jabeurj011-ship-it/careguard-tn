@@ -728,7 +728,7 @@
     }
 
     const sortedNewReqs = activeSubTab === 'new'
-      ? newReqs.slice().sort((a, b) => new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime())
+      ? newReqs.slice().sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
       : newReqs;
     const items = activeSubTab === 'new' ? sortedNewReqs : (activeSubTab === 'accepted' ? accReqs : histReqs);
     if (!items.length) {
@@ -1604,20 +1604,49 @@
       );
     });
   }
+  function setAlertBtnsActive(isActive) {
+    const isFr = S.getLang() === 'fr';
+    const pb = $('pushBtn');
+    if (pb) {
+      pb.className = isActive
+        ? 'tap-btn rounded-full bg-emerald-700 px-2.5 py-1.5 text-xs font-black text-white'
+        : 'tap-btn rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-900';
+      pb.textContent = isActive ? '🔔 ✓' : '🔔';
+    }
+    const mb = $('reqModalBellBtn');
+    if (mb) {
+      mb.className = isActive
+        ? 'tap-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-black text-white'
+        : 'tap-btn inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-black text-[#0A4D68]';
+      mb.textContent = isActive
+        ? (isFr ? '🔔 Alertes actives ✓' : '🔔 التنبيهات مفعّلة ✓')
+        : (isFr ? '🔔 Activer alertes' : '🔔 تفعيل التنبيهات');
+    }
+  }
+  async function syncAlertBtnsState() {
+    let active = false;
+    try {
+      const Cap = window.Capacitor;
+      if (Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.PushNotifications) {
+        const perm = await Cap.Plugins.PushNotifications.checkPermissions();
+        if (perm && perm.receive === 'granted') active = true;
+      } else if ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem('cg_push_muted') !== '1') {
+        active = true;
+      }
+      if (!active && localStorage.getItem('cg_v2_nurse_alerts_on') === '1' && localStorage.getItem('cg_push_muted') !== '1') {
+        active = true;
+      }
+    } catch (_) {}
+    setAlertBtnsActive(active);
+  }
   if ($('reqModalBellBtn')) {
     $('reqModalBellBtn').addEventListener('click', async () => {
-      const btn = $('reqModalBellBtn');
-      const isFr = S.getLang() === 'fr';
       S.playStrongRingtone();
       setTimeout(() => S.stopRingtone(), 1800);
       const r = await S.toggleWebPush(user);
-      if (r && r.ok) {
-        btn.className = 'tap-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-black text-white';
-        btn.textContent = isFr ? '🔔 Alertes actives ✓' : '🔔 التنبيهات مفعّلة ✓';
-      } else {
-        btn.className = 'tap-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-black text-white';
-        btn.textContent = isFr ? '🔔 Sonnerie prête ✓' : '🔔 التنبيهات مفعّلة ✓';
-      }
+      const on = (r && r.ok) ? !!r.active : true;
+      try { localStorage.setItem('cg_v2_nurse_alerts_on', on ? '1' : '0'); } catch (_) {}
+      setAlertBtnsActive(on);
     });
   }
   if (S.attachImagePicker) {
@@ -1691,10 +1720,8 @@
   $('pushBtn').addEventListener('click', async () => {
     const r = await S.toggleWebPush(user);
     if (r.ok) {
-      $('pushBtn').className = r.active
-        ? 'tap-btn rounded-full bg-emerald-700 px-2.5 py-1.5 text-xs font-black text-white'
-        : 'tap-btn rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-900';
-      $('pushBtn').textContent = r.active ? '🔔 ✓' : '🔔';
+      try { localStorage.setItem('cg_v2_nurse_alerts_on', r.active ? '1' : '0'); } catch (_) {}
+      setAlertBtnsActive(!!r.active);
     }
   });
 
@@ -1793,7 +1820,8 @@
     }
     window.CG_ON_FCM_PUSH = () => { loadRequests().catch(() => {}); try { openReqsModal('new'); } catch (_) {} };
     window.CG_ON_FCM_OPEN = () => { loadRequests().catch(() => {}); try { openReqsModal('new'); } catch (_) {} };
-    S.initNativeFcm(user.id, 'nurse');
+    await S.initNativeFcm(user.id, 'nurse');
+    syncAlertBtnsState();
     connectNurseRt();
     setInterval(() => { if (!document.hidden) loadRequests().catch(() => {}); }, 30000);
     document.addEventListener('visibilitychange', () => {
