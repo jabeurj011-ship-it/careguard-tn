@@ -286,6 +286,8 @@
       return {
         kind: 'approved',
         sp,
+        canEditMeds: !!lk.can_edit_meds,
+        medDelegatedAt: lk.med_delegated_at || null,
         lastChk: chk && chk[0] ? new Date(chk[0].checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (isFr ? 'Aucun' : 'لا يوجد'),
         batPct: bat && bat.length ? bat[bat.length === 1 ? 0 : bat.length - 1].battery_percent + '%' : '--%',
         meds: meds || [],
