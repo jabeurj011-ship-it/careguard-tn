@@ -847,12 +847,33 @@ function attachVoiceRecorder(btn, onRecorded) {
           if (mp && mp.granted === false) throw new Error('mic_denied');
         }
         if (stream) { try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {} stream = null; }
+        if (window.__cgAudioCtx && window.__cgAudioCtx.state === 'running') {
+          try { await window.__cgAudioCtx.suspend(); } catch (_) {}
+        }
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         } catch (firstErr) {
           if (firstErr && (firstErr.name === 'NotReadableError' || firstErr.name === 'AbortError' || String(firstErr.message || '').includes('audio source'))) {
-            await new Promise((r) => setTimeout(r, 250));
-            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+            await new Promise((r) => setTimeout(r, 300));
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+            } catch (secErr) {
+              if (navigator.mediaDevices && typeof navigator.mediaDevices.enumerateDevices === 'function') {
+                const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId);
+                let picked = null;
+                for (const d of devs) {
+                  if (/bluetooth|hands-free|sco/i.test(d.label || '')) continue;
+                  try {
+                    picked = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: d.deviceId }, echoCancellation: false } });
+                    if (picked) break;
+                  } catch (_) {}
+                }
+                if (picked) stream = picked;
+                else throw secErr;
+              } else {
+                throw secErr;
+              }
+            }
           } else {
             throw firstErr;
           }
