@@ -76,8 +76,6 @@
     } catch (_) {}
   }
 
-  let fcmInitialized = false;
-
   function renderChatMessageEl(m, myUid) {
     const mine = m.sender_user_id === myUid;
     const d = document.createElement('div');

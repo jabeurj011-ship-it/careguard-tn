@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soinsdar-tn-v213';
+const CACHE_NAME = 'soinsdar-tn-v214';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './cg-core.js', './cg-audio-push.js', './cg-chat-media.js', './cg-ads.js', './shared.js'];
 
 self.addEventListener('install', (event) => {
@@ -39,8 +39,8 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML so GitHub Pages updates appear immediately when online
-  if (req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname.endsWith('/')) {
+  // Network-first for HTML, JS and CSS so GitHub Pages updates appear immediately when online
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname.endsWith('/')) {
     event.respondWith(
       fetch(req)
         .then((res) => {

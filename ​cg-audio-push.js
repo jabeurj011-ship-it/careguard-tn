@@ -5,6 +5,11 @@
   const CONFIG = S.CONFIG, $ = S.$, sbClient = S.client;
   const getLang = S.getLang, getRole = S.getRole;
 
+  let activeAudio = null;
+  let activeStopTimer = null;
+  const wavCache = {};
+  let fcmInitialized = false;
+
   function unlockAudioOnce() {
     try {
       if (window.__cgAudioCtx && window.__cgAudioCtx.state === 'suspended') window.__cgAudioCtx.resume().catch(() => {});

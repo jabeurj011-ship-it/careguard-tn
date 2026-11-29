@@ -12,18 +12,20 @@
   };
 
   let sbClient = null;
-  if (window.supabase && typeof window.supabase.createClient === 'function') {
-    sbClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
-  }
+  try {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      sbClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
+    }
+  } catch (_) {}
 
   const $ = (id) => document.getElementById(id);
 
   function getLang() {
-    return localStorage.getItem(CONFIG.LANG_KEY) === 'fr' ? 'fr' : 'ar';
+    try { return localStorage.getItem(CONFIG.LANG_KEY) === 'fr' ? 'fr' : 'ar'; } catch (_) { return 'ar'; }
   }
   function setLang(lang) {
     const clean = lang === 'fr' ? 'fr' : 'ar';
-    localStorage.setItem(CONFIG.LANG_KEY, clean);
+    try { localStorage.setItem(CONFIG.LANG_KEY, clean); } catch (_) {}
     document.documentElement.lang = clean;
     document.documentElement.dir = clean === 'fr' ? 'ltr' : 'rtl';
     return clean;
@@ -36,11 +38,13 @@
   }
 
   function getRole() {
-    return localStorage.getItem(CONFIG.ROLE_KEY) || '';
+    try { return localStorage.getItem(CONFIG.ROLE_KEY) || ''; } catch (_) { return ''; }
   }
   function setRole(role) {
-    if (role) localStorage.setItem(CONFIG.ROLE_KEY, role);
-    else localStorage.removeItem(CONFIG.ROLE_KEY);
+    try {
+      if (role) localStorage.setItem(CONFIG.ROLE_KEY, role);
+      else localStorage.removeItem(CONFIG.ROLE_KEY);
+    } catch (_) {}
   }
   function rolePageUrl(role) {
     if (role === 'senior') return './senior.html';
@@ -182,11 +186,6 @@
     d.setHours(0, 0, 0, 0);
     return d.toISOString();
   }
-
-  // 3 Built-in Loud WAV Ringtones + Custom Audio + First-Gesture Audio Unlock
-  let activeAudio = null;
-  let activeStopTimer = null;
-  const wavCache = {};
 
 
   function openFeedbackModal(user, role, displayName) {
