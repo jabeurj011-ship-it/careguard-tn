@@ -538,9 +538,11 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             edB.addEventListener('click', async () => {
               const newN = prompt(isFr ? 'Nom du médicament:' : 'اسم الدواء:', m.name || '');
               if (newN === null || !newN.trim()) return;
-              const newD = prompt(isFr ? 'Horaire / Dose (ex: 08:00):' : 'الموعد / الجرعة (مثلاً 08:00):', m.dosage || '');
+              const newD = prompt(isFr ? 'Horaire HH:MM (ex: 08:00):' : 'الموعد بصيغة HH:MM (مثلاً 08:00):', m.dosage || '08:00');
               if (newD === null) return;
-              const { error } = await S.client.from('medications').update({ name: newN.trim(), dosage: newD.trim() }).eq('id', m.id);
+              const cleanD = newD.trim();
+              if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(cleanD)) return alert(isFr ? '⚠️ Veuillez indiquer une heure valide (ex: 08:00).' : '⚠️ يرجى إدخال وقت صحيح (الساعة 00-23 والدقائق 00-59 مثل 08:00).');
+              const { error } = await S.client.from('medications').update({ name: newN.trim(), dosage: cleanD }).eq('id', m.id);
               if (error) return alert('⚠️ ' + error.message);
               loadFamilyData();
             });
@@ -565,17 +567,20 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           nInp.type = 'text'; nInp.placeholder = isFr ? 'Nouveau médicament...' : 'اسم الدواء الجديد...';
           nInp.className = 'min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-1.5 text-xs font-bold';
           const dInp = document.createElement('input');
-          dInp.type = 'text'; dInp.placeholder = isFr ? 'Heure (08:00)' : 'الوقت (08:00)';
-          dInp.className = 'w-24 rounded-xl border border-[#C2DBF0] bg-white px-2 py-1.5 text-xs font-bold';
+          dInp.type = 'time'; dInp.value = '08:00';
+          dInp.setAttribute('aria-label', isFr ? 'Heure du médicament' : 'توقيت الدواء');
+          dInp.className = 'w-28 rounded-xl border border-[#C2DBF0] bg-white px-2 py-1.5 text-xs font-black';
           const addBtn = document.createElement('button');
           addBtn.type = 'button';
           addBtn.className = 'rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white';
           addBtn.textContent = isFr ? '+ Ajouter' : '+ إضافة';
           addBtn.addEventListener('click', async () => {
             const nm = nInp.value.trim();
+            const tm = (dInp.value || '').trim();
             if (!nm) return;
+            if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(tm)) return alert(isFr ? '⚠️ Veuillez indiquer une heure valide (HH:MM).' : '⚠️ يرجى اختيار توقيت صحيح.');
             addBtn.disabled = true;
-            const { error } = await S.client.from('medications').insert({ senior_id: sp.id, name: nm, dosage: dInp.value.trim() || '08:00' });
+            const { error } = await S.client.from('medications').insert({ senior_id: sp.id, name: nm, dosage: tm });
             if (error) { alert('⚠️ ' + error.message); addBtn.disabled = false; return; }
             loadFamilyData();
           });
