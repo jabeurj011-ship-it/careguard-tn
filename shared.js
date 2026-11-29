@@ -846,7 +846,17 @@ function attachVoiceRecorder(btn, onRecorded) {
           const mp = await NA.requestMicPermission();
           if (mp && mp.granted === false) throw new Error('mic_denied');
         }
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (stream) { try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {} stream = null; }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (firstErr) {
+          if (firstErr && (firstErr.name === 'NotReadableError' || firstErr.name === 'AbortError' || String(firstErr.message || '').includes('audio source'))) {
+            await new Promise((r) => setTimeout(r, 250));
+            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+          } else {
+            throw firstErr;
+          }
+        }
         const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
         rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
         chunks = [];
@@ -863,9 +873,12 @@ function attachVoiceRecorder(btn, onRecorded) {
         btn.className = 'tap-btn rounded-xl bg-rose-600 px-3 py-2 text-sm font-black text-white animate-pulse';
         btn.textContent = '⏹️';
       } catch (err) {
+        const isBusy = err && (err.name === 'NotReadableError' || String(err.message || '').includes('audio source'));
         const msg = (err && err.name === 'NotAllowedError')
           ? (isFr ? 'Autorisez le microphone dans les paramètres.' : 'يرجى السماح بالوصول إلى الميكروفون من إعدادات الهاتف/المتصفح.')
-          : ((isFr ? 'Micro indisponible: ' : 'تعذر تشغيل الميكروفون: ') + ((err && err.message) || (err && err.name) || ''));
+          : isBusy
+            ? (isFr ? 'Micro occupé par une autre application ou un accessoire Bluetooth. Fermez-les et réessayez.' : 'الميكروفون مشغول بتطبيق آخر أو سماعة بلوتوث، أو يحتاج إذن الميكروفون من إعدادات الهاتف.')
+            : ((isFr ? 'Micro indisponible: ' : 'تعذر تشغيل الميكروفون: ') + ((err && err.message) || (err && err.name) || ''));
         alert(msg);
       }
     });
@@ -989,17 +1002,33 @@ function attachVoiceRecorder(btn, onRecorded) {
   // ==================== 4. ADS & ANNOUNCEMENTS ====================
 
 
+  let annRealtimeStarted = false;
+
   async function showActiveAnnouncement(role, userId, region) {
     if (!sbClient || !role) return;
+    if (!annRealtimeStarted && userId && typeof sbClient.channel === 'function') {
+      annRealtimeStarted = true;
+      try {
+        sbClient.channel('cg_ann_rt_' + userId)
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'app_announcements' }, (payload) => {
+            const r = payload && payload.new;
+            if (!r || !r.is_active) return;
+            if (r.target_user_id && r.target_user_id !== userId) return;
+            if (!r.target_user_id && r.target_role && r.target_role !== 'all' && r.target_role !== role) return;
+            setTimeout(() => showActiveAnnouncement(role, userId, region), 150);
+          })
+          .subscribe();
+      } catch (_) {}
+    }
     try {
       const uid = userId || 'anon';
       let { data, error } = await sbClient
         .from('app_announcements')
-        .select('id, title, message, target_role, target_region, image_url, link_url, expires_at, is_permanent, created_at')
+        .select('id, title, message, target_role, target_region, target_user_id, target_user_name, image_url, link_url, expires_at, is_permanent, created_at')
         .eq('is_active', true)
         .in('target_role', ['all', role])
         .order('created_at', { ascending: false })
-        .limit(10);
+        .limit(15);
       if (error) {
         ({ data, error } = await sbClient
           .from('app_announcements')
@@ -1013,9 +1042,12 @@ function attachVoiceRecorder(btn, onRecorded) {
       const nowMs = Date.now();
       const userGov = normGov(region || '');
       const unseen = data.filter((ann) => {
+        if (ann.target_user_id && ann.target_user_id !== uid) return false;
         if (ann.expires_at && new Date(ann.expires_at).getTime() <= nowMs) return false;
-        const tr = normGov(ann.target_region || 'all');
-        if (tr && tr !== 'all' && userGov && tr !== userGov) return false;
+        if (!ann.target_user_id) {
+          const tr = normGov(ann.target_region || 'all');
+          if (tr && tr !== 'all' && userGov && tr !== userGov) return false;
+        }
         try {
           if (ann.is_permanent) return sessionStorage.getItem(`cg_v2_sess_ann_${uid}_${ann.id}`) !== '1';
           return localStorage.getItem(`cg_v2_seen_ann_${uid}_${ann.id}`) !== '1';
@@ -1036,15 +1068,28 @@ function attachVoiceRecorder(btn, onRecorded) {
         const wrap = document.createElement('div');
         wrap.id = 'cgAnnModal';
         wrap.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4';
+        const isPriv = !!(ann.target_user_id && ann.target_user_id === uid);
+        if (isPriv) {
+          try { playStrongRingtone(); } catch (_) {}
+          try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
+        }
         const card = document.createElement('div');
-        card.className = 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] border-2 border-[#0EA5E9]/40 bg-white p-5 shadow-2xl space-y-3 text-center';
+        card.className = isPriv
+          ? 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] border-2 border-amber-400 bg-white p-5 shadow-2xl space-y-3 text-center'
+          : 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] border-2 border-[#0EA5E9]/40 bg-white p-5 shadow-2xl space-y-3 text-center';
         const iconWrap = document.createElement('div');
-        iconWrap.className = 'mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F4FD] text-[#0A4D68]';
+        iconWrap.className = isPriv
+          ? 'mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800'
+          : 'mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F4FD] text-[#0A4D68]';
         iconWrap.innerHTML = '<svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>';
         const badge = document.createElement('p');
-        badge.className = 'inline-block rounded-full bg-[#E8F4FD] px-3 py-1 text-[11px] font-black text-[#0A4D68]';
+        badge.className = isPriv
+          ? 'inline-block rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-900'
+          : 'inline-block rounded-full bg-[#E8F4FD] px-3 py-1 text-[11px] font-black text-[#0A4D68]';
         const cntTxt = unseen.length > 1 ? ` (${i + 1}/${unseen.length})` : '';
-        badge.textContent = (isFr ? 'Annonce SoinsDar' : 'إعلان من إدارة SoinsDar') + cntTxt;
+        badge.textContent = (isPriv
+          ? (isFr ? '📩 Message privé de SoinsDar' : '📩 رسالة خاصة من إدارة SoinsDar')
+          : (isFr ? 'Annonce SoinsDar' : 'إعلان من إدارة SoinsDar')) + cntTxt;
         const ttl = document.createElement('h3');
         ttl.className = 'text-lg font-black text-[#0B2538]';
         ttl.textContent = ann.title || '';
@@ -1081,6 +1126,7 @@ function attachVoiceRecorder(btn, onRecorded) {
         okBtn.className = 'tap-btn w-full rounded-2xl bg-[#0A4D68] px-4 py-3 text-sm font-black text-white shadow-sm';
         okBtn.textContent = (i + 1 < unseen.length) ? (isFr ? 'Suivant' : 'التالي') : (isFr ? 'Compris' : 'حسناً، فهمت');
         okBtn.addEventListener('click', () => {
+          try { stopRingtone(); } catch (_) {}
           try {
             if (ann.is_permanent) sessionStorage.setItem(sessKey, '1');
             else localStorage.setItem(seenKey, '1');

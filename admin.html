@@ -84,7 +84,7 @@
   </div>
 </main>
 
-<script src="./shared.js?v=219"></script>
+<script src="./shared.js?v=220"></script>
 <script>
 /* SoinsDar — Admin Commercial Ads & Announcements Manager */
 (function () {
@@ -325,6 +325,7 @@
           `👁️ ${ann.views_count || 0} مشاهدة`,
           `🖱️ ${ann.clicks_count || 0} نقرة`
         ];
+        if (ann.target_user_id) statsParts.unshift(`🔒 خاص إلى: ${ann.target_user_name || ann.target_user_id.slice(0, 8)}`);
         if (ann.is_permanent) statsParts.push('📌 دائم');
         if (ann.expires_at) statsParts.push('⏳ ينتهي: ' + fmtDate(ann.expires_at));
         dt.textContent = statsParts.join(' • ');
@@ -409,7 +410,7 @@
   async function loadAll() {
     $('admList').textContent = '⏳ جاري تحميل البيانات...';
     const [sRes, fRes, nRes, rRes, revRes, alRes, fbRes, annRes] = await Promise.all([
-      S.client.from('senior_profiles').select('id, display_name, registration_number, senior_phone, emergency_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, patient_type, created_at').order('created_at', { ascending: false }).limit(200),
+      S.client.from('senior_profiles').select('id, user_id, display_name, registration_number, senior_phone, emergency_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, patient_type, created_at').order('created_at', { ascending: false }).limit(200),
       S.client.from('senior_care_links').select('id, senior_id, requester_user_id, requester_name, requester_phone, care_category, role_type, status, created_at, senior_profiles(display_name, senior_phone, emergency_phone, home_address, home_lat, home_lng, patient_type)').eq('role_type', 'family').order('created_at', { ascending: false }).limit(200),
       S.client.from('nurse_profiles').select('*').order('created_at', { ascending: false }).limit(200),
       S.client.from('nurse_visit_requests').select('*').order('created_at', { ascending: false }).limit(120),
@@ -432,6 +433,74 @@
     $('kpiReqs').textContent = String(dataState.reqs.length);
     $('kpiAlerts').textContent = String(dataState.alerts.filter((a) => a.status === 'open').length);
     renderTab();
+  }
+
+  function openPrivateMessageModal(targetUid, targetName, targetRole) {
+    if (!targetUid) {
+      alert('⚠️ لا يوجد معرف حساب مرتبط لهذا المستخدم بعد.');
+      return;
+    }
+    const existing = $('admPrivMsgModal');
+    if (existing) existing.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'admPrivMsgModal';
+    wrap.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4';
+    const card = document.createElement('div');
+    card.className = 'w-full max-w-md rounded-3xl border-2 border-amber-300 bg-white p-5 shadow-2xl space-y-3';
+    const hdr = document.createElement('div');
+    hdr.className = 'flex items-center justify-between';
+    const h3 = document.createElement('h3');
+    h3.className = 'text-sm font-black text-[#0A4D68]';
+    h3.textContent = `📩 رسالة خاصة إلى: ${targetName || 'مستخدم'}`;
+    const cls = document.createElement('button');
+    cls.type = 'button';
+    cls.className = 'rounded-xl px-2.5 py-1 text-base font-black text-slate-500';
+    cls.textContent = '✕';
+    cls.addEventListener('click', () => wrap.remove());
+    hdr.append(h3, cls);
+
+    const tInp = document.createElement('input');
+    tInp.type = 'text';
+    tInp.value = '📩 رسالة من إدارة SoinsDar';
+    tInp.placeholder = 'عنوان الرسالة';
+    tInp.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold';
+
+    const mInp = document.createElement('textarea');
+    mInp.rows = 4;
+    mInp.placeholder = 'اكتب رسالتك الخاصة هنا (ستصل لهذا المستعمل وحده مع تنبيه صوتي)...';
+    mInp.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white p-3 text-xs font-bold';
+
+    const sendBtn = document.createElement('button');
+    sendBtn.type = 'button';
+    sendBtn.className = 'tap-btn w-full rounded-2xl bg-[#0A4D68] px-4 py-2.5 text-xs font-black text-white shadow-sm';
+    sendBtn.textContent = '🔊 إرسال الآن مع تنبيه صوتي';
+    sendBtn.addEventListener('click', async () => {
+      const msg = mInp.value.trim();
+      if (!msg) return alert('⚠️ اكتب نص الرسالة أولاً.');
+      sendBtn.disabled = true;
+      sendBtn.textContent = '⏳ جاري الإرسال...';
+      const { error } = await S.client.from('app_announcements').insert({
+        title: tInp.value.trim() || '📩 رسالة من إدارة SoinsDar',
+        message: msg,
+        target_role: targetRole || 'all',
+        target_user_id: targetUid,
+        target_user_name: targetName || '',
+        is_active: true,
+        is_permanent: false,
+        created_by: user && user.id
+      });
+      if (error) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = '🔊 إرسال الآن مع تنبيه صوتي';
+        return alert('⚠️ ' + error.message + '\nتأكد من تشغيل كود SQL الخاص بالرسائل الخاصة.');
+      }
+      wrap.remove();
+      showMsg('✅ تم إرسال الرسالة الخاصة مع تنبيه صوتي');
+      await loadAll();
+    });
+    card.append(hdr, tInp, mInp, sendBtn);
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
   }
 
   function openSubscriberModal(title, rowsList) {
@@ -621,7 +690,12 @@
           ['موقع GPS', (n.base_lat && n.base_lng) ? `https://maps.google.com/?q=${n.base_lat},${n.base_lng}` : 'غير محدد'],
           ['تاريخ التسجيل', fmtDate(n.created_at)]
         ]));
-        row.append(bDet, bVer, bSusp, bBan, bDel);
+        const bPm = document.createElement('button');
+        bPm.type = 'button';
+        bPm.className = 'rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-black text-amber-900';
+        bPm.textContent = '✉️ مراسلة';
+        bPm.addEventListener('click', () => openPrivateMessageModal(n.user_id, n.full_name || 'ممرض', 'nurse'));
+        row.append(bDet, bPm, bVer, bSusp, bBan, bDel);
         c.append(top, meta, row);
         box.appendChild(c);
       });
@@ -734,7 +808,12 @@
           ['موقع GPS', (sp.home_lat && sp.home_lng) ? `https://maps.google.com/?q=${sp.home_lat},${sp.home_lng}` : 'غير محدد'],
           ['تاريخ التسجيل', fmtDate(sp.created_at)]
         ]));
-        c.append(d, bDet, bDel);
+        const bPmS = document.createElement('button');
+        bPmS.type = 'button';
+        bPmS.className = 'rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-black text-amber-900 shrink-0';
+        bPmS.textContent = '✉️ رسالة';
+        bPmS.addEventListener('click', () => openPrivateMessageModal(sp.user_id, sp.display_name || 'مسنّ', 'senior'));
+        c.append(d, bPmS, bDet, bDel);
         box.appendChild(c);
       });
       return;
@@ -785,7 +864,12 @@
           ['الحالة', f.status],
           ['تاريخ التسجيل', fmtDate(f.created_at)]
         ]));
-        c.append(d, bDet, bDel);
+        const bPmF = document.createElement('button');
+        bPmF.type = 'button';
+        bPmF.className = 'rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-black text-amber-900 shrink-0';
+        bPmF.textContent = '✉️ رسالة';
+        bPmF.addEventListener('click', () => openPrivateMessageModal(f.requester_user_id, f.requester_name || 'عائلة', 'family'));
+        c.append(d, bPmF, bDet, bDel);
         box.appendChild(c);
       });
       return;
