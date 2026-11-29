@@ -928,13 +928,33 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     loadChat();
   });
 
+  function setFamilyPushBtnUI(isActive) {
+    const pb = $('pushBtn');
+    if (!pb) return;
+    pb.className = isActive
+      ? 'tap-btn rounded-full bg-emerald-700 px-2.5 py-1.5 text-xs font-black text-white'
+      : 'tap-btn rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-900';
+    pb.textContent = isActive ? '🔔 ✓' : '🔔';
+  }
+  (async () => {
+    try {
+      let active = localStorage.getItem('cg_v2_family_alerts_on') === '1';
+      const Cap = window.Capacitor;
+      if (Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.PushNotifications) {
+        const perm = await Cap.Plugins.PushNotifications.checkPermissions();
+        if (perm && perm.receive === 'granted') active = true;
+      } else if ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem('cg_push_muted') !== '1') {
+        active = true;
+      }
+      setFamilyPushBtnUI(active);
+    } catch (_) {}
+  })();
+
   $('pushBtn').addEventListener('click', async () => {
     const r = await S.toggleWebPush(user);
     if (r.ok) {
-      $('pushBtn').className = r.active
-        ? 'tap-btn rounded-full bg-emerald-700 px-2.5 py-1.5 text-xs font-black text-white'
-        : 'tap-btn rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-900';
-      $('pushBtn').textContent = r.active ? '🔔 ✓' : '🔔';
+      try { localStorage.setItem('cg_v2_family_alerts_on', r.active ? '1' : '0'); } catch (_) {}
+      setFamilyPushBtnUI(!!r.active);
     }
   });
 

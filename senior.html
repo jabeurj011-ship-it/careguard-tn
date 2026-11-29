@@ -2850,6 +2850,35 @@
     try { localStorage.setItem(sentKey, '1'); } catch (_) {}
   }
 
+  function setSeniorPushBtnUI(isActive, isNative) {
+    const isFr = S.getLang() === 'fr';
+    const pb = $('pushBtn');
+    if (!pb) return;
+    pb.className = isActive
+      ? 'tap-btn w-full rounded-2xl border-2 border-emerald-500 bg-emerald-700 px-4 py-3 text-base font-extrabold text-white'
+      : 'tap-btn w-full rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-base font-extrabold text-rose-900';
+    if (isActive) {
+      pb.textContent = isNative
+        ? (isFr ? '📲 Alarmes Android activées ✓' : '📲 منبّهات الأندرويد مفعّلة ✓')
+        : (isFr ? '📲 Notifications activées ✓' : '📲 إشعارات الخلفية مفعّلة ✓ (اضغط للإيقاف)');
+    } else {
+      pb.textContent = isFr ? '📲 Activer les notifications' : '📲 تفعيل إشعارات الخلفية';
+    }
+  }
+  function syncSeniorPushBtnState() {
+    try {
+      const Cap = window.Capacitor;
+      const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+      let active = localStorage.getItem('cg_v2_senior_alerts_on') === '1';
+      if (isNat && $('nativeAlarmStatus') && $('nativeAlarmStatus').textContent.includes('✓')) active = true;
+      if (!isNat && 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('cg_push_muted') !== '1') active = true;
+      if (localStorage.getItem('cg_push_muted') === '1' && !isNat) active = false;
+      setSeniorPushBtnUI(active, isNat);
+    } catch (_) {}
+  }
+  syncSeniorPushBtnState();
+  setTimeout(syncSeniorPushBtnState, 1800);
+
   $('pushBtn').addEventListener('click', async () => {
     const Cap = window.Capacitor;
     if (Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform()) {
@@ -2858,19 +2887,19 @@
       try { await withNativeTimeout(syncNativeApptAlarms(), 3000, 'appts'); } catch (_) {}
       const stTxt = ($('nativeAlarmStatus') && $('nativeAlarmStatus').textContent) || '';
       const ok = stTxt.includes('✓');
-      $('pushBtn').className = ok
-        ? 'tap-btn w-full rounded-2xl border-2 border-emerald-500 bg-emerald-700 px-4 py-3 text-base font-extrabold text-white'
-        : 'tap-btn w-full rounded-2xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-base font-extrabold text-amber-950';
-      $('pushBtn').textContent = ok ? '📲 منبّهات الأندرويد مفعّلة ✓' : '📲 إعادة فحص منبّهات الأندرويد';
+      try { localStorage.setItem('cg_v2_senior_alerts_on', ok ? '1' : '0'); } catch (_) {}
+      setSeniorPushBtnUI(ok, true);
+      if (!ok) {
+        $('pushBtn').className = 'tap-btn w-full rounded-2xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-base font-extrabold text-amber-950';
+        $('pushBtn').textContent = '📲 إعادة فحص منبّهات الأندرويد';
+      }
       if (stTxt) alert(stTxt);
       return;
     }
     const r = await S.toggleWebPush(user);
     if (r.ok) {
-      $('pushBtn').className = r.active
-        ? 'tap-btn w-full rounded-2xl border-2 border-emerald-500 bg-emerald-700 px-4 py-3 text-base font-extrabold text-white'
-        : 'tap-btn w-full rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-base font-extrabold text-rose-900';
-      $('pushBtn').textContent = r.active ? '📲 إشعارات الخلفية مفعّلة ✓ (اضغط للإيقاف)' : '📲 تفعيل إشعارات الخلفية';
+      try { localStorage.setItem('cg_v2_senior_alerts_on', r.active ? '1' : '0'); } catch (_) {}
+      setSeniorPushBtnUI(!!r.active, false);
     }
   });
 
