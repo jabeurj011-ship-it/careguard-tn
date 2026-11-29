@@ -847,8 +847,9 @@ function attachVoiceRecorder(btn, onRecorded) {
           if (mp && mp.granted === false) throw new Error('mic_denied');
         }
         if (stream) { try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {} stream = null; }
-        if (window.__cgAudioCtx && window.__cgAudioCtx.state === 'running') {
-          try { await window.__cgAudioCtx.suspend(); } catch (_) {}
+        if (window.__cgAudioCtx) {
+          try { await window.__cgAudioCtx.close(); } catch (_) {}
+          window.__cgAudioCtx = null;
         }
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
