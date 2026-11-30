@@ -252,12 +252,12 @@
     const isFr = S.getLang() === 'fr';
     let { data: links, error: lErr } = await S.client
       .from('senior_care_links')
-      .select('id, senior_id, status, can_edit_meds, med_delegated_at, senior_profiles(id, display_name, senior_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, avatar_url, water_count, water_date)')
+      .select('id, senior_id, status, can_edit_meds, med_delegated_at, senior_profiles(id, display_name, senior_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, avatar_url, water_count, water_date, show_pill_photos)')
       .eq('requester_user_id', user.id);
     if (lErr) {
       ({ data: links } = await S.client
         .from('senior_care_links')
-        .select('id, senior_id, status, senior_profiles(id, display_name, senior_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, avatar_url, water_count, water_date)')
+        .select('id, senior_id, status, senior_profiles(id, display_name, senior_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, avatar_url, water_count, water_date, show_pill_photos)')
         .eq('requester_user_id', user.id));
     }
 
@@ -269,7 +269,7 @@
       const [{ data: chk }, { data: bat }, { data: meds }, { data: logs }, { data: alerts }, { data: resolvedAlerts }, { data: dms }, { data: appts }] = await Promise.all([
         S.client.from('safety_checkins').select('checked_in_at').eq('senior_id', sp.id).order('checked_in_at', { ascending: false }).limit(1),
         (async () => { let r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).order('created_at', { ascending: false }).limit(1); if (r.error || !r.data || !r.data.length) r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).order('recorded_at', { ascending: false }).limit(1); if (r.error) r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).limit(200); return r; })(),
-        S.client.from('medications').select('id, name, dosage').eq('senior_id', sp.id),
+        (async () => { let r = await S.client.from('medications').select('id, name, dosage, pill_image_url, stock_count').eq('senior_id', sp.id); if (r.error) r = await S.client.from('medications').select('id, name, dosage').eq('senior_id', sp.id); return r; })(),
         S.client.from('medication_logs').select('medication_id, status, logged_at').eq('senior_id', sp.id).gte('logged_at', todayStart),
         S.client.from('alerts').select('id, message, alert_type, created_at').eq('senior_id', sp.id).eq('status', 'open').order('created_at', { ascending: false }).limit(15),
         S.client.from('alerts').select('id, message, alert_type, created_at').eq('senior_id', sp.id).eq('status', 'resolved').order('created_at', { ascending: false }).limit(15),
@@ -360,6 +360,8 @@
       text = `🔋 بطارية هاتف ${nm} منخفضة${pct ? ' (' + pct + ')' : ''} — يرجى شحن الهاتف`;
     } else if (/missed/i.test(clean) && !/[\u0600-\u06FF]/.test(clean) && !isFr) {
       text = `💊 تنبيه دواء فائت: لم يتم تأكيد تناول الدواء في موعده (${nm})`;
+    } else if (/Stock faible|قارب دواء/i.test(clean)) {
+      text = clean.includes(nm) ? clean : `${nm} — ${clean}`;
     }
     return { text: text || (isFr ? 'Alerte active' : 'تنبيه نشط'), mapUrl };
   }
@@ -531,6 +533,35 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
         card.appendChild(delBadge);
       }
 
+      // Medical Emergency Card for Family
+      const emDet = document.createElement('details');
+      emDet.className = 'rounded-2xl bg-rose-50/70 border border-rose-200 px-3 py-2.5';
+      const emSum = document.createElement('summary');
+      emSum.className = 'cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-black text-rose-900';
+      const emL = document.createElement('span');
+      emL.textContent = isFr ? '🪪 Carte médicale d’urgence' : '🪪 بطاقة الطوارئ الطبية';
+      const emR = document.createElement('span');
+      emR.className = 'text-[11px] text-rose-700';
+      emR.textContent = (sp.blood_type ? ('🩸 ' + sp.blood_type + ' • ') : '') + (isFr ? 'Afficher ▾' : 'اضغط للعرض ▾');
+      emSum.append(emL, emR);
+      emDet.appendChild(emSum);
+      const emBody = document.createElement('div');
+      emBody.className = 'mt-2 pt-2 border-t border-rose-200 space-y-1 text-xs font-bold text-[#0B2538]';
+      [
+        [isFr ? '🩸 Groupe' : '🩸 فصيلة الدم', sp.blood_type || '—'],
+        [isFr ? '⚠️ Allergies' : '⚠️ الحساسية', sp.allergies || (isFr ? 'Aucune signalée' : 'لا توجد مسجّلة')],
+        [isFr ? '🩺 Maladies' : '🩺 الأمراض المزمنة', sp.conditions || '—'],
+        [isFr ? '📍 Adresse' : '📍 العنوان', sp.home_address || '—'],
+        [isFr ? '💊 Traitements' : '💊 الأدوية الحالية', meds.length ? meds.map((m) => m.name + (m.dosage ? ' (' + m.dosage + ')' : '')).join(' • ') : '—']
+      ].forEach(([k, v]) => {
+        const p = document.createElement('p');
+        p.className = 'break-words';
+        p.textContent = `${k}: ${v}`;
+        emBody.appendChild(p);
+      });
+      emDet.appendChild(emBody);
+      card.appendChild(emDet);
+
       // Collapsible Meds Accordion (always visible for delegate so they can add meds)
       if (meds.length || canEditMeds) {
         const det = document.createElement('details');
@@ -560,7 +591,31 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           r.className = isT ? 'shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[#0A4D68]' : 'shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-amber-900';
           const tAt = isT && takenTimeMap.get(m.id) ? (' ' + takenTimeMap.get(m.id)) : '';
           r.textContent = isT ? ((isFr ? '✓ Pris' : '✓ تم التناول') + tAt) : (isFr ? '⏳ En attente' : '⏳ لم يُؤخذ');
-          row.append(l, r);
+          if (m.stock_count !== null && m.stock_count !== undefined && m.stock_count !== '') {
+            const sc = Number(m.stock_count);
+            const sb = document.createElement('span');
+            sb.className = sc <= 3
+              ? 'shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-black text-rose-800'
+              : 'shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-black text-[#0A4D68]';
+            sb.textContent = sc <= 0
+              ? (isFr ? '⚠️ Stock: 0' : '⚠️ نفد (0)')
+              : (sc <= 3 ? (isFr ? `⚠️ ${sc} restant(s)` : `⚠️ متبقي ${sc}`) : (isFr ? `${sc} comp.` : `${sc} حبة`));
+            if (m.pill_image_url && sp.show_pill_photos !== false) {
+              const pTh = document.createElement('img');
+              pTh.src = m.pill_image_url; pTh.alt = m.name || 'Pill';
+              pTh.className = 'h-9 w-9 shrink-0 rounded-lg border border-[#B6D8F2] object-cover bg-white';
+              row.append(pTh, l, r, sb);
+            } else {
+              row.append(l, r, sb);
+            }
+          } else if (m.pill_image_url && sp.show_pill_photos !== false) {
+            const pTh = document.createElement('img');
+            pTh.src = m.pill_image_url; pTh.alt = m.name || 'Pill';
+            pTh.className = 'h-9 w-9 shrink-0 rounded-lg border border-[#B6D8F2] object-cover bg-white';
+            row.append(pTh, l, r);
+          } else {
+            row.append(l, r);
+          }
           if (canEditMeds) {
             const edB = document.createElement('button');
             edB.type = 'button';
@@ -587,7 +642,58 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               if (error) return alert('⚠️ ' + error.message);
               loadFamilyData();
             });
-            row.append(edB, dlB);
+            const phB = document.createElement('button');
+            phB.type = 'button';
+            phB.title = isFr ? 'Photo du comprimé' : 'صورة الحبة';
+            phB.className = 'shrink-0 rounded-lg border border-[#B6D8F2] bg-[#E8F4FD] px-2 py-0.5 text-[11px] font-black text-[#0A4D68]';
+            phB.textContent = m.pill_image_url ? '📷✓' : '📷';
+            phB.addEventListener('click', () => {
+              const inp = document.createElement('input');
+              inp.type = 'file'; inp.accept = 'image/*';
+              inp.onchange = () => {
+                const f = inp.files && inp.files[0];
+                if (!f) return;
+                const rd = new FileReader();
+                rd.onload = () => {
+                  const im = new Image();
+                  im.onload = async () => {
+                    const maxD = 360, sc = Math.min(1, maxD / Math.max(im.width || 1, im.height || 1));
+                    const cv = document.createElement('canvas');
+                    cv.width = Math.max(1, Math.round(im.width * sc));
+                    cv.height = Math.max(1, Math.round(im.height * sc));
+                    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+                    const url = cv.toDataURL('image/jpeg', 0.7);
+                    const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', m.id);
+                    if (error) return alert('⚠️ ' + error.message);
+                    loadFamilyData();
+                  };
+                  im.src = String(rd.result || '');
+                };
+                rd.readAsDataURL(f);
+              };
+              inp.click();
+            });
+            const stkB = document.createElement('button');
+            stkB.type = 'button';
+            stkB.title = isFr ? 'Mettre à jour le stock' : 'تحديث عدد الحبات';
+            stkB.className = 'shrink-0 rounded-lg border border-[#B6D8F2] bg-white px-2 py-0.5 text-[11px] font-black text-[#0A4D68]';
+            stkB.textContent = '🔄';
+            stkB.addEventListener('click', async () => {
+              const curV = (m.stock_count !== null && m.stock_count !== undefined) ? String(m.stock_count) : '';
+              const ans = prompt(isFr ? 'Comprimés disponibles (vide = désactiver) :' : 'عدد الحبات المتوفرة الآن (فارغ لإلغاء العداد):', curV);
+              if (ans === null) return;
+              const t = ans.trim();
+              let val = null;
+              if (t !== '') {
+                const n = parseInt(t, 10);
+                if (!Number.isFinite(n) || n < 0) return alert(isFr ? 'Nombre invalide' : '⚠️ رقم غير صحيح');
+                val = n;
+              }
+              const { error } = await S.client.from('medications').update({ stock_count: val }).eq('id', m.id);
+              if (error) return alert('⚠️ ' + error.message);
+              loadFamilyData();
+            });
+            row.append(phB, stkB, edB, dlB);
           }
           mWrap.appendChild(row);
         });
@@ -600,7 +706,11 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           const dInp = document.createElement('input');
           dInp.type = 'time'; dInp.value = '08:00';
           dInp.setAttribute('aria-label', isFr ? 'Heure du médicament' : 'توقيت الدواء');
-          dInp.className = 'w-28 rounded-xl border border-[#C2DBF0] bg-white px-2 py-1.5 text-xs font-black';
+          dInp.className = 'w-24 rounded-xl border border-[#C2DBF0] bg-white px-2 py-1.5 text-xs font-black';
+          const sInp = document.createElement('input');
+          sInp.type = 'number'; sInp.min = '0'; sInp.max = '999';
+          sInp.placeholder = isFr ? 'Qté (opt.)' : 'الحبات (اختياري)';
+          sInp.className = 'w-24 rounded-xl border border-[#C2DBF0] bg-white px-2 py-1.5 text-xs font-black';
           const addBtn = document.createElement('button');
           addBtn.type = 'button';
           addBtn.className = 'rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white';
@@ -611,11 +721,30 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             if (!nm) return;
             if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(tm)) return alert(isFr ? '⚠️ Veuillez indiquer une heure valide (HH:MM).' : '⚠️ يرجى اختيار توقيت صحيح.');
             addBtn.disabled = true;
-            const { error } = await S.client.from('medications').insert({ senior_id: sp.id, name: nm, dosage: tm });
+            const payload = { senior_id: sp.id, name: nm, dosage: tm };
+            const sv = (sInp.value || '').trim();
+            if (sv !== '' && Number.isFinite(parseInt(sv, 10)) && parseInt(sv, 10) >= 0) payload.stock_count = parseInt(sv, 10);
+            const { error } = await S.client.from('medications').insert(payload);
             if (error) { alert('⚠️ ' + error.message); addBtn.disabled = false; return; }
             loadFamilyData();
           });
-          addRow.append(nInp, dInp, addBtn);
+          const togglePillBtn = document.createElement('button');
+          togglePillBtn.type = 'button';
+          const pillOn = sp.show_pill_photos !== false;
+          togglePillBtn.className = pillOn
+            ? 'w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11px] font-black text-[#0A4D68]'
+            : 'w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-1.5 text-[11px] font-black text-slate-700';
+          togglePillBtn.textContent = pillOn
+            ? (isFr ? '📷 Photo du comprimé au rappel: Activé ✓' : '📷 عرض صورة الحبة عند التنبيه: مفعّل ✓')
+            : (isFr ? '📷 Photo du comprimé au rappel: Désactivé' : '📷 عرض صورة الحبة عند التنبيه: متوقف');
+          togglePillBtn.addEventListener('click', async () => {
+            const nxt = !(sp.show_pill_photos !== false);
+            const { error } = await S.client.from('senior_profiles').update({ show_pill_photos: nxt }).eq('id', sp.id);
+            if (error) return alert('⚠️ ' + error.message);
+            loadFamilyData();
+          });
+          mWrap.appendChild(togglePillBtn);
+          addRow.append(nInp, dInp, sInp, addBtn);
           mWrap.appendChild(addRow);
 
           const rxBox = document.createElement('div');

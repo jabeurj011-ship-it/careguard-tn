@@ -203,8 +203,11 @@
           <option value="4">4 مرات يومياً (08:00، 12:00، 16:00، 20:00)</option>
         </select>
       </div>
-      <div class="flex gap-2">
+      <div class="flex gap-2 items-center">
         <input id="newMedTime" type="time" value="08:00" class="rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black"  aria-label="newMedTime" />
+        <input id="newMedStock" type="number" min="0" max="999" placeholder="الحبات (اختياري)" class="w-24 rounded-xl border border-[#C2DBF0] bg-white px-2 py-2 text-xs font-black" aria-label="عدد الحبات المتوفرة" />
+        <input id="newMedPillPhotoInp" type="file" accept="image/*" class="hidden" />
+        <button id="newMedPillPhotoBtn" type="button" title="صورة الحبة (اختياري)" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2 text-sm font-black text-[#0A4D68]">📷 حبة</button>
         <button id="addMedBtn" type="button" class="tap-btn flex-1 rounded-xl bg-[#0A4D68] px-4 py-2 text-sm font-black text-white">+ إضافة دواء</button>
       </div>
 
@@ -298,6 +301,10 @@
         <span id="fallDetectState" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-black text-orange-900">متوقف</span>
       </button>
       <button id="testFallBtn" type="button" class="tap-btn w-full rounded-2xl border border-orange-300 bg-white px-4 py-2.5 text-xs font-black text-orange-900">⚠️ تجربة تنبيه السقوط (عدّ تنازلي 25 ثانية)</button>
+      <button id="pillPhotoToggleBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-black text-[#0A4D68]">
+        <span id="pillPhotoToggleLbl">📷 عرض صورة الحبة مع منبّه الدواء</span>
+        <span id="pillPhotoToggleState" class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white">مفعّل ✓</span>
+      </button>
       <button id="safeZoneBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-[#B6D8F2] bg-[#F2F8FF] px-4 py-3 text-sm font-black text-[#0A4D68]">
         <span class="inline-flex items-center gap-2">
           <svg class="h-4 w-4 shrink-0 text-[#0A4D68]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>
@@ -486,7 +493,8 @@
     <h3 class="text-3xl font-black">حان وقت الدواء!</h3>
   </div>
   <div class="flex flex-col items-center space-y-4">
-    <div class="flex h-28 w-28 items-center justify-center rounded-full border-4 border-emerald-300 bg-white/15 text-6xl shadow-2xl animate-bounce">💊</div>
+    <div id="medDueIcon" class="flex h-28 w-28 items-center justify-center rounded-full border-4 border-emerald-300 bg-white/15 text-6xl shadow-2xl animate-bounce">💊</div>
+    <img id="medDuePillImg" alt="صورة الحبة" class="hidden max-h-48 w-auto max-w-[85vw] rounded-2xl border-4 border-emerald-300 bg-white object-contain shadow-2xl" />
     <p id="medDueName" class="text-2xl font-black text-white px-2 break-words"></p>
     <p id="medDueTime" class="rounded-full bg-black/25 px-5 py-1.5 text-lg font-black text-emerald-200"></p>
   </div>
@@ -851,7 +859,10 @@
   async function loadMeds() {
     if (!seniorId) return;
     const todayStart = S.getLocalDayStartIso();
-    let mRes = await S.client.from('medications').select('id, name, dosage, is_active').eq('senior_id', seniorId).order('created_at', { ascending: false });
+    let mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url, stock_count').eq('senior_id', seniorId).order('created_at', { ascending: false });
+    if (mRes.error) {
+      mRes = await S.client.from('medications').select('id, name, dosage, is_active').eq('senior_id', seniorId).order('created_at', { ascending: false });
+    }
     if (mRes.error && /is_active/i.test(mRes.error.message || '')) {
       mRes = await S.client.from('medications').select('id, name, dosage').eq('senior_id', seniorId).order('created_at', { ascending: false });
     }
@@ -1067,6 +1078,98 @@
     } catch (_) {}
   }
 
+  let pendingNewPillPhoto = '';
+  function compressPillImg(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve('');
+      const rd = new FileReader();
+      rd.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const maxD = 360, sc = Math.min(1, maxD / Math.max(im.width || 1, im.height || 1));
+          const cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(im.width * sc));
+          cv.height = Math.max(1, Math.round(im.height * sc));
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          resolve(cv.toDataURL('image/jpeg', 0.7));
+        };
+        im.onerror = () => resolve('');
+        im.src = String(rd.result || '');
+      };
+      rd.readAsDataURL(file);
+    });
+  }
+  function isPillPhotosEnabled() {
+    if (seniorProfile && typeof seniorProfile.show_pill_photos === 'boolean') return seniorProfile.show_pill_photos;
+    return localStorage.getItem('cg_v2_show_pill_photos') !== '0';
+  }
+  function syncPillPhotoToggleUI() {
+    const on = isPillPhotosEnabled();
+    const isFr = S.getLang() === 'fr';
+    if ($('pillPhotoToggleLbl')) $('pillPhotoToggleLbl').textContent = isFr ? '📷 Photo du comprimé au rappel' : '📷 عرض صورة الحبة مع منبّه الدواء';
+    if ($('pillPhotoToggleState')) {
+      $('pillPhotoToggleState').className = on ? 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white' : 'rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-black text-slate-700';
+      $('pillPhotoToggleState').textContent = on ? (isFr ? 'Activé ✓' : 'مفعّل ✓') : (isFr ? 'Désactivé' : 'متوقف');
+    }
+  }
+  function showMedDueModalVisuals(dueList, fallbackName, fallbackTime) {
+    $('medDueName').textContent = fallbackName;
+    $('medDueTime').textContent = fallbackTime;
+    const imgEl = $('medDuePillImg'), icEl = $('medDueIcon');
+    const withPhoto = isPillPhotosEnabled() ? (dueList || []).find((m) => m && m.pill_image_url) : null;
+    if (imgEl && icEl) {
+      if (withPhoto && withPhoto.pill_image_url) {
+        imgEl.src = withPhoto.pill_image_url;
+        imgEl.classList.remove('hidden');
+        icEl.classList.add('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        icEl.classList.remove('hidden');
+      }
+    }
+    $('medDueModal').classList.remove('hidden');
+  }
+
+  async function decrementPillStocks(medIds) {
+    if (!seniorId || !Array.isArray(medIds) || !medIds.length) return;
+    const isFr = S.getLang() === 'fr';
+    const today = S.getLocalDateStr();
+    let changed = false;
+    for (const id of medIds) {
+      const m = meds.find((x) => x.id === id);
+      if (!m || m.stock_count === null || m.stock_count === undefined || m.stock_count === '') continue;
+      const cur = Number(m.stock_count);
+      if (!Number.isFinite(cur) || cur <= 0) continue;
+      const nxt = Math.max(0, cur - 1);
+      m.stock_count = nxt;
+      changed = true;
+      try { await S.client.from('medications').update({ stock_count: nxt }).eq('id', m.id); } catch (_) {}
+      if (nxt <= 3) {
+        const refKey = `cg_v2_refill_${m.id}_${today}`;
+        let alreadySent = false;
+        try { alreadySent = localStorage.getItem(refKey) === '1'; } catch (_) {}
+        if (!alreadySent) {
+          try { localStorage.setItem(refKey, '1'); } catch (_) {}
+          const sName = (seniorProfile && seniorProfile.display_name) || (isFr ? 'Senior' : 'المسنّ');
+          const msg = isFr
+            ? `💊 Stock faible pour "${m.name}" chez ${sName} (${nxt} comprimé(s) restant(s)) — pensez au renouvellement`
+            : `💊 قارب دواء "${m.name}" على النفاد لدى ${sName} (المتبقي: ${nxt} حبة) — يرجى التزود من المستوصف أو الصيدلية`;
+          try {
+            await S.client.from('alerts').insert({
+              senior_id: seniorId,
+              alert_type: 'med_refill',
+              severity: nxt === 0 ? 'critical' : 'warning',
+              status: 'open',
+              message: msg
+            });
+          } catch (_) {}
+        }
+      }
+    }
+    if (changed) renderMeds();
+  }
+
   function isMedDueNow(m) {
     const match = String((m && m.dosage) || '').match(/(\d{1,2}):(\d{2})/);
     if (!match) return true;
@@ -1129,7 +1232,30 @@
         st.className = 'text-xs font-bold text-[#4A657A]';
         st.textContent = isFr ? `🔒 Prévu à ${m.dosage || ''}` : `🔒 يحين الساعة ${m.dosage || ''}`;
       }
-      left.append(nm, st);
+      const stockEl = (m.stock_count !== null && m.stock_count !== undefined && m.stock_count !== '') ? (() => {
+        const cnt = Number(m.stock_count);
+        const b = document.createElement('p');
+        b.className = cnt <= 3
+          ? 'text-[11px] font-black text-rose-700'
+          : 'text-[11px] font-extrabold text-[#0A4D68]';
+        b.textContent = cnt <= 0
+          ? (isFr ? '⚠️ Stock épuisé (0 comprimé)' : '⚠️ نفدت الحبات (0) — يرجى التزود')
+          : (cnt <= 3
+            ? (isFr ? `⚠️ Plus que ${cnt} comprimé(s)` : `⚠️ متبقي ${cnt} حبات فقط — قارب على النفاد`)
+            : (isFr ? `💊 Stock : ${cnt} comprimé(s)` : `💊 المتبقي: ${cnt} حبة`));
+        return b;
+      })() : null;
+      if (isPillPhotosEnabled() && m.pill_image_url) {
+        const th = document.createElement('img');
+        th.src = m.pill_image_url;
+        th.alt = m.name || 'Pill';
+        th.className = 'mt-1 h-12 w-12 rounded-xl border border-[#B6D8F2] object-cover bg-white';
+        if (stockEl) left.append(nm, st, stockEl, th);
+        else left.append(nm, st, th);
+      } else {
+        if (stockEl) left.append(nm, st, stockEl);
+        else left.append(nm, st);
+      }
 
       const btns = document.createElement('div');
       btns.className = 'flex items-center gap-1.5';
@@ -1144,6 +1270,7 @@
           renderMeds();
           const { error: logErr } = await S.client.from('medication_logs').insert({ medication_id: m.id, senior_id: seniorId, status: 'taken' });
           if (logErr) { takenMap.delete(m.id); renderMeds(); alert('⚠️ ' + logErr.message); }
+          else decrementPillStocks([m.id]);
         });
         btns.appendChild(takeBtn);
       }
@@ -1182,7 +1309,48 @@
           alert((isFr ? '⚠️ Erreur de suppression: ' : '⚠️ تعذر حذف الدواء: ') + ((err && err.message) || ''));
         }
       });
-      btns.appendChild(delBtn);
+      const phBtn = document.createElement('button');
+      phBtn.type = 'button';
+      phBtn.title = isFr ? 'Photo du comprimé' : 'صورة الحبة';
+      phBtn.className = 'rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-2.5 py-1.5 text-xs font-black text-[#0A4D68]';
+      phBtn.textContent = m.pill_image_url ? '📷✓' : '📷';
+      phBtn.addEventListener('click', () => {
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = 'image/*';
+        inp.onchange = async () => {
+          const f = inp.files && inp.files[0];
+          if (!f) return;
+          const url = await compressPillImg(f);
+          if (!url) return;
+          const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', m.id);
+          if (error) return alert('⚠️ ' + error.message);
+          m.pill_image_url = url;
+          renderMeds();
+        };
+        inp.click();
+      });
+      const stkBtn = document.createElement('button');
+      stkBtn.type = 'button';
+      stkBtn.title = isFr ? 'Mettre à jour le stock de comprimés' : 'تحديث عدد الحبات المتبقية';
+      stkBtn.className = 'rounded-xl border border-[#B6D8F2] bg-white px-2.5 py-1.5 text-xs font-black text-[#0A4D68]';
+      stkBtn.textContent = '🔄';
+      stkBtn.addEventListener('click', async () => {
+        const curV = (m.stock_count !== null && m.stock_count !== undefined) ? String(m.stock_count) : '';
+        const ans = prompt(isFr ? 'Nombre de comprimés disponibles (laisser vide pour désactiver) :' : 'أدخل عدد الحبات المتوفرة الآن (أو اتركه فارغاً لإلغاء العداد):', curV);
+        if (ans === null) return;
+        const t = ans.trim();
+        let val = null;
+        if (t !== '') {
+          const n = parseInt(t, 10);
+          if (!Number.isFinite(n) || n < 0) return alert(isFr ? 'Nombre invalide' : '⚠️ يرجى إدخال رقم صحيح.');
+          val = n;
+        }
+        const { error } = await S.client.from('medications').update({ stock_count: val }).eq('id', m.id);
+        if (error) return alert('⚠️ ' + error.message);
+        m.stock_count = val;
+        renderMeds();
+      });
+      btns.append(phBtn, stkBtn, delBtn);
       row.append(left, btns);
       box.appendChild(row);
     });
@@ -1250,9 +1418,8 @@
           const nm = ex.medName || (ev && ev.notification && ev.notification.body) || 'موعد الدواء';
           const tm = ex.medTime || '';
           activeDueIds = ex.medId ? [ex.medId] : meds.filter((m) => !takenMap.has(m.id) && isMedDueNow(m)).map((m) => m.id);
-          $('medDueName').textContent = nm;
-          $('medDueTime').textContent = tm;
-          $('medDueModal').classList.remove('hidden');
+          const matchedMeds = ex.medId ? meds.filter((m) => m.id === ex.medId) : meds.filter((m) => !takenMap.has(m.id) && isMedDueNow(m));
+          showMedDueModalVisuals(matchedMeds, nm, tm);
           S.playStrongRingtone();
           setTimeout(() => S.speakText(S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${nm}` : `حَانَ وَقْتُ الدَّوَاءِ: ${nm}`), 800);
         });
@@ -1471,7 +1638,23 @@
     }
   }
 
-  function checkDueMeds() {
+  async function isPhoneInCall() {
+    try {
+      const Cap = window.Capacitor;
+      const NA = Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
+      if (NA && typeof NA.isInCall === 'function') {
+        const res = await withNativeTimeout(NA.isInCall(), 1200, 'inCall');
+        return !!(res && res.inCall);
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function checkDueMeds() {
+    if (await isPhoneInCall()) {
+      setTimeout(() => { checkDueMeds(); }, 30000);
+      return;
+    }
     const _nowDay = S.getLocalDateStr();
     if (_nowDay !== lastMedDayStr) {
       lastMedDayStr = _nowDay;
@@ -1516,9 +1699,7 @@
     due.forEach((m) => alertedMedKeys.add(`${m.id}|${today}|${m.dosage}`));
     activeDueIds = due.map((m) => m.id);
     const names = due.map((m) => m.name).join(' + ');
-    $('medDueName').textContent = names;
-    $('medDueTime').textContent = due[0].dosage || '';
-    $('medDueModal').classList.remove('hidden');
+    showMedDueModalVisuals(due, names, due[0].dosage || '');
     S.playStrongRingtone();
     setTimeout(() => S.speakText(S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${names}` : `حَانَ وَقْتُ الدَّوَاءِ: ${names}`), 900);
   }
@@ -1534,6 +1715,7 @@
     if (rows.length) {
       S.client.from('medication_logs').insert(rows).then(({ error }) => {
         if (error) { ids.forEach((id) => takenMap.delete(id)); renderMeds(); alert('⚠️ ' + error.message); }
+        else decrementPillStocks(ids);
       }).catch(() => {});
     }
   });
@@ -2029,6 +2211,28 @@
   });
 
   // Wiring
+  if ($('newMedPillPhotoBtn') && $('newMedPillPhotoInp')) {
+    $('newMedPillPhotoBtn').addEventListener('click', () => $('newMedPillPhotoInp').click());
+    $('newMedPillPhotoInp').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      pendingNewPillPhoto = await compressPillImg(f);
+      $('newMedPillPhotoBtn').textContent = pendingNewPillPhoto ? '📷 ✓' : '📷 حبة';
+    });
+  }
+  if ($('pillPhotoToggleBtn')) {
+    $('pillPhotoToggleBtn').addEventListener('click', async () => {
+      const next = !isPillPhotosEnabled();
+      try { localStorage.setItem('cg_v2_show_pill_photos', next ? '1' : '0'); } catch (_) {}
+      if (seniorProfile) seniorProfile.show_pill_photos = next;
+      syncPillPhotoToggleUI();
+      renderMeds();
+      if (seniorId) {
+        try { await S.client.from('senior_profiles').update({ show_pill_photos: next }).eq('id', seniorId); } catch (_) {}
+      }
+    });
+  }
   $('navHome').addEventListener('click', () => switchTab('home'));
   $('navMeds').addEventListener('click', () => switchTab('meds'));
   $('navAppts').addEventListener('click', () => switchTab('appts'));
@@ -2317,10 +2521,20 @@
     if (!seniorId) return;
     const freq = Number($('newMedFreq').value || 1);
     const times = freq === 2 ? ['08:00', '20:00'] : (freq === 3 ? ['08:00', '14:00', '20:00'] : (freq === 4 ? ['08:00', '12:00', '16:00', '20:00'] : [$('newMedTime').value || '08:00']));
-    const rows = times.map((t, i) => ({ senior_id: seniorId, name: times.length > 1 ? `${nm} (${i + 1}/${times.length})` : nm, dosage: t }));
+    const stkRaw = ($('newMedStock') && $('newMedStock').value || '').trim();
+    const stkVal = stkRaw !== '' && Number.isFinite(parseInt(stkRaw, 10)) && parseInt(stkRaw, 10) >= 0 ? parseInt(stkRaw, 10) : null;
+    const rows = times.map((t, i) => {
+      const o = { senior_id: seniorId, name: times.length > 1 ? `${nm} (${i + 1}/${times.length})` : nm, dosage: t };
+      if (pendingNewPillPhoto) o.pill_image_url = pendingNewPillPhoto;
+      if (stkVal !== null) o.stock_count = stkVal;
+      return o;
+    });
     const { error: medErr } = await S.client.from('medications').insert(rows);
     if (medErr) { alert('⚠️ ' + medErr.message); return; }
     $('newMedName').value = '';
+    if ($('newMedStock')) $('newMedStock').value = '';
+    pendingNewPillPhoto = '';
+    if ($('newMedPillPhotoBtn')) $('newMedPillPhotoBtn').textContent = '📷 حبة';
     loadMeds();
   });
 
@@ -2666,6 +2880,7 @@
     renderMeds();
     const { error: hLogErr } = await S.client.from('medication_logs').insert(rows);
     if (hLogErr) { dueNowList.forEach((m) => takenMap.delete(m.id)); renderMeds(); alert('⚠️ ' + hLogErr.message); }
+    else decrementPillStocks(dueNowList.map((m) => m.id));
   });
 
   async function refreshUnreadBadge() {
@@ -3060,7 +3275,7 @@
     r.readAsDataURL(f);
   });
 
-  $('langBtn').addEventListener('click', () => { S.setLang(S.getLang() === 'fr' ? 'ar' : 'fr'); applyTexts(); renderSeniorHeader(); renderMeds(); renderAppts(); });
+  $('langBtn').addEventListener('click', () => { S.setLang(S.getLang() === 'fr' ? 'ar' : 'fr'); applyTexts(); syncPillPhotoToggleUI(); renderSeniorHeader(); renderMeds(); renderAppts(); });
   $('switchRoleBtn').addEventListener('click', () => { window.location.href = './index.html?choose=1'; });
   if ($('openEmCardBtn')) {
     $('openEmCardBtn').addEventListener('click', () => {
@@ -3073,6 +3288,7 @@
         [isFr ? '🩸 Groupe sanguin' : '🩸 فصيلة الدم', p.blood_type || '—'],
         [isFr ? '⚠️ Allergies' : '⚠️ الحساسية', p.allergies || (isFr ? 'Aucune signalée' : 'لا توجد مسجّلة')],
         [isFr ? '🩺 Maladies' : '🩺 الأمراض المزمنة', p.conditions || '—'],
+        [isFr ? '💊 Traitements' : '💊 الأدوية الحالية', meds.length ? meds.map((m) => m.name + (m.dosage ? ' (' + m.dosage + ')' : '')).join(' • ') : (isFr ? 'Aucun enregistré' : 'لا توجد أدوية مسجّلة')],
         [isFr ? '📍 Adresse' : '📍 العنوان', p.home_address || '—']
       ];
       rows.forEach(([k, v]) => {
@@ -3090,6 +3306,18 @@
         ca.textContent = (isFr ? '📞 Appeler proche: ' : '📞 اتصال طوارئ بالعائلة: ') + p.emergency_phone;
         body.appendChild(ca);
       }
+      const tnRow = document.createElement('div');
+      tnRow.className = 'grid grid-cols-2 gap-2 pt-1';
+      const samu = document.createElement('a');
+      samu.href = 'tel:190';
+      samu.className = 'tap-btn rounded-2xl bg-rose-600 py-2.5 text-center text-xs font-black text-white';
+      samu.textContent = isFr ? '🚑 SAMU 190' : '🚑 إسعاف SAMU 190';
+      const pc = document.createElement('a');
+      pc.href = 'tel:198';
+      pc.className = 'tap-btn rounded-2xl bg-amber-600 py-2.5 text-center text-xs font-black text-white';
+      pc.textContent = isFr ? '🚒 Prot. Civile 198' : '🚒 الحماية المدنية 198';
+      tnRow.append(samu, pc);
+      body.appendChild(tnRow);
       $('emCardModal').classList.remove('hidden');
     });
   }

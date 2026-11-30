@@ -588,7 +588,15 @@ let activeAudio = null;
       if (NA && typeof NA.stopAlarm === 'function') NA.stopAlarm().catch(() => {});
     } catch (_) {}
   }
-  function playStrongRingtone(overrideMode) {
+  async function playStrongRingtone(overrideMode) {
+    try {
+      const Cap = window.Capacitor;
+      const NA = Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
+      if (!overrideMode && NA && typeof NA.isInCall === 'function') {
+        const st = await Promise.race([NA.isInCall(), new Promise((r) => setTimeout(() => r(null), 600))]);
+        if (st && st.inCall) return;
+      }
+    } catch (_) {}
     stopRingtone();
     unlockAudioOnce();
     if (navigator.vibrate) { try { navigator.vibrate([500, 200, 500, 200, 700]); } catch (_) {} }
