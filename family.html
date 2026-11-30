@@ -724,7 +724,12 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             const payload = { senior_id: sp.id, name: nm, dosage: tm };
             const sv = (sInp.value || '').trim();
             if (sv !== '' && Number.isFinite(parseInt(sv, 10)) && parseInt(sv, 10) >= 0) payload.stock_count = parseInt(sv, 10);
-            const { error } = await S.client.from('medications').insert(payload);
+            let { error } = await S.client.from('medications').insert(payload);
+            if (error && /stock_count|schema cache/i.test(error.message || '')) {
+              const p2 = { senior_id: sp.id, name: nm, dosage: tm };
+              const r2 = await S.client.from('medications').insert(p2);
+              error = r2.error;
+            }
             if (error) { alert('⚠️ ' + error.message); addBtn.disabled = false; return; }
             loadFamilyData();
           });

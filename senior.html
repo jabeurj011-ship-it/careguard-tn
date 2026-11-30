@@ -2529,7 +2529,21 @@
       if (stkVal !== null) o.stock_count = stkVal;
       return o;
     });
-    const { error: medErr } = await S.client.from('medications').insert(rows);
+    let { error: medErr } = await S.client.from('medications').insert(rows);
+    if (medErr && /pill_image_url|stock_count|schema cache/i.test(medErr.message || '')) {
+      const msgTxt = medErr.message || '';
+      const cleanRows = rows.map((r) => {
+        const c = { ...r };
+        if (/pill_image_url/i.test(msgTxt)) delete c.pill_image_url;
+        if (/stock_count/i.test(msgTxt)) delete c.stock_count;
+        if (/schema cache/i.test(msgTxt) && !/pill_image_url|stock_count/i.test(msgTxt)) {
+          delete c.pill_image_url; delete c.stock_count;
+        }
+        return c;
+      });
+      const retry = await S.client.from('medications').insert(cleanRows);
+      medErr = retry.error;
+    }
     if (medErr) { alert('⚠️ ' + medErr.message); return; }
     $('newMedName').value = '';
     if ($('newMedStock')) $('newMedStock').value = '';
