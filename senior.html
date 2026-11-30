@@ -33,7 +33,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none tracking-wide text-[#0A4D68]">SOINSDAR</h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v234)</p>
       </div>
     </div>
   </div>
@@ -1119,6 +1119,7 @@
     const withPhoto = isPillPhotosEnabled() ? (dueList || []).find((m) => m && m.pill_image_url) : null;
     if (imgEl && icEl) {
       if (withPhoto && withPhoto.pill_image_url) {
+        imgEl.onerror = () => { imgEl.classList.add('hidden'); icEl.classList.remove('hidden'); };
         imgEl.src = withPhoto.pill_image_url;
         imgEl.classList.remove('hidden');
         icEl.classList.add('hidden');
@@ -1523,9 +1524,10 @@
       } catch (_) {}
     }
     setTimeout(() => {
-      $('medDueName').textContent = 'تجربة الدواء (Doliprane 1000)';
-      $('medDueTime').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      $('medDueModal').classList.remove('hidden');
+      const sampleList = (meds || []).filter((m) => m && m.pill_image_url);
+      const tName = sampleList.length ? sampleList[0].name : 'تجربة الدواء (Doliprane 1000)';
+      const tTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      showMedDueModalVisuals(sampleList.length ? sampleList : meds, tName, tTime);
       S.playStrongRingtone();
     }, 5000);
     alert('✓ ستظهر شاشة «مكالمة الدواء» بعد 5 ثوانٍ.');
