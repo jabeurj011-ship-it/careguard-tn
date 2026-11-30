@@ -1094,7 +1094,7 @@ function attachVoiceRecorder(btn, onRecorded) {
         const isPriv = !!(ann.target_user_id && ann.target_user_id === uid);
         wrap.className = isPriv
           ? 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4'
-          : 'fixed inset-0 z-50 flex items-stretch justify-center bg-white';
+          : 'fixed inset-0 z-50 flex items-stretch justify-center bg-slate-900';
         if (isPriv) {
           try { playStrongRingtone(); } catch (_) {}
           try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
@@ -1102,22 +1102,22 @@ function attachVoiceRecorder(btn, onRecorded) {
         const card = document.createElement('div');
         card.className = isPriv
           ? 'w-full max-w-md max-h-[92vh] overflow-y-auto rounded-[28px] border-2 border-amber-400 bg-slate-900 p-6 shadow-2xl space-y-4 text-center text-white'
-          : 'w-full min-h-full overflow-y-auto bg-white p-6 sm:p-8 flex flex-col justify-between gap-4 text-center';
+          : 'w-full min-h-full overflow-y-auto bg-slate-900 p-6 sm:p-8 flex flex-col justify-between gap-5 text-center text-white';
         const iconWrap = document.createElement('div');
         iconWrap.className = isPriv
           ? 'mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400 text-slate-950 shadow'
-          : 'mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F4FD] text-[#0A4D68]';
+          : 'mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-400 text-slate-950 shadow';
         iconWrap.innerHTML = '<svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>';
         const badge = document.createElement('p');
         badge.className = isPriv
           ? 'inline-block rounded-full bg-amber-400 px-3.5 py-1 text-xs font-black text-slate-950'
-          : 'inline-block rounded-full bg-[#E8F4FD] px-3 py-1 text-[11px] font-black text-[#0A4D68]';
+          : 'inline-block rounded-full bg-sky-400 px-4 py-1 text-xs font-black text-slate-950';
         const cntTxt = unseen.length > 1 ? ` (${i + 1}/${unseen.length})` : '';
         badge.textContent = (isPriv
           ? (isFr ? '📩 Message privé de SoinsDar' : '📩 رسالة خاصة من إدارة SoinsDar')
           : (isFr ? 'Annonce SoinsDar' : 'إعلان من إدارة SoinsDar')) + cntTxt;
         const ttl = document.createElement('h3');
-        ttl.className = isPriv ? 'text-xl font-black text-white leading-snug' : 'text-2xl font-black text-[#0A4D68] leading-snug';
+        ttl.className = isPriv ? 'text-xl font-black text-white leading-snug' : 'text-3xl font-black text-white leading-snug';
         ttl.textContent = ann.title || '';
         card.append(iconWrap, badge, ttl);
         if (ann.image_url) {
@@ -1131,7 +1131,7 @@ function attachVoiceRecorder(btn, onRecorded) {
         body.dir = 'auto';
         body.className = isPriv
           ? 'rounded-2xl border border-slate-700 bg-slate-800 p-4 text-lg font-extrabold text-white leading-relaxed whitespace-pre-line text-start'
-          : 'rounded-2xl bg-[#F2F8FF] p-3.5 text-sm font-bold text-[#0B2538] leading-relaxed whitespace-pre-line text-start';
+          : 'rounded-2xl border border-slate-700 bg-slate-800 p-5 text-xl font-extrabold text-white leading-relaxed whitespace-pre-line text-start';
         body.textContent = ann.message || '';
         card.appendChild(body);
         if (ann.link_url) {
@@ -1139,7 +1139,7 @@ function attachVoiceRecorder(btn, onRecorded) {
           cta.href = ann.link_url;
           cta.target = '_blank';
           cta.rel = 'noopener noreferrer';
-          cta.className = 'tap-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-4 py-2.5 text-sm font-black text-emerald-900';
+          cta.className = 'tap-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3.5 text-lg font-black text-slate-950 shadow-md';
           cta.textContent = isFr ? '🔗 Ouvrir le lien / Contacter' : '🔗 فتح الرابط / التواصل الآن';
           cta.addEventListener('click', () => {
             try { sbClient.rpc('increment_ann_click', { p_id: ann.id }).then(() => {}).catch(() => {}); } catch (_) {}
@@ -1147,11 +1147,11 @@ function attachVoiceRecorder(btn, onRecorded) {
           card.appendChild(cta);
         }
         const tm = document.createElement('p');
-        tm.className = isPriv ? 'text-xs font-bold text-slate-300' : 'text-[11px] font-bold text-[#4A657A]';
+        tm.className = 'text-xs font-bold text-slate-300';
         tm.textContent = formatChatTimestamp(ann.created_at);
         const okBtn = document.createElement('button');
         okBtn.type = 'button';
-        okBtn.className = isPriv ? 'tap-btn w-full rounded-2xl bg-amber-400 px-4 py-3.5 text-base font-black text-slate-950 shadow-md' : 'tap-btn w-full rounded-2xl bg-[#0A4D68] px-4 py-3 text-sm font-black text-white shadow-sm';
+        okBtn.className = 'tap-btn w-full rounded-2xl bg-amber-400 px-4 py-4 text-lg font-black text-slate-950 shadow-md';
         okBtn.textContent = (i + 1 < unseen.length) ? (isFr ? 'Suivant' : 'التالي') : (isFr ? 'Compris' : 'حسناً، فهمت');
         okBtn.addEventListener('click', () => {
           try { stopRingtone(); } catch (_) {}
