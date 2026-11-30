@@ -1073,7 +1073,7 @@
     const h = Number(match[1]), mn = Number(match[2]);
     if (!Number.isFinite(h) || !Number.isFinite(mn)) return true;
     const now = new Date();
-    return (now.getHours() * 60 + now.getMinutes()) >= ((h * 60 + mn) - 30);
+    return (now.getHours() * 60 + now.getMinutes()) >= (h * 60 + mn);
   }
 
   function renderMeds() {
