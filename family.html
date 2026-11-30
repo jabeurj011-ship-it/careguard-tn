@@ -283,6 +283,30 @@
           takenTimeMap.set(l.medication_id, new Date(l.logged_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
         }
       });
+      const nowD = new Date();
+      const hasDailyToday = [...(alerts || []), ...(resolvedAlerts || [])].some((a) => a.alert_type === 'daily_report' && a.created_at && a.created_at >= todayStart);
+      if ((nowD.getHours() * 60 + nowD.getMinutes()) >= 21 * 60 && !hasDailyToday) {
+        try {
+          const takenCntD = (meds || []).filter((m) => takenSet.has(m.id)).length;
+          const missedD = (meds || []).filter((m) => !takenSet.has(m.id)).map((m) => `${m.name} (${m.dosage || '-'})`);
+          const leftHitD = [...(alerts || []), ...(resolvedAlerts || [])].some((a) => a.alert_type === 'left_home' && a.created_at && a.created_at >= todayStart);
+          const sosHitD = [...(alerts || []), ...(resolvedAlerts || [])].some((a) => a.alert_type === 'sos' && a.created_at && a.created_at >= todayStart);
+          const chkTxtD = chk && chk[0] ? new Date(chk[0].checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'لا يوجد';
+          const repMsg = [
+            `التقرير اليومي (${todayStr}) — ${sp.display_name || 'المسنّ'}:`,
+            `• الأدوية: ${takenCntD} / ${(meds || []).length}`,
+            `• أدوية لم تُؤخذ: ${missedD.length ? missedD.join('، ') : 'لا يوجد ✓'}`,
+            `• شرب الماء: ${sp.water_date === todayStr ? (sp.water_count || 0) : 0} / 8 أكواب`,
+            `• آخر طمأنة «أنا بخير»: ${chkTxtD}`,
+            `• الاتصال بالطوارئ (SOS): ${sosHitD ? 'نعم ⚠️' : 'لا'}`,
+            `• الخروج من المنزل المسجّل: ${leftHitD ? 'نعم 📍⚠️' : 'لا (داخل المنزل)'}`
+          ].join('\n');
+          const { data: insRep } = await S.client.from('alerts').insert({
+            senior_id: sp.id, alert_type: 'daily_report', severity: 'info', status: 'open', message: repMsg
+          }).select('id, message, alert_type, created_at').single();
+          if (insRep && alerts) alerts.unshift(insRep);
+        } catch (_) {}
+      }
       return {
         kind: 'approved',
         sp,
@@ -311,12 +335,16 @@
     const nm = seniorName || (isFr ? 'Le senior' : 'المسنّ');
     let text = clean;
 
-    if (/left home zone/i.test(clean) || (al && al.alert_type === 'left_home' && /away/i.test(clean))) {
+    if (/left home zone/i.test(clean) || (al && al.alert_type === 'left_home')) {
       const dm = clean.match(/\(([^)]+)\s*away\)/i);
       const dist = dm ? dm[1].replace(/m$/i, isFr ? ' m' : ' م').replace(/km$/i, isFr ? ' km' : ' كم') : '';
-      text = isFr
-        ? `📍 ${nm} a quitté le domicile${dist ? ' (' + dist + ')' : ''}`
-        : `📍 ابتعد ${nm} عن مكان الإقامة المسجّل${dist ? ' (' + dist + ')' : ''}`;
+      if (/left home zone/i.test(clean) || /away/i.test(clean)) {
+        text = isFr
+          ? `📍 ${nm} a quitté le domicile${dist ? ' (' + dist + ')' : ''}`
+          : `📍 ابتعد ${nm} عن مكان الإقامة المسجّل${dist ? ' (' + dist + ')' : ''}`;
+      } else {
+        text = clean.includes(nm) ? clean : `${nm} — ${clean}`;
+      }
     } else if (/has not checked in for\s*(\d+h)/i.test(clean)) {
       const h = clean.match(/(\d+h)/i)[1];
       const hrs = h.replace('h', '');
@@ -419,7 +447,10 @@
           const bTime = document.createElement('span');
           bTime.className = 'rounded-lg bg-rose-100 px-2 py-0.5 text-[11px] font-black text-rose-900';
           bTime.textContent = tsStr ? `🕒 ${tsStr}` : (isFr ? 'Maintenant' : 'الآن');
-          bTop.appendChild(bTime);
+          const bName = document.createElement('span');
+          bName.className = 'rounded-lg bg-[#0A4D68] px-2.5 py-0.5 text-[11px] font-black text-white';
+          bName.textContent = `👴 ${sp.display_name || (isFr ? 'Senior' : 'المسنّ')}`;
+          bTop.append(bName, bTime);
           const bTxt = document.createElement('p');
           bTxt.className = 'text-xs font-black text-rose-950 leading-relaxed';
           bTxt.textContent = `📍🚨 ${formatAlertDisplay(al, sp.display_name, isFr).text}`;
@@ -909,7 +940,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(basePayload).select('id').maybeSingle());
     }
     if (!error && insReq && insReq.id) {
-      try { S.client.functions.invoke('notify-nurse-fcm', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
+      try { S.client.functions.invoke('notify-nurse-fcm9', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
     }
     st.classList.remove('hidden');
     st.textContent = error ? ('⚠️ ' + error.message) : (isFr ? '✅ Demande envoyée avec succès !' : '✅ تم إرسال طلب الزيارة بنجاح!');

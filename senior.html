@@ -1768,7 +1768,7 @@
       ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(basePayload).select('id').maybeSingle());
     }
     if (!error && insReq && insReq.id) {
-      try { S.client.functions.invoke('notify-nurse-fcm', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
+      try { S.client.functions.invoke('notify-nurse-fcm9', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
     }
     st.textContent = error ? ('⚠️ ' + error.message) : '✅ تم إرسال طلب الزيارة بنجاح!';
   }
@@ -2898,20 +2898,9 @@
     const today = S.getLocalDateStr();
     const sentKey = 'cg_v2_daily_report_' + today;
     if (localStorage.getItem(sentKey)) return;
-    let lastMedMins = 21 * 60 + 30; // Default 21:30 if no meds
-    const times = [];
-    (meds || []).forEach((m) => {
-      const str = String(m.dosage || '') + ' ' + String(m.name || '');
-      const matches = str.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g) || [];
-      matches.forEach((hm) => {
-        const [hh, mm] = hm.split(':').map(Number);
-        times.push(hh * 60 + mm);
-      });
-    });
-    if (times.length) lastMedMins = Math.max(...times);
     const now = new Date();
     const curMins = now.getHours() * 60 + now.getMinutes();
-    if (curMins < lastMedMins + 30) return;
+    if (curMins < 21 * 60) return; // Fixed 21:00 daily report regardless of med completion
 
     const dayStart = S.getLocalDayStartIso();
     const [{ data: existingRep }, { data: todayAppts }, { data: todayReqs }, { data: todayAlerts }] = await Promise.all([
@@ -2953,7 +2942,7 @@
     const lastChkTxt = lastChkIso ? new Date(lastChkIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'لا يوجد';
 
     const reportText = [
-      `التقرير اليومي (${today}):`,
+      `التقرير اليومي (${today}) — ${(seniorProfile && seniorProfile.display_name) || 'المسنّ'}:`,
       `• المواعيد الطبية: ${apptTxt}`,
       `• الأدوية: ${takenCnt} / ${(meds || []).length}`,
       ...(medDetails.length ? medDetails : []),

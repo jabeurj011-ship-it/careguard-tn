@@ -289,17 +289,17 @@ const CONFIG = {
         title: isFr ? '👋 Bienvenue sur SoinsDar !' : '👋 مرحباً بك في تطبيق SoinsDar',
         sub: isFr ? 'Voici comment utiliser votre espace en quelques étapes simples :' : 'دليلك السريع لاستخدام التطبيق خطوة بخطوة:',
         steps: isFr ? [
-          ['👤 Profil & Données santé', 'Appuyez sur « Profil » ou « Modifier mes informations » pour enregistrer le nom, téléphone, groupe sanguin, allergies et la position GPS du domicile.'],
-          ['💊 Médicaments', 'Ouvrez l\'onglet Méds pour ajouter vos médicaments et heures (ou photographiez votre ordonnance). Le réveil sonne même écran fermé.'],
+          ['👤 Profil & Données santé', 'Appuyez sur « Profil » pour enregistrer le nom, téléphone, groupe sanguin, allergies et la position GPS du domicile.'],
+          ['💊 Médicaments & Délégation', 'Ajoutez vos médicaments (ou scannez toute ordonnance/papier). Dans Paramètres, vous pouvez déléguer un seul proche pour gérer vos médicaments avec archive datée.'],
           ['📅 Rendez-vous', 'Enregistrez vos visites médicales et analyses dans RDV avec le nom du médecin et le lieu.'],
-          ['🚨 Sécurité & Famille', 'Appuyez chaque jour sur « Je vais bien », utilisez SOS en cas d\'urgence et partagez votre code (CG-...) avec votre famille.'],
-          ['🩺 Infirmier & Messages', 'Demandez un infirmier à domicile, discutez avec vos proches et choisissez votre sonnerie dans Paramètres.']
+          ['🚨 Sécurité & Rapport 21h00', 'Appuyez sur « Je vais bien », utilisez SOS en urgence et partagez votre code (CG-...). Un rapport quotidien part à 21h00 à votre famille.'],
+          ['🩺 Infirmier & Messages', 'Demandez le premier infirmier disponible (Gabès) et échangez des messages texte, photo ou audio (effacés après 24h).']
         ] : [
-          ['👤 تسجيل بيانات المسنّ والملف الصحي', 'اضغط «بياناتي» أو «تحديث معلومات المسنّ والصورة» لإدخال الاسم، رقم الهاتف، الطوارئ، فصيلة الدم، الحساسية وموقع المنزل (GPS).'],
-          ['💊 تسجيل الأدوية والمنبّه', 'افتح تبويب «الأدوية» وأضف اسم الدواء ووقته (أو صوّر الوصفة الطبية لقراءتها تلقائياً)؛ وسيرنّ المنبّه في موعده حتى عند إغلاق الهاتف.'],
-          ['📅 المواعيد الطبية', 'سجّل مواعيد الطبيب والتحاليل في تبويب «المواعيد» مع إدخال اسم الطبيب والمكان لتصلك التذكيرات.'],
-          ['💚 الطمأنة والطوارئ', 'اضغط يومياً على «أنا بخير» لطمأنة عائلتك، وشارك رمزك (CG-...) معهم، واستخدم زر النجدة (SOS) عند الطوارئ.'],
-          ['🩺 طلب ممرض والرسائل', 'يمكنك طلب ممرض للبيت ومراسلة العائلة أو الممرض واختيار نغمتك المفضّلة من الإعدادات.']
+          ['👤 تسجيل بيانات المسنّ والملف الصحي', 'اضغط «بياناتي» لإدخال الاسم، رقم الهاتف، الطوارئ، فصيلة الدم، الحساسية وموقع المنزل (GPS).'],
+          ['💊 الأدوية وتفويض فرد واحد من العائلة', 'أضف أدويتك أو صوّر أي وصفة/ورقة بالذكاء الاصطناعي. ومن «الإعدادات» يمكنك تفويض شخص واحد فقط من عائلتك لتعديل أدويتك مع حفظ أرشيف بالتاريخ والتوقيت.'],
+          ['📅 المواعيد الطبية', 'سجّل مواعيد الطبيب والتحاليل في تبويب «المواعيد» لتصلك المنبّهات الصوتية حتى مع إغلاق الهاتف.'],
+          ['💚 الطمأنة والتقرير اليومي (21:00)', 'اضغط «أنا بخير» لطمأنة عائلتك، واستخدم SOS عند الطوارئ. يصدر تقرير يومي ثابت الساعة 21:00 لكل مسنّ.'],
+          ['🩺 طلب ممرض والرسائل الخاصة', 'اطلب أقرب ممرض متاح في ولاية قابس، وتواصل بالرسائل النصية والصوتية والصور (تُحذف تلقائياً بعد 24 ساعة).']
         ]
       },
       family: {
@@ -307,12 +307,14 @@ const CONFIG = {
         sub: isFr ? 'Suivez la santé de votre proche facilement :' : 'كيف تتابع قريبك وتطمئن عليه:',
         steps: isFr ? [
           ['🔗 Lier votre proche', 'Entrez le code du senior (CG-...) en haut et choisissez votre lien de parenté pour suivre ses médicaments, sa batterie et son état.'],
-          ['🚨 Alertes & Sortie', 'Consultez les alertes actives (médicaments manqués, sortie du domicile avec carte Maps).'],
-          ['🩺 Demander un infirmier', 'Envoyez une demande au premier infirmier disponible ou choisissez dans l\'annuaire, puis évaluez la visite.']
+          ['💊 Délégation & Scanner IA', 'Si le senior vous délègue (1 seul proche autorisé), vous pouvez ajouter/modifier ses médicaments et scanner toute ordonnance par caméra IA.'],
+          ['🚨 Alertes, Sorties & Rapport 21h00', 'Recevez les alertes nominatives (médicaments manqués, sortie du domicile avec carte Maps) et un rapport quotidien à 21h00 par proche suivi.'],
+          ['🩺 Demander un infirmier (Gabès)', 'Envoyez une demande directe au premier infirmier vérifié disponible à Gabès, puis évaluez la visite.']
         ] : [
           ['🔗 ربط المسنّ بالرمز', 'أدخل رمز قريبك (CG-...) في أعلى الصفحة واختر صلة القرابة لمتابعة أدويته وبطارية هاتفه وتأكيداته اليومية.'],
-          ['🚨 التنبيهات والخروج من المنزل', 'راقب التنبيهات والأدوية الفائتة أو الخروج عن محيط المنزل مع رابط الموقع على الخريطة.'],
-          ['🩺 طلب ممرض', 'اطلب أقرب ممرض متاح أو اختر من الدليل، ولا تنسَ تقييم الخدمة بعد انتهائها.']
+          ['💊 تعديل الأدوية وكاميرا الوصفات (للمفوَّض)', 'عند تفويضك من المسنّ (شخص واحد فقط من العائلة)، يمكنك إضافة وتعديل الأدوية وتصوير أي وصفة أو ورقة دواء لاستخراجها بالذكاء الاصطناعي.'],
+          ['🚨 التنبيهات بالاسم والتقرير اليومي 21:00', 'يظهر اسم المسنّ أمام تنبيهات الخروج من المنزل (مع خريطة الموقع)، ويصلك تقرير يومي مستقل الساعة 21:00 لكل مسنّ تراقبه.'],
+          ['🩺 طلب أقرب ممرض (قابس)', 'أرسل طلب زيارة مباشرة لأقرب ممرض موثّق متاح في ولاية قابس، ثم قيّم الزيارة بعد إتمامها.']
         ]
       },
       nurse: {
@@ -1089,43 +1091,47 @@ function attachVoiceRecorder(btn, onRecorded) {
         const sessKey = `cg_v2_sess_ann_${uid}_${ann.id}`;
         const wrap = document.createElement('div');
         wrap.id = 'cgAnnModal';
-        wrap.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4';
         const isPriv = !!(ann.target_user_id && ann.target_user_id === uid);
+        wrap.className = isPriv
+          ? 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4'
+          : 'fixed inset-0 z-50 flex items-stretch justify-center bg-white';
         if (isPriv) {
           try { playStrongRingtone(); } catch (_) {}
           try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
         }
         const card = document.createElement('div');
         card.className = isPriv
-          ? 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] border-2 border-amber-400 bg-white p-5 shadow-2xl space-y-3 text-center'
-          : 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] border-2 border-[#0EA5E9]/40 bg-white p-5 shadow-2xl space-y-3 text-center';
+          ? 'w-full max-w-md max-h-[92vh] overflow-y-auto rounded-[28px] border-2 border-amber-400 bg-slate-900 p-6 shadow-2xl space-y-4 text-center text-white'
+          : 'w-full min-h-full overflow-y-auto bg-white p-6 sm:p-8 flex flex-col justify-between gap-4 text-center';
         const iconWrap = document.createElement('div');
         iconWrap.className = isPriv
-          ? 'mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800'
+          ? 'mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400 text-slate-950 shadow'
           : 'mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F4FD] text-[#0A4D68]';
-        iconWrap.innerHTML = '<svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>';
+        iconWrap.innerHTML = '<svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>';
         const badge = document.createElement('p');
         badge.className = isPriv
-          ? 'inline-block rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-900'
+          ? 'inline-block rounded-full bg-amber-400 px-3.5 py-1 text-xs font-black text-slate-950'
           : 'inline-block rounded-full bg-[#E8F4FD] px-3 py-1 text-[11px] font-black text-[#0A4D68]';
         const cntTxt = unseen.length > 1 ? ` (${i + 1}/${unseen.length})` : '';
         badge.textContent = (isPriv
           ? (isFr ? '📩 Message privé de SoinsDar' : '📩 رسالة خاصة من إدارة SoinsDar')
           : (isFr ? 'Annonce SoinsDar' : 'إعلان من إدارة SoinsDar')) + cntTxt;
         const ttl = document.createElement('h3');
-        ttl.className = 'text-lg font-black text-[#0B2538]';
+        ttl.className = isPriv ? 'text-xl font-black text-white leading-snug' : 'text-2xl font-black text-[#0A4D68] leading-snug';
         ttl.textContent = ann.title || '';
         card.append(iconWrap, badge, ttl);
         if (ann.image_url) {
           const img = document.createElement('img');
           img.src = ann.image_url;
           img.alt = ann.title || 'Ad';
-          img.className = 'w-full max-h-48 rounded-2xl object-cover border border-[#CFE3F5]';
+          img.className = isPriv ? 'w-full max-h-48 rounded-2xl object-cover border border-amber-400' : 'w-full max-h-[45vh] rounded-2xl object-contain bg-[#F2F8FF] border border-[#CFE3F5] mx-auto';
           card.appendChild(img);
         }
         const body = document.createElement('p');
         body.dir = 'auto';
-        body.className = 'rounded-2xl bg-[#F2F8FF] p-3.5 text-sm font-bold text-[#0B2538] leading-relaxed whitespace-pre-line text-start';
+        body.className = isPriv
+          ? 'rounded-2xl border border-slate-700 bg-slate-800 p-4 text-lg font-extrabold text-white leading-relaxed whitespace-pre-line text-start'
+          : 'rounded-2xl bg-[#F2F8FF] p-3.5 text-sm font-bold text-[#0B2538] leading-relaxed whitespace-pre-line text-start';
         body.textContent = ann.message || '';
         card.appendChild(body);
         if (ann.link_url) {
@@ -1141,11 +1147,11 @@ function attachVoiceRecorder(btn, onRecorded) {
           card.appendChild(cta);
         }
         const tm = document.createElement('p');
-        tm.className = 'text-[11px] font-bold text-[#4A657A]';
+        tm.className = isPriv ? 'text-xs font-bold text-slate-300' : 'text-[11px] font-bold text-[#4A657A]';
         tm.textContent = formatChatTimestamp(ann.created_at);
         const okBtn = document.createElement('button');
         okBtn.type = 'button';
-        okBtn.className = 'tap-btn w-full rounded-2xl bg-[#0A4D68] px-4 py-3 text-sm font-black text-white shadow-sm';
+        okBtn.className = isPriv ? 'tap-btn w-full rounded-2xl bg-amber-400 px-4 py-3.5 text-base font-black text-slate-950 shadow-md' : 'tap-btn w-full rounded-2xl bg-[#0A4D68] px-4 py-3 text-sm font-black text-white shadow-sm';
         okBtn.textContent = (i + 1 < unseen.length) ? (isFr ? 'Suivant' : 'التالي') : (isFr ? 'Compris' : 'حسناً، فهمت');
         okBtn.addEventListener('click', () => {
           try { stopRingtone(); } catch (_) {}
