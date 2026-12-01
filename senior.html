@@ -33,7 +33,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none tracking-wide text-[#0A4D68]">SOINSDAR</h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v237)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v238)</p>
       </div>
     </div>
   </div>
@@ -623,6 +623,7 @@
   }
   let activeDueAppt = null;
   let activeDueIds = [];
+  let isMedDuePreview = false;
   let dmChannel = 'family';
   let mrTab = 'active';
 
@@ -649,7 +650,7 @@
   function applyTexts() {
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v237)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v238)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -871,7 +872,11 @@
       mRes = await S.client.from('medications').select('id, name, dosage').eq('senior_id', seniorId).order('created_at', { ascending: false });
     }
     const { data: logRows } = await S.client.from('medication_logs').select('medication_id, status, logged_at').eq('senior_id', seniorId).gte('logged_at', todayStart);
-    meds = (mRes.data || []).filter((x) => x.is_active !== false);
+    const _lpm = getLocalPillMap();
+    meds = (mRes.data || []).filter((x) => x.is_active !== false).map((x) => {
+      if (!x.pill_image_url && _lpm[x.id]) x.pill_image_url = _lpm[x.id];
+      return x;
+    });
     takenMap = new Map();
     (logRows || []).forEach((l) => {
       if (l.status === 'taken') takenMap.set(l.medication_id, l.logged_at || new Date().toISOString());
@@ -1082,6 +1087,17 @@
     } catch (_) {}
   }
 
+  function getLocalPillMap() {
+    try { return JSON.parse(localStorage.getItem('cg_v2_pill_imgs') || '{}') || {}; } catch (_) { return {}; }
+  }
+  function saveLocalPillImg(medId, dataUrl) {
+    if (!medId || !dataUrl) return;
+    try {
+      const mp = getLocalPillMap();
+      mp[medId] = dataUrl;
+      localStorage.setItem('cg_v2_pill_imgs', JSON.stringify(mp));
+    } catch (_) {}
+  }
   let pendingNewPillPhoto = '';
   function compressPillImg(file) {
     return new Promise((resolve) => {
@@ -1375,7 +1391,18 @@
         m.stock_count = val;
         renderMeds();
       });
-      btns.append(phBtn, stkBtn, delBtn);
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.title = isFr ? 'Aperçu du rappel' : 'معاينة التنبيه';
+      prevBtn.className = 'rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-black text-[#0A4D68]';
+      prevBtn.textContent = '👁️';
+      prevBtn.addEventListener('click', () => {
+        isMedDuePreview = true;
+        activeDueIds = [m.id];
+        showMedDueModalVisuals([m], m.name || '', m.dosage || '');
+        S.playStrongRingtone();
+      });
+      btns.append(prevBtn, phBtn, stkBtn, delBtn);
       row.append(left, btns);
       box.appendChild(row);
     });
@@ -1723,6 +1750,7 @@
     if (!due.length) return;
     renderMeds();
     due.forEach((m) => alertedMedKeys.add(`${m.id}|${today}|${m.dosage}`));
+    isMedDuePreview = false;
     activeDueIds = due.map((m) => m.id);
     const names = due.map((m) => m.name).join(' + ');
     showMedDueModalVisuals(due, names, due[0].dosage || '');
@@ -1733,6 +1761,7 @@
   $('medDueTakeBtn').addEventListener('click', () => {
     S.stopRingtone();
     $('medDueModal').classList.add('hidden');
+    if (isMedDuePreview) { isMedDuePreview = false; activeDueIds = []; return; }
     const ids = activeDueIds.slice();
     activeDueIds = [];
     const nowIso = new Date().toISOString();
@@ -1748,6 +1777,7 @@
   $('medDueSnoozeBtn').addEventListener('click', () => {
     S.stopRingtone();
     $('medDueModal').classList.add('hidden');
+    if (isMedDuePreview) { isMedDuePreview = false; activeDueIds = []; return; }
     const ids = activeDueIds.slice();
     activeDueIds = [];
     setTimeout(() => {
@@ -2262,6 +2292,7 @@
       if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
       const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', targetId);
       if (error) return alert('⚠️ ' + error.message);
+      saveLocalPillImg(targetId, url);
       const medObj = meds.find((x) => x.id === targetId);
       if (medObj) medObj.pill_image_url = url;
       renderMeds();
@@ -2576,7 +2607,8 @@
       if (stkVal !== null) o.stock_count = stkVal;
       return o;
     });
-    let { error: medErr } = await S.client.from('medications').insert(rows);
+    let insRes = await S.client.from('medications').insert(rows).select('id');
+    let medErr = insRes.error;
     if (medErr && /pill_image_url|stock_count|schema cache/i.test(medErr.message || '')) {
       const msgTxt = medErr.message || '';
       const cleanRows = rows.map((r) => {
@@ -2588,10 +2620,11 @@
         }
         return c;
       });
-      const retry = await S.client.from('medications').insert(cleanRows);
-      medErr = retry.error;
+      insRes = await S.client.from('medications').insert(cleanRows).select('id');
+      medErr = insRes.error;
     }
     if (medErr) { alert('⚠️ ' + medErr.message); return; }
+    if (pendingNewPillPhoto && insRes && Array.isArray(insRes.data)) { insRes.data.forEach((r) => { if (r && r.id) saveLocalPillImg(r.id, pendingNewPillPhoto); }); }
     $('newMedName').value = '';
     if ($('newMedStock')) $('newMedStock').value = '';
     pendingNewPillPhoto = '';
