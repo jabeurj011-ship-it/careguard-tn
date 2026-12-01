@@ -22,7 +22,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
       <div class="min-w-0">
         <h1 id="hdrTitle" class="font-serif-brand truncate text-xl font-extrabold leading-none text-[#0A4D68]">فضاء العائلة</h1>
-        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v240)</p>
+        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v241)</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5">
@@ -706,15 +706,20 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
         meds.forEach((m) => {
           const isT = takenSet.has(m.id);
           const row = document.createElement('div');
-          row.className = 'flex flex-wrap items-center justify-between gap-1.5 border-b border-[#DCEBF8] pb-1.5 last:border-0 last:pb-0 text-xs font-bold';
+          row.className = 'space-y-1.5 border-b border-[#DCEBF8] pb-2 last:border-0 last:pb-0 text-xs font-bold';
+          const topLine = document.createElement('div');
+          topLine.className = 'flex items-center justify-between gap-2';
           const l = document.createElement('span');
-          l.className = 'min-w-0 flex-1 break-words leading-snug text-[#0B2538]';
+          l.className = 'min-w-0 flex-1 break-words leading-snug text-sm font-black text-[#0B2538]';
           l.dir = 'auto';
           l.textContent = `${m.name}${m.dosage ? ' (' + m.dosage + ')' : ''}`;
+          const badgesWrap = document.createElement('div');
+          badgesWrap.className = 'flex shrink-0 flex-wrap items-center gap-1';
           const r = document.createElement('span');
-          r.className = isT ? 'shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[#0A4D68]' : 'shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-amber-900';
+          r.className = isT ? 'shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-[#0A4D68]' : 'shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900';
           const tAt = isT && takenTimeMap.get(m.id) ? (' ' + takenTimeMap.get(m.id)) : '';
           r.textContent = isT ? ((isFr ? '✓ Pris' : '✓ تم التناول') + tAt) : (isFr ? '⏳ En attente' : '⏳ لم يُؤخذ');
+          badgesWrap.appendChild(r);
           if (m.stock_count !== null && m.stock_count !== undefined && m.stock_count !== '') {
             const sc = Number(m.stock_count);
             const sb = document.createElement('span');
@@ -724,22 +729,17 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             sb.textContent = sc <= 0
               ? (isFr ? '⚠️ Stock: 0' : '⚠️ نفد (0)')
               : (sc <= 3 ? (isFr ? `⚠️ ${sc} restant(s)` : `⚠️ متبقي ${sc}`) : (isFr ? `${sc} comp.` : `${sc} حبة`));
-            if (m.pill_image_url && sp.show_pill_photos !== false) {
-              const pTh = document.createElement('img');
-              pTh.src = m.pill_image_url; pTh.alt = m.name || 'Pill';
-              pTh.className = 'h-9 w-9 shrink-0 rounded-lg border border-[#B6D8F2] object-cover bg-white';
-              row.append(pTh, l, r, sb);
-            } else {
-              row.append(l, r, sb);
-            }
-          } else if (m.pill_image_url && sp.show_pill_photos !== false) {
+            badgesWrap.appendChild(sb);
+          }
+          if (m.pill_image_url && sp.show_pill_photos !== false) {
             const pTh = document.createElement('img');
             pTh.src = m.pill_image_url; pTh.alt = m.name || 'Pill';
-            pTh.className = 'h-9 w-9 shrink-0 rounded-lg border border-[#B6D8F2] object-cover bg-white';
-            row.append(pTh, l, r);
+            pTh.className = 'h-10 w-10 shrink-0 rounded-lg border border-[#B6D8F2] object-cover bg-white';
+            topLine.append(pTh, l, badgesWrap);
           } else {
-            row.append(l, r);
+            topLine.append(l, badgesWrap);
           }
+          row.appendChild(topLine);
           if (canEditMeds) {
             const edB = document.createElement('button');
             edB.type = 'button';
@@ -801,7 +801,10 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               if (error) return alert('⚠️ ' + error.message);
               loadFamilyData();
             });
-            row.append(prevB, phB, stkB, edB, dlB);
+            const actLine = document.createElement('div');
+            actLine.className = 'flex flex-wrap items-center gap-1.5 pt-0.5';
+            actLine.append(prevB, phB, stkB, edB, dlB);
+            row.appendChild(actLine);
           }
           mWrap.appendChild(row);
         });
