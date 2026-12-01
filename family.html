@@ -22,7 +22,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
       <div class="min-w-0">
         <h1 id="hdrTitle" class="font-serif-brand truncate text-xl font-extrabold leading-none text-[#0A4D68]">فضاء العائلة</h1>
-        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v242)</p>
+        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v245)</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5">
@@ -1265,7 +1265,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(basePayload).select('id').maybeSingle());
     }
     if (!error && insReq && insReq.id) {
-      try { S.client.functions.invoke('notify-nurse-fcm9', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
+      try { S.client.functions.invoke('notify-nurse-fcm', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
     }
     st.classList.remove('hidden');
     st.textContent = error ? ('⚠️ ' + error.message) : (isFr ? '✅ Demande envoyée avec succès !' : '✅ تم إرسال طلب الزيارة بنجاح!');

@@ -33,7 +33,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none tracking-wide text-[#0A4D68]">SOINSDAR</h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v242)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v245)</p>
       </div>
     </div>
   </div>
@@ -203,13 +203,13 @@
           <option value="4">4 مرات يومياً (08:00، 12:00، 16:00، 20:00)</option>
         </select>
       </div>
-      <div class="flex gap-2 items-center">
+      <div class="flex flex-wrap gap-2 items-center">
         <input id="newMedTime" type="time" value="08:00" class="rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black"  aria-label="newMedTime" />
-        <input id="newMedStock" type="number" min="0" max="999" placeholder="الحبات (اختياري)" class="w-24 rounded-xl border border-[#C2DBF0] bg-white px-2 py-2 text-xs font-black" aria-label="عدد الحبات المتوفرة" />
+        <input id="newMedStock" type="number" min="0" max="999" placeholder="الحبات (اختياري)" class="w-28 rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-2 text-xs font-black" aria-label="عدد الحبات المتوفرة" />
         <input id="newMedPillPhotoInp" type="file" accept="image/*" class="hidden" />
         <input id="editMedPillPhotoInp" type="file" accept="image/*" class="hidden" />
         <button id="newMedPillPhotoBtn" type="button" title="صورة الحبة (اختياري)" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2 text-sm font-black text-[#0A4D68]">📷 حبة</button>
-        <button id="addMedBtn" type="button" class="tap-btn flex-1 rounded-xl bg-[#0A4D68] px-4 py-2 text-sm font-black text-white">+ إضافة دواء</button>
+        <button id="addMedBtn" type="button" class="tap-btn min-w-[120px] flex-1 rounded-xl bg-[#0A4D68] px-4 py-2 text-sm font-black text-white">+ إضافة دواء</button>
       </div>
 
       <!-- Prescription / Medicine Box Photo Scanner -->
@@ -657,7 +657,7 @@
   function applyTexts() {
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v242)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v245)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -1324,9 +1324,9 @@
       const tIso = takenMap.get(m.id);
       const tStr = tIso ? new Date(tIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
       const row = document.createElement('div');
-      row.className = 'cg-card p-3.5 flex items-center justify-between gap-2';
+      row.className = 'cg-card p-3.5 space-y-2.5';
       const left = document.createElement('div');
-      left.className = 'min-w-0 flex-1';
+      left.className = 'min-w-0 w-full space-y-1';
       const nm = document.createElement('p');
       nm.className = 'text-sm font-black text-[#0B2538] break-words leading-snug';
       nm.dir = 'auto';
@@ -1383,7 +1383,7 @@
       }
 
       const btns = document.createElement('div');
-      btns.className = 'flex items-center gap-1.5';
+      btns.className = 'flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#DCEBF8]';
       if (!isT && dueNow) {
         const takeBtn = document.createElement('button');
         takeBtn.type = 'button';
@@ -2083,7 +2083,7 @@
       ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(basePayload).select('id').maybeSingle());
     }
     if (!error && insReq && insReq.id) {
-      try { S.client.functions.invoke('notify-nurse-fcm9', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
+      try { S.client.functions.invoke('notify-nurse-fcm', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
     }
     st.textContent = error ? ('⚠️ ' + error.message) : '✅ تم إرسال طلب الزيارة بنجاح!';
   }
