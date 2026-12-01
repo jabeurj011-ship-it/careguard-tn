@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v255)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v260)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -215,8 +215,8 @@
 <input id="famNewPillPhotoInp" type="file" accept="image/*" class="hidden" />
 <div id="famMedPreviewModal" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#0A3D2A] via-[#0A4D68] to-[#082E20] px-6 py-10 text-center text-white">
   <div class="space-y-2 pt-4">
-    <p class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-black tracking-wide">👁️ معاينة شاشة التنبيه لدى المسنّ • SoinsDar</p>
-    <h3 class="text-3xl font-black">حان وقت الدواء!</h3>
+    <p id="famPrevTag" class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-black tracking-wide">👁️ معاينة شاشة التنبيه لدى المسنّ • SoinsDar</p>
+    <h3 id="famPrevHeading" class="text-3xl font-black">حان وقت الدواء!</h3>
   </div>
   <div class="flex flex-col items-center space-y-4">
     <div id="famPrevIcon" class="flex h-28 w-28 items-center justify-center rounded-full border-4 border-emerald-300 bg-white/15 text-6xl shadow-2xl">💊</div>
@@ -273,7 +273,7 @@
     const isFr = S.getLang() === 'fr';
     let { data: links, error: lErr } = await S.client
       .from('senior_care_links')
-      .select('id, senior_id, status, can_edit_meds, med_delegated_at, senior_profiles(id, display_name, senior_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, avatar_url, water_count, water_date, show_pill_photos)')
+      .select('id, senior_id, status, can_edit_meds, med_delegated_at, senior_profiles(id, display_name, senior_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, avatar_url, water_count, water_date, show_pill_photos, auto_med_reminders)')
       .eq('requester_user_id', user.id);
     if (lErr) {
       ({ data: links } = await S.client
@@ -501,8 +501,18 @@
       $('famMedPreviewModal').classList.add('hidden');
     });
   }
-  function openFamMedPreview(m, showPhotos) {
+  function openFamMedPreview(m, showPhotos, isSeniorVoice) {
     stopFamPrevAudio();
+    const _isFr = S.getLang() === 'fr';
+    if ($('famPrevTag')) $('famPrevTag').textContent = isSeniorVoice
+      ? (_isFr ? '🎙️ Appel vocal direct du proche • SoinsDar' : '🎙️ صوت مباشر من قريبك • SoinsDar')
+      : (_isFr ? '👁️ Aperçu du rappel chez le senior • SoinsDar' : '👁️ معاينة شاشة التنبيه لدى المسنّ • SoinsDar');
+    if ($('famPrevHeading')) $('famPrevHeading').textContent = isSeniorVoice
+      ? (_isFr ? 'Message vocal du proche' : 'رسالة صوتية مباشرة من المسنّ')
+      : (_isFr ? 'Il est temps de prendre le médicament !' : 'حان وقت الدواء!');
+    if ($('famPrevCloseBtn')) $('famPrevCloseBtn').textContent = isSeniorVoice
+      ? (_isFr ? '✓ Écouté — Fermer' : '✓ سمعت الصوت — إغلاق')
+      : (_isFr ? '✓ Fermer l\'aperçu' : '✓ إغلاق المعاينة');
     $('famPrevName').textContent = m.name || '';
     $('famPrevTime').textContent = m.dosage || '';
     const imgEl = $('famPrevImg'), icEl = $('famPrevIcon');
@@ -543,7 +553,7 @@
         } catch (_) {}
       }
       if (S.speakText) S.speakText(fallbackTxt);
-    }, 1800);
+    }, 2800);
   }
 
   function renderFamilyCards() {
@@ -1007,6 +1017,22 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             loadFamilyData();
           });
           mWrap.appendChild(togglePillBtn);
+          const toggleAutoBtn = document.createElement('button');
+          toggleAutoBtn.type = 'button';
+          const autoOn = sp.auto_med_reminders !== false;
+          toggleAutoBtn.className = autoOn
+            ? 'w-full rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-black text-[#0A4D68]'
+            : 'w-full rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-black text-amber-950';
+          toggleAutoBtn.textContent = autoOn
+            ? (isFr ? '⏰ Mode rappel : Automatique (App) ✓ — Cliquer pour passer au manuel' : '⏰ وضع التذكير: تلقائي من التطبيق ✓ (اضغط للتبديل إلى الرنين اليدوي فقط)')
+            : (isFr ? '🔔 Mode rappel : Manuel par vous uniquement — Cliquer pour automatique' : '🔔 وضع التذكير: يدوي برنين المفوَّض فقط (اضغط للتبديل إلى التلقائي)');
+          toggleAutoBtn.addEventListener('click', async () => {
+            const nxt = !(sp.auto_med_reminders !== false);
+            const { error } = await S.client.from('senior_profiles').update({ auto_med_reminders: nxt }).eq('id', sp.id);
+            if (error) return alert('⚠️ ' + error.message);
+            loadFamilyData();
+          });
+          mWrap.appendChild(toggleAutoBtn);
           addSubRow.append(dInp, sInp, newPhBtn, addBtn);
           addRow.append(nInp, addSubRow);
           mWrap.appendChild(addRow);
@@ -1176,6 +1202,39 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       });
       acts.appendChild(chatBtn);
       card.appendChild(acts);
+
+      const voiceRingBtn = document.createElement('button');
+      voiceRingBtn.type = 'button';
+      voiceRingBtn.className = 'tap-btn w-full rounded-2xl border-2 border-violet-300 bg-violet-50 px-3 py-2.5 text-sm font-black text-violet-950 shadow-sm';
+      const vrDefaultTxt = isFr ? '🎙️ Envoyer un message vocal avec sonnerie directe' : '🎙️ إرسال صوت برنين مباشر للمسنّ (دون رسالة دردشة)';
+      voiceRingBtn.textContent = vrDefaultTxt;
+      if (S.attachVoiceRecorder) {
+        S.attachVoiceRecorder(voiceRingBtn, async (audioData) => {
+          voiceRingBtn.className = 'tap-btn w-full rounded-2xl border-2 border-violet-300 bg-violet-50 px-3 py-2.5 text-sm font-black text-violet-950 shadow-sm';
+          voiceRingBtn.textContent = vrDefaultTxt;
+          if (!audioData) return;
+          voiceRingBtn.disabled = true;
+          voiceRingBtn.textContent = isFr ? '⏳ Envoi du signal...' : '⏳ جاري إرسال الرنين والصوت...';
+          const { error } = await S.client.from('med_remote_rings').insert({
+            senior_id: sp.id,
+            medication_id: '00000000-0000-0000-0000-000000000000',
+            medication_name: '__VOICE_CALL__',
+            dosage: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            pill_image_url: null,
+            voice_note_url: audioData,
+            triggered_by_user_id: user.id,
+            triggered_by_name: getFamActorName()
+          });
+          voiceRingBtn.disabled = false;
+          if (error) {
+            voiceRingBtn.textContent = vrDefaultTxt;
+            return alert('⚠️ ' + error.message);
+          }
+          voiceRingBtn.textContent = isFr ? '✓ Sonnerie et voix envoyées !' : '✓ تم إطلاق الرنين والصوت على هاتف المسنّ!';
+          setTimeout(() => { voiceRingBtn.textContent = vrDefaultTxt; }, 2800);
+        });
+      }
+      card.appendChild(voiceRingBtn);
       box.appendChild(card);
     });
 
@@ -1638,6 +1697,44 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     if (!user) return;
     if (S.showOnboardingModal) S.showOnboardingModal('family', user.id);
     await loadFamilyData();
+    const seenFamVoiceIds = new Set();
+    try {
+      const sv = JSON.parse(localStorage.getItem('cg_v2_fam_seen_rings') || '[]');
+      if (Array.isArray(sv)) sv.slice(-30).forEach((id) => seenFamVoiceIds.add(id));
+    } catch (_) {}
+
+    function handleSeniorVoiceRow(row) {
+      if (!row || !row.id || row.medication_name !== '__SENIOR_VOICE_CALL__') return;
+      const linkedIds = new Set((linkedCards || []).filter((x) => x.kind === 'approved' && x.sp).map((x) => x.sp.id));
+      if (linkedIds.size && !linkedIds.has(row.senior_id)) return;
+      if (seenFamVoiceIds.has(row.id)) return;
+      seenFamVoiceIds.add(row.id);
+      try { localStorage.setItem('cg_v2_fam_seen_rings', JSON.stringify(Array.from(seenFamVoiceIds).slice(-30))); } catch (_) {}
+      const spObj = (linkedCards || []).find((x) => x.sp && x.sp.id === row.senior_id);
+      const sName = (spObj && spObj.sp && spObj.sp.display_name) || row.triggered_by_name || 'المسنّ';
+      openFamMedPreview({
+        name: (S.getLang() === 'fr' ? 'De : ' : 'من: ') + sName,
+        dosage: row.dosage || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        voice_note_url: row.voice_note_url || ''
+      }, false, true);
+    }
+
+    async function checkSeniorVoiceRings() {
+      const ids = (linkedCards || []).filter((x) => x.kind === 'approved' && x.sp).map((x) => x.sp.id);
+      if (!ids.length) return;
+      try {
+        const sinceIso = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+        const { data } = await S.client.from('med_remote_rings')
+          .select('*')
+          .in('senior_id', ids)
+          .eq('medication_name', '__SENIOR_VOICE_CALL__')
+          .gte('created_at', sinceIso)
+          .order('created_at', { ascending: false })
+          .limit(3);
+        if (data && data[0]) handleSeniorVoiceRow(data[0]);
+      } catch (_) {}
+    }
+
     let famRt = null;
     function connectFamRt() {
       if (famRt || document.hidden) return;
@@ -1660,14 +1757,19 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
         loadFamilyData();
         if (!$('chatModal').classList.contains('hidden')) loadChat();
       })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'med_remote_rings' }, (p) => {
+        if (p && p.new && p.new.medication_name === '__SENIOR_VOICE_CALL__') handleSeniorVoiceRow(p.new);
+      })
       .subscribe();
     }
     S.initNativeFcm(user.id, 'family');
     S.showActiveAnnouncement('family', user.id);
     connectFamRt();
+    checkSeniorVoiceRings();
+    setInterval(checkSeniorVoiceRings, 7000);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && famRt) { S.client.removeChannel(famRt); famRt = null; }
-      else if (!document.hidden) { connectFamRt(); loadFamilyData(); }
+      else if (!document.hidden) { connectFamRt(); checkSeniorVoiceRings(); loadFamilyData(); }
     });
   })();
 })();

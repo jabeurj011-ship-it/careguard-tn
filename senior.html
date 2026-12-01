@@ -36,7 +36,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-xl font-extrabold leading-tight tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v255)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v260)</p>
       </div>
     </div>
   </div>
@@ -191,6 +191,8 @@
         <span class="tile-arrow flex h-7 w-7 items-center justify-center rounded-full bg-indigo-200/80 text-xs font-black text-indigo-900">←</span>
       </div>
     </button>
+
+    <button id="srVoiceRingFamilyBtn" type="button" class="tap-btn w-full rounded-[24px] border-2 border-violet-300 bg-violet-50 px-4 py-3.5 text-base font-black text-violet-950 shadow-sm">🎙️ أرسل صوتاً برنين مباشر للعائلة</button>
   </section>
 
   <!-- TAB 2: MEDICATIONS -->
@@ -315,6 +317,10 @@
       <button id="pillPhotoToggleBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-black text-[#0A4D68]">
         <span id="pillPhotoToggleLbl">📷 عرض صورة الحبة مع منبّه الدواء</span>
         <span id="pillPhotoToggleState" class="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white">مفعّل ✓</span>
+      </button>
+      <button id="medAutoModeBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-sky-300 bg-sky-50 px-4 py-3 text-sm font-black text-[#0A4D68]">
+        <span id="medAutoModeLbl">⏰ وضع تذكير الدواء</span>
+        <span id="medAutoModeState" class="rounded-full bg-sky-700 px-2.5 py-0.5 text-xs font-black text-white">تلقائي ✓</span>
       </button>
       <button id="safeZoneBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-[#B6D8F2] bg-[#F2F8FF] px-4 py-3 text-sm font-black text-[#0A4D68]">
         <span class="inline-flex items-center gap-2">
@@ -500,8 +506,8 @@
 <!-- Modal: Medication Due Incoming-Call Alarm -->
 <div id="medDueModal" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#0A3D2A] via-[#0A4D68] to-[#082E20] px-6 py-10 text-center text-white">
   <div class="space-y-2 pt-4">
-    <p class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-black tracking-wide">📞 مكالمة تذكير بالدواء • SoinsDar</p>
-    <h3 class="text-3xl font-black">حان وقت الدواء!</h3>
+    <p id="medDueCallTag" class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-black tracking-wide">📞 مكالمة تذكير بالدواء • SoinsDar</p>
+    <h3 id="medDueHeading" class="text-3xl font-black">حان وقت الدواء!</h3>
   </div>
   <div class="flex flex-col items-center space-y-4">
     <div id="medDueIcon" class="flex h-28 w-28 items-center justify-center rounded-full border-4 border-emerald-300 bg-white/15 text-6xl shadow-2xl animate-bounce">💊</div>
@@ -661,7 +667,8 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     if ($('srSpaceLbl')) $('srSpaceLbl').textContent = isFr ? 'Espace Senior' : 'فضاء المسنّ';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v255)';
+    if ($('srVoiceRingFamilyBtn')) $('srVoiceRingFamilyBtn').textContent = isFr ? '🎙️ Envoyer un vocal avec sonnerie directe à la famille' : '🎙️ أرسل صوتاً برنين مباشر للعائلة';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v260)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -1109,6 +1116,12 @@
       });
       const NativeAlarm = Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
       let usedDedicatedAppt = false;
+      if (!isAutoMedRemindersEnabled()) {
+        if (NativeAlarm && typeof NativeAlarm.cancelGroup === 'function') {
+          try { await withNativeTimeout(NativeAlarm.cancelGroup({ group: 'med' }), 2000, 'native_med_cancel'); } catch (_) {}
+        }
+        return;
+      }
       if (NativeAlarm && typeof NativeAlarm.scheduleAlarms === 'function') {
         const nativeAppts = toSched.map((n) => ({
           id: n.id,
@@ -1224,7 +1237,9 @@
     }
   }
   let activeMedVoiceAudio = null;
+  let activeMedVoiceTimer = null;
   function stopMedVoiceAudio() {
+    if (activeMedVoiceTimer) { clearTimeout(activeMedVoiceTimer); activeMedVoiceTimer = null; }
     if (activeMedVoiceAudio) {
       try { activeMedVoiceAudio.pause(); activeMedVoiceAudio.currentTime = 0; } catch (_) {}
       activeMedVoiceAudio = null;
@@ -1234,30 +1249,69 @@
     stopMedVoiceAudio();
     const withVoice = (medList || []).find((m) => m && m.voice_note_url);
     if (withVoice && withVoice.voice_note_url) {
-      setTimeout(() => {
-        try {
-          const au = new Audio(withVoice.voice_note_url);
-          activeMedVoiceAudio = au;
-          au.onended = () => { if (activeMedVoiceAudio === au) activeMedVoiceAudio = null; };
-          au.onerror = () => {
-            if (activeMedVoiceAudio === au) activeMedVoiceAudio = null;
+      activeMedVoiceTimer = setTimeout(() => {
+        activeMedVoiceTimer = null;
+        if ($('medDueModal') && $('medDueModal').classList.contains('hidden')) return;
+        try { S.stopRingtone(); } catch (_) {}
+        setTimeout(() => {
+          if ($('medDueModal') && $('medDueModal').classList.contains('hidden')) return;
+          try {
+            const au = new Audio(withVoice.voice_note_url);
+            activeMedVoiceAudio = au;
+            au.onended = () => { if (activeMedVoiceAudio === au) activeMedVoiceAudio = null; };
+            au.onerror = () => {
+              if (activeMedVoiceAudio === au) activeMedVoiceAudio = null;
+              if (fallbackTts) S.speakText(fallbackTts);
+            };
+            const pr = au.play();
+            if (pr && typeof pr.catch === 'function') {
+              pr.catch(() => { if (fallbackTts) S.speakText(fallbackTts); });
+            }
+          } catch (_) {
             if (fallbackTts) S.speakText(fallbackTts);
-          };
-          const pr = au.play();
-          if (pr && typeof pr.catch === 'function') {
-            pr.catch(() => { if (fallbackTts) S.speakText(fallbackTts); });
           }
-        } catch (_) {
-          if (fallbackTts) S.speakText(fallbackTts);
-        }
-      }, 1100);
+        }, 250);
+      }, 3000);
       return;
     }
     if (fallbackTts) {
-      setTimeout(() => S.speakText(fallbackTts), 900);
+      activeMedVoiceTimer = setTimeout(() => {
+        activeMedVoiceTimer = null;
+        if ($('medDueModal') && $('medDueModal').classList.contains('hidden')) return;
+        try { S.stopRingtone(); } catch (_) {}
+        setTimeout(() => S.speakText(fallbackTts), 200);
+      }, 2800);
     }
   }
-  function showMedDueModalVisuals(dueList, fallbackName, fallbackTime) {
+  function isAutoMedRemindersEnabled() {
+    if (seniorProfile && typeof seniorProfile.auto_med_reminders === 'boolean') return seniorProfile.auto_med_reminders;
+    return localStorage.getItem('cg_v2_auto_med_reminders') !== '0';
+  }
+  function syncMedAutoModeUI() {
+    const on = isAutoMedRemindersEnabled();
+    const isFr = S.getLang() === 'fr';
+    if ($('medAutoModeLbl')) $('medAutoModeLbl').textContent = isFr ? '⏰ Mode rappel médicament' : '⏰ وضع تذكير الدواء';
+    if ($('medAutoModeState')) {
+      $('medAutoModeState').className = on
+        ? 'rounded-full bg-sky-700 px-2.5 py-0.5 text-xs font-black text-white'
+        : 'rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-black text-white';
+      $('medAutoModeState').textContent = on
+        ? (isFr ? 'Auto (App) ✓' : 'تلقائي من التطبيق ✓')
+        : (isFr ? 'Manuel (Famille) 🔔' : 'يدوي (برنين المفوَّض) 🔔');
+    }
+  }
+  function showMedDueModalVisuals(dueList, fallbackName, fallbackTime, isVoiceCall) {
+    const isFr = S.getLang() === 'fr';
+    if ($('medDueCallTag')) $('medDueCallTag').textContent = isVoiceCall
+      ? (isFr ? '🎙️ Appel vocal direct de la famille • SoinsDar' : '🎙️ صوت مباشر من العائلة • SoinsDar')
+      : (isFr ? '📞 Rappel médicament • SoinsDar' : '📞 مكالمة تذكير بالدواء • SoinsDar');
+    if ($('medDueHeading')) $('medDueHeading').textContent = isVoiceCall
+      ? (isFr ? 'Message vocal de la famille' : 'رسالة صوتية مباشرة من العائلة')
+      : (isFr ? 'Il est temps de prendre votre médicament !' : 'حان وقت الدواء!');
+    if ($('medDueTakeBtn')) $('medDueTakeBtn').textContent = isVoiceCall
+      ? (isFr ? '✓ Message écouté — Fermer' : '✓ سمعت الصوت — إغلاق')
+      : (isFr ? '📞 ✓ J\'ai pris mon médicament' : '📞 ✓ أخذت دوائي الآن');
+    if ($('medDueSnoozeBtn')) $('medDueSnoozeBtn').classList.toggle('hidden', !!isVoiceCall);
     $('medDueName').textContent = fallbackName;
     $('medDueTime').textContent = fallbackTime;
     const imgEl = $('medDuePillImg'), icEl = $('medDueIcon');
@@ -1834,6 +1888,7 @@
       return;
     }
     checkMissedMedEscalation();
+    if (!isAutoMedRemindersEnabled()) return;
     if (!$('medDueModal').classList.contains('hidden') || !meds.length) return;
     const now = new Date();
     const today = S.getLocalDateStr(now);
@@ -2451,12 +2506,25 @@
       alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
     });
   }
+  if ($('medAutoModeBtn')) {
+    $('medAutoModeBtn').addEventListener('click', async () => {
+      const next = !isAutoMedRemindersEnabled();
+      try { localStorage.setItem('cg_v2_auto_med_reminders', next ? '1' : '0'); } catch (_) {}
+      if (seniorProfile) seniorProfile.auto_med_reminders = next;
+      syncMedAutoModeUI();
+      syncNativeMedAlarms();
+      if (seniorId) {
+        try { await S.client.from('senior_profiles').update({ auto_med_reminders: next }).eq('id', seniorId); } catch (_) {}
+      }
+    });
+  }
   if ($('pillPhotoToggleBtn')) {
     $('pillPhotoToggleBtn').addEventListener('click', async () => {
       const next = !isPillPhotosEnabled();
       try { localStorage.setItem('cg_v2_show_pill_photos', next ? '1' : '0'); } catch (_) {}
       if (seniorProfile) seniorProfile.show_pill_photos = next;
       syncPillPhotoToggleUI();
+    syncMedAutoModeUI();
       renderMeds();
       if (seniorId) {
         try { await S.client.from('senior_profiles').update({ show_pill_photos: next }).eq('id', seniorId); } catch (_) {}
@@ -3522,7 +3590,36 @@
     r.readAsDataURL(f);
   });
 
-    if ($('srRefreshBtn')) {
+      if ($('srVoiceRingFamilyBtn') && S.attachVoiceRecorder) {
+    S.attachVoiceRecorder($('srVoiceRingFamilyBtn'), async (audioData) => {
+      const btn = $('srVoiceRingFamilyBtn');
+      const isFr = S.getLang() === 'fr';
+      const defTxt = isFr ? '🎙️ Envoyer un vocal avec sonnerie directe à la famille' : '🎙️ أرسل صوتاً برنين مباشر للعائلة';
+      btn.className = 'tap-btn w-full rounded-[24px] border-2 border-violet-300 bg-violet-50 px-4 py-3.5 text-base font-black text-violet-950 shadow-sm';
+      btn.textContent = defTxt;
+      if (!audioData || !seniorId) return;
+      btn.disabled = true;
+      btn.textContent = isFr ? '⏳ Envoi en cours...' : '⏳ جاري إرسال الرنين والصوت للعائلة...';
+      const { error } = await S.client.from('med_remote_rings').insert({
+        senior_id: seniorId,
+        medication_id: '00000000-0000-0000-0000-000000000000',
+        medication_name: '__SENIOR_VOICE_CALL__',
+        dosage: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        pill_image_url: null,
+        voice_note_url: audioData,
+        triggered_by_user_id: user.id,
+        triggered_by_name: (seniorProfile && seniorProfile.display_name) || 'المسنّ'
+      });
+      btn.disabled = false;
+      if (error) {
+        btn.textContent = defTxt;
+        return alert('⚠️ ' + error.message);
+      }
+      btn.textContent = isFr ? '✓ Sonnerie et vocal envoyés à la famille !' : '✓ تم إطلاق الرنين وإرسال صوتك للعائلة!';
+      setTimeout(() => { btn.textContent = defTxt; }, 3000);
+    });
+  }
+  if ($('srRefreshBtn')) {
     $('srRefreshBtn').addEventListener('click', async () => {
       const btn = $('srRefreshBtn');
       const isFr = S.getLang() === 'fr';
@@ -3551,7 +3648,8 @@
       }
     });
   }
-  $('langBtn').addEventListener('click', () => { S.setLang(S.getLang() === 'fr' ? 'ar' : 'fr'); applyTexts(); syncPillPhotoToggleUI(); renderSeniorHeader(); renderMeds(); renderAppts(); });
+  $('langBtn').addEventListener('click', () => { S.setLang(S.getLang() === 'fr' ? 'ar' : 'fr'); applyTexts(); syncPillPhotoToggleUI();
+    syncMedAutoModeUI(); renderSeniorHeader(); renderMeds(); renderAppts(); });
   $('switchRoleBtn').addEventListener('click', () => { window.location.href = './index.html?choose=1'; });
   if ($('openEmCardBtn')) {
     $('openEmCardBtn').addEventListener('click', () => {
@@ -3777,8 +3875,56 @@
     checkWaterReminder();
     checkHomeSafeZone();
     checkNightlyDailyReport();
+    const seenRemoteRingIds = new Set();
+    try {
+      const savedRings = JSON.parse(localStorage.getItem('cg_v2_seen_rings') || '[]');
+      if (Array.isArray(savedRings)) savedRings.slice(-30).forEach((id) => seenRemoteRingIds.add(id));
+    } catch (_) {}
+
+    async function handleRemoteRingRow(row) {
+      if (!row || !row.id || (seniorId && row.senior_id !== seniorId)) return;
+      if (seenRemoteRingIds.has(row.id)) return;
+      seenRemoteRingIds.add(row.id);
+      try { localStorage.setItem('cg_v2_seen_rings', JSON.stringify(Array.from(seenRemoteRingIds).slice(-30))); } catch (_) {}
+      if (await isPhoneInCall()) return;
+      const localMed = meds.find((x) => x.id === row.medication_id) || {
+        id: row.medication_id,
+        name: row.medication_name,
+        dosage: row.dosage || '',
+        pill_image_url: row.pill_image_url || '',
+        voice_note_url: row.voice_note_url || ''
+      };
+      const isVoiceCall = row.medication_name === '__VOICE_CALL__';
+      isMedDuePreview = isVoiceCall;
+      activeDueIds = isVoiceCall ? [] : (row.medication_id ? [row.medication_id] : []);
+      const dispName = isVoiceCall
+        ? ((S.getLang() === 'fr' ? 'De : ' : 'من: ') + (row.triggered_by_name || (S.getLang() === 'fr' ? 'Famille' : 'العائلة')))
+        : (row.medication_name || localMed.name || 'الدواء');
+      const tmTxt = isVoiceCall
+        ? (row.dosage || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+        : ((row.dosage || '') + (row.triggered_by_name ? (' • 📞 ' + row.triggered_by_name) : ''));
+      showMedDueModalVisuals([localMed], dispName, tmTxt, isVoiceCall);
+      S.playStrongRingtone();
+      playMedVoiceOrTts([localMed], isVoiceCall ? '' : (S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${localMed.name}` : `حَانَ وَقْتُ الدَّوَاءِ: ${localMed.name}`));
+    }
+
+    async function checkRemoteMedRings() {
+      if (!seniorId) return;
+      try {
+        const sinceIso = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+        const { data } = await S.client.from('med_remote_rings')
+          .select('*')
+          .eq('senior_id', seniorId)
+          .gte('created_at', sinceIso)
+          .order('created_at', { ascending: false })
+          .limit(3);
+        if (data && data[0]) await handleRemoteRingRow(data[0]);
+      } catch (_) {}
+    }
     setInterval(() => { checkDueMeds(); checkDueAppts(); checkWaterReminder(); }, 15000);
+    setInterval(() => { checkRemoteMedRings(); }, 7000);
     setInterval(() => { checkHomeSafeZone(); checkNightlyDailyReport(); }, 120000);
+    checkRemoteMedRings();
     let rtCh = null;
     function connectRt() {
       if (rtCh || document.hidden) return;
@@ -3786,22 +3932,7 @@
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'nurse_visit_requests', filter: 'requester_user_id=eq.' + user.id }, () => { S.playStrongRingtone(); loadVisitBanner(); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'care_direct_messages' }, (p) => { if (p.new && p.new.sender_user_id !== user.id) S.playStrongRingtone(); if (!p.new || p.new.channel === dmChannel) loadDirectMessages(); refreshUnreadBadge(); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'med_remote_rings' }, async (p) => {
-          const row = p && p.new;
-          if (!row || (seniorId && row.senior_id !== seniorId)) return;
-          if (await isPhoneInCall()) return;
-          const localMed = meds.find((x) => x.id === row.medication_id) || {
-            id: row.medication_id,
-            name: row.medication_name,
-            dosage: row.dosage || '',
-            pill_image_url: row.pill_image_url || '',
-            voice_note_url: row.voice_note_url || ''
-          };
-          isMedDuePreview = false;
-          activeDueIds = row.medication_id ? [row.medication_id] : [];
-          const tmTxt = (row.dosage || '') + (row.triggered_by_name ? (' • 📞 ' + row.triggered_by_name) : '');
-          showMedDueModalVisuals([localMed], row.medication_name || localMed.name || 'الدواء', tmTxt);
-          S.playStrongRingtone();
-          playMedVoiceOrTts([localMed], S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${localMed.name}` : `حَانَ وَقْتُ الدَّوَاءِ: ${localMed.name}`);
+          await handleRemoteRingRow(p && p.new);
         })
         .subscribe();
     }
@@ -3810,7 +3941,7 @@
     connectRt();
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && rtCh) { S.client.removeChannel(rtCh); rtCh = null; }
-      else if (!document.hidden) { connectRt(); loadVisitBanner(); refreshUnreadBadge(); }
+      else if (!document.hidden) { connectRt(); checkRemoteMedRings(); loadVisitBanner(); refreshUnreadBadge(); }
     });
   })();
 })();
