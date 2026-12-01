@@ -33,7 +33,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none tracking-wide text-[#0A4D68]">SOINSDAR</h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v235)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v236)</p>
       </div>
     </div>
   </div>
@@ -648,7 +648,7 @@
   function applyTexts() {
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v235)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v236)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -1082,21 +1082,45 @@
   function compressPillImg(file) {
     return new Promise((resolve) => {
       if (!file) return resolve('');
-      const rd = new FileReader();
-      rd.onload = () => {
+      const drawImg = (src, revokeUrl) => {
         const im = new Image();
         im.onload = () => {
-          const maxD = 360, sc = Math.min(1, maxD / Math.max(im.width || 1, im.height || 1));
-          const cv = document.createElement('canvas');
-          cv.width = Math.max(1, Math.round(im.width * sc));
-          cv.height = Math.max(1, Math.round(im.height * sc));
-          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-          resolve(cv.toDataURL('image/jpeg', 0.7));
+          try {
+            const maxD = 360, sc = Math.min(1, maxD / Math.max(im.width || 1, im.height || 1));
+            const cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(im.width * sc));
+            cv.height = Math.max(1, Math.round(im.height * sc));
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            const out = cv.toDataURL('image/jpeg', 0.72);
+            if (revokeUrl) try { URL.revokeObjectURL(revokeUrl); } catch (_) {}
+            resolve(out);
+          } catch (_) {
+            if (revokeUrl) try { URL.revokeObjectURL(revokeUrl); } catch (__) {}
+            resolve('');
+          }
         };
-        im.onerror = () => resolve('');
-        im.src = String(rd.result || '');
+        im.onerror = () => {
+          if (revokeUrl) {
+            try { URL.revokeObjectURL(revokeUrl); } catch (_) {}
+            const rd = new FileReader();
+            rd.onload = () => drawImg(String(rd.result || ''), null);
+            rd.onerror = () => resolve('');
+            rd.readAsDataURL(file);
+          } else {
+            resolve('');
+          }
+        };
+        im.src = src;
       };
-      rd.readAsDataURL(file);
+      try {
+        const objUrl = URL.createObjectURL(file);
+        drawImg(objUrl, objUrl);
+      } catch (_) {
+        const rd = new FileReader();
+        rd.onload = () => drawImg(String(rd.result || ''), null);
+        rd.onerror = () => resolve('');
+        rd.readAsDataURL(file);
+      }
     });
   }
   function isPillPhotosEnabled() {
@@ -1329,7 +1353,7 @@
           const f = inp.files && inp.files[0];
           if (!f) return;
           const url = await compressPillImg(f);
-          if (!url) return;
+          if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
           const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', m.id);
           if (error) return alert('⚠️ ' + error.message);
           m.pill_image_url = url;
@@ -2228,6 +2252,7 @@
       if (!f) return;
       pendingNewPillPhoto = await compressPillImg(f);
       $('newMedPillPhotoBtn').textContent = pendingNewPillPhoto ? '📷 ✓' : '📷 حبة';
+      if (!pendingNewPillPhoto) alert(S.getLang() === 'fr' ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
     });
   }
   if ($('pillPhotoToggleBtn')) {
