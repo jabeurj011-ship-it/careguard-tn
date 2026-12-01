@@ -33,7 +33,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none tracking-wide text-[#0A4D68]">SOINSDAR</h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v236)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v237)</p>
       </div>
     </div>
   </div>
@@ -207,6 +207,7 @@
         <input id="newMedTime" type="time" value="08:00" class="rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black"  aria-label="newMedTime" />
         <input id="newMedStock" type="number" min="0" max="999" placeholder="الحبات (اختياري)" class="w-24 rounded-xl border border-[#C2DBF0] bg-white px-2 py-2 text-xs font-black" aria-label="عدد الحبات المتوفرة" />
         <input id="newMedPillPhotoInp" type="file" accept="image/*" class="hidden" />
+        <input id="editMedPillPhotoInp" type="file" accept="image/*" class="hidden" />
         <button id="newMedPillPhotoBtn" type="button" title="صورة الحبة (اختياري)" class="tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2 text-sm font-black text-[#0A4D68]">📷 حبة</button>
         <button id="addMedBtn" type="button" class="tap-btn flex-1 rounded-xl bg-[#0A4D68] px-4 py-2 text-sm font-black text-white">+ إضافة دواء</button>
       </div>
@@ -648,7 +649,7 @@
   function applyTexts() {
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v236)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v237)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -860,6 +861,9 @@
     if (!seniorId) return;
     const todayStart = S.getLocalDayStartIso();
     let mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url, stock_count').eq('senior_id', seniorId).order('created_at', { ascending: false });
+    if (mRes.error) {
+      mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url').eq('senior_id', seniorId).order('created_at', { ascending: false });
+    }
     if (mRes.error) {
       mRes = await S.client.from('medications').select('id, name, dosage, is_active').eq('senior_id', seniorId).order('created_at', { ascending: false });
     }
@@ -1347,19 +1351,8 @@
       phBtn.className = 'rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-2.5 py-1.5 text-xs font-black text-[#0A4D68]';
       phBtn.textContent = m.pill_image_url ? '📷✓' : '📷';
       phBtn.addEventListener('click', () => {
-        const inp = document.createElement('input');
-        inp.type = 'file'; inp.accept = 'image/*';
-        inp.onchange = async () => {
-          const f = inp.files && inp.files[0];
-          if (!f) return;
-          const url = await compressPillImg(f);
-          if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
-          const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', m.id);
-          if (error) return alert('⚠️ ' + error.message);
-          m.pill_image_url = url;
-          renderMeds();
-        };
-        inp.click();
+        editingPillMedId = m.id;
+        if ($('editMedPillPhotoInp')) $('editMedPillPhotoInp').click();
       });
       const stkBtn = document.createElement('button');
       stkBtn.type = 'button';
@@ -2244,15 +2237,35 @@
   });
 
   // Wiring
+  let editingPillMedId = null;
   if ($('newMedPillPhotoBtn') && $('newMedPillPhotoInp')) {
     $('newMedPillPhotoBtn').addEventListener('click', () => $('newMedPillPhotoInp').click());
     $('newMedPillPhotoInp').addEventListener('change', async (e) => {
       const f = e.target.files && e.target.files[0];
-      e.target.value = '';
       if (!f) return;
+      $('newMedPillPhotoBtn').textContent = '⏳...';
       pendingNewPillPhoto = await compressPillImg(f);
+      try { e.target.value = ''; } catch (_) {}
       $('newMedPillPhotoBtn').textContent = pendingNewPillPhoto ? '📷 ✓' : '📷 حبة';
       if (!pendingNewPillPhoto) alert(S.getLang() === 'fr' ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
+    });
+  }
+  if ($('editMedPillPhotoInp')) {
+    $('editMedPillPhotoInp').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      const targetId = editingPillMedId;
+      editingPillMedId = null;
+      if (!f || !targetId) return;
+      const isFr = S.getLang() === 'fr';
+      const url = await compressPillImg(f);
+      try { e.target.value = ''; } catch (_) {}
+      if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
+      const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', targetId);
+      if (error) return alert('⚠️ ' + error.message);
+      const medObj = meds.find((x) => x.id === targetId);
+      if (medObj) medObj.pill_image_url = url;
+      renderMeds();
+      alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
     });
   }
   if ($('pillPhotoToggleBtn')) {
