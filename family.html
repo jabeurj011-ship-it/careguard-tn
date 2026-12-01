@@ -22,7 +22,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
       <div class="min-w-0">
         <h1 id="hdrTitle" class="font-serif-brand truncate text-xl font-extrabold leading-none text-[#0A4D68]">فضاء العائلة</h1>
-        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v239)</p>
+        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v240)</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5">
@@ -807,10 +807,12 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
         });
         if (canEditMeds) {
           const addRow = document.createElement('div');
-          addRow.className = 'mt-2 pt-2 border-t border-[#CFE3F5] flex flex-wrap gap-1.5';
+          addRow.className = 'mt-2 pt-2 border-t border-[#CFE3F5] space-y-1.5';
+          const addSubRow = document.createElement('div');
+          addSubRow.className = 'flex flex-wrap items-center gap-1.5';
           const nInp = document.createElement('input');
-          nInp.type = 'text'; nInp.placeholder = isFr ? 'Nouveau médicament...' : 'اسم الدواء الجديد...';
-          nInp.className = 'min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-1.5 text-xs font-bold';
+          nInp.type = 'text'; nInp.placeholder = isFr ? 'Nom du nouveau médicament...' : 'اكتب اسم الدواء الجديد هنا...';
+          nInp.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold';
           const dInp = document.createElement('input');
           dInp.type = 'time'; dInp.value = '08:00';
           dInp.setAttribute('aria-label', isFr ? 'Heure du médicament' : 'توقيت الدواء');
@@ -869,7 +871,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             loadFamilyData();
           });
           mWrap.appendChild(togglePillBtn);
-          addRow.append(nInp, dInp, sInp, newPhBtn, addBtn);
+          addSubRow.append(dInp, sInp, newPhBtn, addBtn);
+          addRow.append(nInp, addSubRow);
           mWrap.appendChild(addRow);
 
           const rxBox = document.createElement('div');
