@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v254)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v255)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -485,12 +485,24 @@
       if (!url) alert(S.getLang() === 'fr' ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
     });
   }
+  let activeFamPrevAudio = null;
+  let activeFamPrevTimer = null;
+  function stopFamPrevAudio() {
+    if (activeFamPrevTimer) { clearTimeout(activeFamPrevTimer); activeFamPrevTimer = null; }
+    if (activeFamPrevAudio) {
+      try { activeFamPrevAudio.pause(); activeFamPrevAudio.currentTime = 0; } catch (_) {}
+      activeFamPrevAudio = null;
+    }
+    try { S.stopRingtone(); } catch (_) {}
+  }
   if ($('famPrevCloseBtn')) {
     $('famPrevCloseBtn').addEventListener('click', () => {
+      stopFamPrevAudio();
       $('famMedPreviewModal').classList.add('hidden');
     });
   }
   function openFamMedPreview(m, showPhotos) {
+    stopFamPrevAudio();
     $('famPrevName').textContent = m.name || '';
     $('famPrevTime').textContent = m.dosage || '';
     const imgEl = $('famPrevImg'), icEl = $('famPrevIcon');
@@ -512,6 +524,26 @@
       icEl.classList.remove('hidden');
     }
     $('famMedPreviewModal').classList.remove('hidden');
+    try { S.playStrongRingtone(); } catch (_) {}
+    const isFr = S.getLang() === 'fr';
+    const fallbackTxt = isFr ? `Il est temps de prendre votre médicament : ${m.name || ''}` : `حَانَ وَقْتُ الدَّوَاءِ: ${m.name || ''}`;
+    activeFamPrevTimer = setTimeout(() => {
+      activeFamPrevTimer = null;
+      if ($('famMedPreviewModal').classList.contains('hidden')) return;
+      try { S.stopRingtone(); } catch (_) {}
+      if (m && m.voice_note_url) {
+        try {
+          const au = new Audio(m.voice_note_url);
+          activeFamPrevAudio = au;
+          au.onended = () => { if (activeFamPrevAudio === au) activeFamPrevAudio = null; };
+          au.onerror = () => { if (activeFamPrevAudio === au) activeFamPrevAudio = null; if (S.speakText) S.speakText(fallbackTxt); };
+          const pr = au.play();
+          if (pr && typeof pr.catch === 'function') pr.catch(() => { if (S.speakText) S.speakText(fallbackTxt); });
+          return;
+        } catch (_) {}
+      }
+      if (S.speakText) S.speakText(fallbackTxt);
+    }, 1800);
   }
 
   function renderFamilyCards() {
