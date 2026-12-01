@@ -868,17 +868,12 @@
           if (reason === null) return;
           const cleanReason = reason.trim() || (isFr ? 'Désistement infirmier' : 'اعتذار الممرض');
           relBtn.disabled = true;
-          const { error } = await S.client.from('nurse_visit_requests').update({
-            status: 'pending',
-            request_mode: 'open',
-            nurse_user_id: null,
-            nurse_name: null,
-            accepted_by_user_id: null,
-            accepted_by_name: null,
-            accepted_at: null,
-            visit_pin: null
-          }).eq('id', r.id).eq('status', 'accepted');
-          if (error) { relBtn.disabled = false; return alert('⚠️ ' + error.message); }
+          const { data: relOk, error } = await S.client.rpc('release_accepted_visit_request', {
+            req_id: r.id,
+            nurse_uid: user.id,
+            reason: cleanReason
+          });
+          if (error || !relOk) { relBtn.disabled = false; return alert('⚠️ ' + ((error && error.message) || 'تعذر إلغاء القبول')); }
           if (r.senior_id) {
             try {
               await S.client.from('alerts').insert({
