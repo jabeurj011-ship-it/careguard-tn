@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء الممرض</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v251)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v252)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -854,8 +854,29 @@
         noBtn.className = 'tap-btn rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-black text-rose-800';
         noBtn.textContent = isFr ? '✕ Non réalisée' : '✕ لم يتم';
         noBtn.addEventListener('click', async () => {
+          const reason = prompt(isFr
+            ? '⚠️ Motif obligatoire (sera envoyé au patient et à la famille pour vérification) :'
+            : '⚠️ اكتب سبب عدم إتمام الزيارة (سيُرسل للمريض والعائلة للتحقق):');
+          if (reason === null) return;
+          const cleanR = reason.trim();
+          if (cleanR.length < 3) {
+            return alert(isFr ? '⚠️ Veuillez indiquer un motif clair.' : '⚠️ يرجى كتابة سبب واضح أولاً.');
+          }
           const disc = !!(r.senior_outcome && r.senior_outcome !== 'not_completed');
           await S.client.from('nurse_visit_requests').update({ status: 'completed', nurse_outcome: 'not_completed', discrepancy_flag: disc, completed_at: new Date().toISOString() }).eq('id', r.id);
+          if (r.senior_id) {
+            try {
+              await S.client.from('alerts').insert({
+                senior_id: r.senior_id,
+                alert_type: 'visit_not_completed',
+                severity: 'warning',
+                status: 'open',
+                message: isFr
+                  ? `⚠️ L'infirmier ${r.accepted_by_name || ''} a indiqué que la visite n'a pas été réalisée (${cleanR}) — merci de confirmer dans votre évaluation.`
+                  : `⚠️ سجّل الممرض ${r.accepted_by_name || ''} أن الزيارة لم تتم (${cleanR}) — يرجى تأكيد ذلك في تقييم الزيارة.`
+              });
+            } catch (_) {}
+          }
           loadRequests();
         });
         const relBtn = document.createElement('button');
