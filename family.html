@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v253)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v254)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -779,7 +779,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           if (canEditMeds) {
             const edB = document.createElement('button');
             edB.type = 'button';
-            edB.className = 'shrink-0 rounded-lg border border-[#B6D8F2] bg-white px-2 py-0.5 text-[11px] font-black text-[#0A4D68]';
+            edB.className = 'tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-white px-3.5 py-2 text-base font-black text-[#0A4D68] shadow-sm';
             edB.textContent = '✏️';
             edB.addEventListener('click', async () => {
               const newN = prompt(isFr ? 'Nom du médicament:' : 'اسم الدواء:', m.name || '');
@@ -797,7 +797,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             });
             const dlB = document.createElement('button');
             dlB.type = 'button';
-            dlB.className = 'shrink-0 rounded-lg border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-black text-rose-800';
+            dlB.className = 'tap-btn shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-base font-black text-rose-800 shadow-sm';
             dlB.textContent = '🗑️';
             dlB.addEventListener('click', async () => {
               if (!confirm((isFr ? 'Supprimer ' : 'حذف الدواء: ') + (m.name || '') + '؟')) return;
@@ -809,7 +809,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             const phB = document.createElement('button');
             phB.type = 'button';
             phB.title = isFr ? 'Photo du comprimé' : 'صورة الحبة';
-            phB.className = 'shrink-0 rounded-lg border border-[#B6D8F2] bg-[#E8F4FD] px-2 py-0.5 text-[11px] font-black text-[#0A4D68]';
+            phB.className = 'tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3.5 py-2 text-base font-black text-[#0A4D68] shadow-sm';
             phB.textContent = m.pill_image_url ? '📷✓' : '📷';
             phB.addEventListener('click', () => {
               famEditingPillMedId = m.id;
@@ -818,13 +818,13 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             const prevB = document.createElement('button');
             prevB.type = 'button';
             prevB.title = isFr ? 'Aperçu du rappel' : 'معاينة التنبيه';
-            prevB.className = 'shrink-0 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-black text-[#0A4D68]';
+            prevB.className = 'tap-btn shrink-0 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-base font-black text-[#0A4D68] shadow-sm';
             prevB.textContent = '👁️';
             prevB.addEventListener('click', () => openFamMedPreview(m, sp.show_pill_photos !== false));
             const stkB = document.createElement('button');
             stkB.type = 'button';
             stkB.title = isFr ? 'Mettre à jour le stock' : 'تحديث عدد الحبات';
-            stkB.className = 'shrink-0 rounded-lg border border-[#B6D8F2] bg-white px-2 py-0.5 text-[11px] font-black text-[#0A4D68]';
+            stkB.className = 'tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-white px-3.5 py-2 text-base font-black text-[#0A4D68] shadow-sm';
             stkB.textContent = '🔄';
             stkB.addEventListener('click', async () => {
               const curV = (m.stock_count !== null && m.stock_count !== undefined) ? String(m.stock_count) : '';
@@ -845,13 +845,13 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               loadFamilyData();
             });
             const actLine = document.createElement('div');
-            actLine.className = 'flex flex-wrap items-center gap-1.5 pt-0.5';
+            actLine.className = 'flex flex-wrap items-center gap-2 pt-1.5';
             const micB = document.createElement('button');
             micB.type = 'button';
             micB.title = isFr ? 'Enregistrer votre voix pour ce rappel' : 'تسجيل صوتك ليشتغل مع تنبيه هذا الدواء';
             micB.className = m.voice_note_url
-              ? 'shrink-0 rounded-lg border border-violet-300 bg-violet-100 px-2 py-0.5 text-[11px] font-black text-violet-900'
-              : 'shrink-0 rounded-lg border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-black text-violet-900';
+              ? 'tap-btn shrink-0 rounded-xl border border-violet-300 bg-violet-100 px-3.5 py-2 text-base font-black text-violet-900 shadow-sm'
+              : 'tap-btn shrink-0 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-base font-black text-violet-900 shadow-sm';
             micB.textContent = m.voice_note_url ? '🎙️✓' : '🎙️';
             if (S.attachVoiceRecorder) {
               S.attachVoiceRecorder(micB, async (audioData) => {
@@ -869,7 +869,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
                 if (error) return alert('⚠️ ' + error.message);
                 await logFamMedChange(sp.id, m.id, m.name || '', 'voice', isFr ? 'Message vocal ajouté' : 'تسجيل صوت التذكير');
                 micB.textContent = '🎙️✓';
-                micB.className = 'shrink-0 rounded-lg border border-violet-300 bg-violet-100 px-2 py-0.5 text-[11px] font-black text-violet-900';
+                micB.className = 'tap-btn shrink-0 rounded-xl border border-violet-300 bg-violet-100 px-3.5 py-2 text-base font-black text-violet-900 shadow-sm';
                 alert(isFr ? '🎙️ Voix enregistrée ! Elle sera jouée avec le rappel.' : '🎙️ تم حفظ صوتك! سيشتغل تلقائياً عند تذكير المسنّ بهذا الدواء.');
                 loadFamilyData();
               });
@@ -877,7 +877,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             const ringNowB = document.createElement('button');
             ringNowB.type = 'button';
             ringNowB.title = isFr ? 'Déclencher le rappel chez le senior maintenant' : 'إطلاق منبّه الدواء على هاتف المسنّ الآن';
-            ringNowB.className = 'shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-black text-amber-950';
+            ringNowB.className = 'tap-btn shrink-0 rounded-xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-black text-amber-950 shadow-sm';
             ringNowB.textContent = isFr ? '🔔 Sonner' : '🔔 رنّن الآن';
             ringNowB.addEventListener('click', async () => {
               ringNowB.disabled = true;

@@ -36,7 +36,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-xl font-extrabold leading-tight tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v253)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v254)</p>
       </div>
     </div>
   </div>
@@ -661,7 +661,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     if ($('srSpaceLbl')) $('srSpaceLbl').textContent = isFr ? 'Espace Senior' : 'فضاء المسنّ';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v253)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v254)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -1421,11 +1421,11 @@
       }
 
       const btns = document.createElement('div');
-      btns.className = 'flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#DCEBF8]';
+      btns.className = 'flex flex-wrap items-center gap-2 pt-2.5 border-t border-[#DCEBF8]';
       if (!isT && dueNow) {
         const takeBtn = document.createElement('button');
         takeBtn.type = 'button';
-        takeBtn.className = 'tap-btn rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white';
+        takeBtn.className = 'tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-sm font-black text-white shadow-sm';
         takeBtn.textContent = isFr ? '✓ Pris' : '✓ تناولته';
         takeBtn.addEventListener('click', async () => {
           if (!isMedDueNow(m)) return;
@@ -1439,7 +1439,7 @@
       }
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-800';
+      delBtn.className = 'tap-btn rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-base font-black text-rose-800 shadow-sm';
       delBtn.textContent = '🗑️';
       let medDelArmed = false, medDelTmr = null;
       delBtn.addEventListener('click', async () => {
@@ -1450,7 +1450,7 @@
           medDelTmr = setTimeout(() => {
             medDelArmed = false;
             delBtn.textContent = '🗑️';
-            delBtn.className = 'rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-800';
+            delBtn.className = 'tap-btn rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-base font-black text-rose-800 shadow-sm';
           }, 4000);
           return;
         }
@@ -1476,7 +1476,7 @@
       const phBtn = document.createElement('button');
       phBtn.type = 'button';
       phBtn.title = isFr ? 'Photo du comprimé' : 'صورة الحبة';
-      phBtn.className = 'rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-2.5 py-1.5 text-xs font-black text-[#0A4D68]';
+      phBtn.className = 'tap-btn rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3.5 py-2 text-base font-black text-[#0A4D68] shadow-sm';
       phBtn.textContent = m.pill_image_url ? '📷✓' : '📷';
       phBtn.addEventListener('click', () => {
         editingPillMedId = m.id;
@@ -1485,7 +1485,7 @@
       const stkBtn = document.createElement('button');
       stkBtn.type = 'button';
       stkBtn.title = isFr ? 'Mettre à jour le stock de comprimés' : 'تحديث عدد الحبات المتبقية';
-      stkBtn.className = 'rounded-xl border border-[#B6D8F2] bg-white px-2.5 py-1.5 text-xs font-black text-[#0A4D68]';
+      stkBtn.className = 'tap-btn rounded-xl border border-[#B6D8F2] bg-white px-3.5 py-2 text-base font-black text-[#0A4D68] shadow-sm';
       stkBtn.textContent = '🔄';
       stkBtn.addEventListener('click', async () => {
         const curV = (m.stock_count !== null && m.stock_count !== undefined) ? String(m.stock_count) : '';
@@ -1509,7 +1509,7 @@
       const prevBtn = document.createElement('button');
       prevBtn.type = 'button';
       prevBtn.title = isFr ? 'Aperçu du rappel' : 'معاينة التنبيه';
-      prevBtn.className = 'rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-black text-[#0A4D68]';
+      prevBtn.className = 'tap-btn rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-base font-black text-[#0A4D68] shadow-sm';
       prevBtn.textContent = '👁️';
       prevBtn.addEventListener('click', () => {
         isMedDuePreview = true;
