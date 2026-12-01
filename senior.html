@@ -36,7 +36,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none tracking-wide text-[#0A4D68]">SOINSDAR</h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v248)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v250)</p>
       </div>
     </div>
   </div>
@@ -660,7 +660,7 @@
   function applyTexts() {
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v248)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v250)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -2091,16 +2091,36 @@
       request_mode: mode,
       nurse_user_id: mode === 'open' ? null : nurseUid,
       nurse_name: mode === 'open' ? null : (nurseName || 'ممرض'),
-      status: mode === 'open' ? 'open' : 'pending'
+      status: mode === 'open' ? 'open' : 'pending',
+      visit_pin: String(Math.floor(1000 + Math.random() * 9000))
     };
-    let { data: insReq, error } = await S.client.from('nurse_visit_requests').insert(reqGov ? Object.assign({ region: reqGov }, basePayload) : basePayload).select('id').maybeSingle();
-    if (error && /region/i.test(error.message || '')) {
-      ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(basePayload).select('id').maybeSingle());
+    let { data: insReq, error } = await S.client.from('nurse_visit_requests').insert(reqGov ? Object.assign({ region: reqGov }, basePayload) : basePayload).select('id, visit_pin').maybeSingle();
+    if (error && /region|visit_pin/i.test(error.message || '')) {
+      const pClean = { ...basePayload };
+      if (/visit_pin/i.test(error.message || '')) delete pClean.visit_pin;
+      ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(pClean).select('id').maybeSingle());
     }
     if (!error && insReq && insReq.id) {
       try { S.client.functions.invoke('notify-nurse-fcm', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
     }
-    st.textContent = error ? ('⚠️ ' + error.message) : '✅ تم إرسال طلب الزيارة بنجاح!';
+    if (error) {
+      st.textContent = '⚠️ ' + error.message;
+    } else {
+      const shownPin = (insReq && insReq.visit_pin) || basePayload.visit_pin;
+      st.replaceChildren();
+      const okP = document.createElement('p');
+      okP.textContent = '✅ تم إرسال طلب الزيارة بنجاح!';
+      const pinDiv = document.createElement('div');
+      pinDiv.className = 'mt-2 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-3 py-2 text-center';
+      const pinLbl = document.createElement('p');
+      pinLbl.className = 'text-[11px] font-black text-[#0A4D68]';
+      pinLbl.textContent = '🔐 رمز تحقق الزيارة (أعطه للممرض عند وصوله فقط):';
+      const pinNum = document.createElement('p');
+      pinNum.className = 'text-2xl font-black tracking-widest text-[#082E20]';
+      pinNum.textContent = shownPin;
+      pinDiv.append(pinLbl, pinNum);
+      st.append(okP, pinDiv);
+    }
   }
 
   // My Requests Modal (instant tab switch + background refresh)

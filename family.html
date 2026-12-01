@@ -22,7 +22,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
       <div class="min-w-0">
         <h1 id="hdrTitle" class="font-serif-brand truncate text-xl font-extrabold leading-none text-[#0A4D68]">فضاء العائلة</h1>
-        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v248)</p>
+        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v250)</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5">
@@ -1165,10 +1165,10 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       const p = document.createElement('p');
       p.textContent = `⚠️ يوجد طلب نشط حالياً لهذا المريض (من: ${active[0].requester_name || 'المسنّ/العائلة'}).`;
       st.appendChild(p);
-      if (active[0].status === 'accepted' && active[0].visit_pin) {
+      if (active[0].visit_pin) {
         const pinP = document.createElement('p');
         pinP.className = 'mt-1.5 rounded-xl bg-emerald-50 border border-emerald-300 px-3 py-1.5 text-xs font-black text-[#0A4D68]';
-        pinP.textContent = `🔐 رمز تحقق الزيارة للممرض (${active[0].accepted_by_name || 'الممرض'}): ${active[0].visit_pin}`;
+        pinP.textContent = active[0].status === 'accepted' ? `🔐 رمز تحقق الزيارة للممرض (${active[0].accepted_by_name || 'الممرض'}): ${active[0].visit_pin}` : `🔐 رمز تحقق الزيارة: ${active[0].visit_pin}`;
         st.appendChild(pinP);
       }
       if (active[0].status !== 'accepted') {
@@ -1265,17 +1265,37 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       request_mode: mode,
       nurse_user_id: mode === 'open' ? null : nurseUid,
       nurse_name: mode === 'open' ? null : (nurseName || 'ممرض'),
-      status: mode === 'open' ? 'open' : 'pending'
+      status: mode === 'open' ? 'open' : 'pending',
+      visit_pin: String(Math.floor(1000 + Math.random() * 9000))
     };
-    let { data: insReq, error } = await S.client.from('nurse_visit_requests').insert(reqGov ? Object.assign({ region: reqGov }, basePayload) : basePayload).select('id').maybeSingle();
-    if (error && /region/i.test(error.message || '')) {
-      ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(basePayload).select('id').maybeSingle());
+    let { data: insReq, error } = await S.client.from('nurse_visit_requests').insert(reqGov ? Object.assign({ region: reqGov }, basePayload) : basePayload).select('id, visit_pin').maybeSingle();
+    if (error && /region|visit_pin/i.test(error.message || '')) {
+      const pClean = { ...basePayload };
+      if (/visit_pin/i.test(error.message || '')) delete pClean.visit_pin;
+      ({ data: insReq, error } = await S.client.from('nurse_visit_requests').insert(pClean).select('id').maybeSingle());
     }
     if (!error && insReq && insReq.id) {
       try { S.client.functions.invoke('notify-nurse-fcm', { body: { request_id: insReq.id } }).catch(() => {}); } catch (_) {}
     }
     st.classList.remove('hidden');
-    st.textContent = error ? ('⚠️ ' + error.message) : (isFr ? '✅ Demande envoyée avec succès !' : '✅ تم إرسال طلب الزيارة بنجاح!');
+    if (error) {
+      st.textContent = '⚠️ ' + error.message;
+    } else {
+      const shownPin = (insReq && insReq.visit_pin) || basePayload.visit_pin;
+      st.replaceChildren();
+      const okP = document.createElement('p');
+      okP.textContent = isFr ? '✅ Demande envoyée avec succès !' : '✅ تم إرسال طلب الزيارة بنجاح!';
+      const pinDiv = document.createElement('div');
+      pinDiv.className = 'mt-2 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-3 py-2 text-center';
+      const pinLbl = document.createElement('p');
+      pinLbl.className = 'text-[11px] font-black text-[#0A4D68]';
+      pinLbl.textContent = isFr ? '🔐 Code PIN de visite (à donner à l\'infirmier à son arrivée) :' : '🔐 رمز تحقق الزيارة (أعطه للممرض عند وصوله فقط):';
+      const pinNum = document.createElement('p');
+      pinNum.className = 'text-2xl font-black tracking-widest text-[#082E20]';
+      pinNum.textContent = shownPin;
+      pinDiv.append(pinLbl, pinNum);
+      st.append(okP, pinDiv);
+    }
     } catch (err) {
       st.className = 'rounded-2xl border border-rose-300 bg-rose-50 px-3 py-2 text-center text-xs font-black text-rose-900';
       st.textContent = '⚠️ ' + ((err && err.message) || (isFr ? 'Erreur lors de l\'envoi' : 'تعذر إرسال الطلب'));
