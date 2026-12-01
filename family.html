@@ -22,7 +22,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
       <div class="min-w-0">
         <h1 id="hdrTitle" class="font-serif-brand truncate text-xl font-extrabold leading-none text-[#0A4D68]">فضاء العائلة</h1>
-        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا</p>
+        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v239)</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5">
@@ -207,6 +207,24 @@
   </div>
 </div>
 
+
+<input id="famEditPillPhotoInp" type="file" accept="image/*" class="hidden" />
+<input id="famNewPillPhotoInp" type="file" accept="image/*" class="hidden" />
+<div id="famMedPreviewModal" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#0A3D2A] via-[#0A4D68] to-[#082E20] px-6 py-10 text-center text-white">
+  <div class="space-y-2 pt-4">
+    <p class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-black tracking-wide">👁️ معاينة شاشة التنبيه لدى المسنّ • SoinsDar</p>
+    <h3 class="text-3xl font-black">حان وقت الدواء!</h3>
+  </div>
+  <div class="flex flex-col items-center space-y-4">
+    <div id="famPrevIcon" class="flex h-28 w-28 items-center justify-center rounded-full border-4 border-emerald-300 bg-white/15 text-6xl shadow-2xl">💊</div>
+    <img id="famPrevImg" alt="صورة الحبة" class="hidden max-h-48 w-auto max-w-[85vw] rounded-2xl border-4 border-emerald-300 bg-white object-contain shadow-2xl" />
+    <p id="famPrevName" class="text-2xl font-black text-white px-2 break-words"></p>
+    <p id="famPrevTime" class="rounded-full bg-black/25 px-5 py-1.5 text-lg font-black text-emerald-200"></p>
+  </div>
+  <div class="w-full max-w-sm pb-4">
+    <button id="famPrevCloseBtn" type="button" class="tap-btn w-full rounded-full bg-emerald-400 py-4 text-xl font-black text-[#082E20] shadow-xl">✓ إغلاق المعاينة</button>
+  </div>
+</div>
 <script src="./shared.js?v=220"></script>
 <script>
 (function () {
@@ -364,6 +382,112 @@
       text = clean.includes(nm) ? clean : `${nm} — ${clean}`;
     }
     return { text: text || (isFr ? 'Alerte active' : 'تنبيه نشط'), mapUrl };
+  }
+
+  let famEditingPillMedId = null;
+  let famPendingNewPillUrl = '';
+  let famPendingNewPillBtn = null;
+
+  function compressFamPillImg(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve('');
+      const drawImg = (src, revokeUrl) => {
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const maxD = 360, sc = Math.min(1, maxD / Math.max(im.width || 1, im.height || 1));
+            const cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(im.width * sc));
+            cv.height = Math.max(1, Math.round(im.height * sc));
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            const out = cv.toDataURL('image/jpeg', 0.72);
+            if (revokeUrl) try { URL.revokeObjectURL(revokeUrl); } catch (_) {}
+            resolve(out);
+          } catch (_) {
+            if (revokeUrl) try { URL.revokeObjectURL(revokeUrl); } catch (__) {}
+            resolve('');
+          }
+        };
+        im.onerror = () => {
+          if (revokeUrl) {
+            try { URL.revokeObjectURL(revokeUrl); } catch (_) {}
+            const rd = new FileReader();
+            rd.onload = () => drawImg(String(rd.result || ''), null);
+            rd.onerror = () => resolve('');
+            rd.readAsDataURL(file);
+          } else {
+            resolve('');
+          }
+        };
+        im.src = src;
+      };
+      try {
+        const objUrl = URL.createObjectURL(file);
+        drawImg(objUrl, objUrl);
+      } catch (_) {
+        const rd = new FileReader();
+        rd.onload = () => drawImg(String(rd.result || ''), null);
+        rd.onerror = () => resolve('');
+        rd.readAsDataURL(file);
+      }
+    });
+  }
+
+  if ($('famEditPillPhotoInp')) {
+    $('famEditPillPhotoInp').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      const medId = famEditingPillMedId;
+      famEditingPillMedId = null;
+      if (!f || !medId) return;
+      const isFr = S.getLang() === 'fr';
+      const url = await compressFamPillImg(f);
+      try { e.target.value = ''; } catch (_) {}
+      if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
+      const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', medId);
+      if (error) return alert('⚠️ ' + error.message);
+      alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
+      loadFamilyData();
+    });
+  }
+  if ($('famNewPillPhotoInp')) {
+    $('famNewPillPhotoInp').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (famPendingNewPillBtn) famPendingNewPillBtn.textContent = '⏳...';
+      const url = await compressFamPillImg(f);
+      try { e.target.value = ''; } catch (_) {}
+      famPendingNewPillUrl = url;
+      if (famPendingNewPillBtn) famPendingNewPillBtn.textContent = url ? '📷 ✓' : '📷 حبة';
+      if (!url) alert(S.getLang() === 'fr' ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
+    });
+  }
+  if ($('famPrevCloseBtn')) {
+    $('famPrevCloseBtn').addEventListener('click', () => {
+      $('famMedPreviewModal').classList.add('hidden');
+    });
+  }
+  function openFamMedPreview(m, showPhotos) {
+    $('famPrevName').textContent = m.name || '';
+    $('famPrevTime').textContent = m.dosage || '';
+    const imgEl = $('famPrevImg'), icEl = $('famPrevIcon');
+    if (showPhotos && m.pill_image_url) {
+      imgEl.onerror = () => { imgEl.style.display = 'none'; icEl.style.display = 'flex'; };
+      imgEl.src = m.pill_image_url;
+      imgEl.style.display = 'block';
+      imgEl.style.maxHeight = '192px';
+      imgEl.style.maxWidth = '85vw';
+      imgEl.style.objectFit = 'contain';
+      imgEl.classList.remove('hidden');
+      icEl.style.display = 'none';
+      icEl.classList.add('hidden');
+    } else {
+      imgEl.src = '';
+      imgEl.style.display = 'none';
+      imgEl.classList.add('hidden');
+      icEl.style.display = 'flex';
+      icEl.classList.remove('hidden');
+    }
+    $('famMedPreviewModal').classList.remove('hidden');
   }
 
   function renderFamilyCards() {
@@ -648,31 +772,15 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             phB.className = 'shrink-0 rounded-lg border border-[#B6D8F2] bg-[#E8F4FD] px-2 py-0.5 text-[11px] font-black text-[#0A4D68]';
             phB.textContent = m.pill_image_url ? '📷✓' : '📷';
             phB.addEventListener('click', () => {
-              const inp = document.createElement('input');
-              inp.type = 'file'; inp.accept = 'image/*';
-              inp.onchange = () => {
-                const f = inp.files && inp.files[0];
-                if (!f) return;
-                const rd = new FileReader();
-                rd.onload = () => {
-                  const im = new Image();
-                  im.onload = async () => {
-                    const maxD = 360, sc = Math.min(1, maxD / Math.max(im.width || 1, im.height || 1));
-                    const cv = document.createElement('canvas');
-                    cv.width = Math.max(1, Math.round(im.width * sc));
-                    cv.height = Math.max(1, Math.round(im.height * sc));
-                    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-                    const url = cv.toDataURL('image/jpeg', 0.7);
-                    const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', m.id);
-                    if (error) return alert('⚠️ ' + error.message);
-                    loadFamilyData();
-                  };
-                  im.src = String(rd.result || '');
-                };
-                rd.readAsDataURL(f);
-              };
-              inp.click();
+              famEditingPillMedId = m.id;
+              if ($('famEditPillPhotoInp')) $('famEditPillPhotoInp').click();
             });
+            const prevB = document.createElement('button');
+            prevB.type = 'button';
+            prevB.title = isFr ? 'Aperçu du rappel' : 'معاينة التنبيه';
+            prevB.className = 'shrink-0 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-black text-[#0A4D68]';
+            prevB.textContent = '👁️';
+            prevB.addEventListener('click', () => openFamMedPreview(m, sp.show_pill_photos !== false));
             const stkB = document.createElement('button');
             stkB.type = 'button';
             stkB.title = isFr ? 'Mettre à jour le stock' : 'تحديث عدد الحبات';
@@ -693,7 +801,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               if (error) return alert('⚠️ ' + error.message);
               loadFamilyData();
             });
-            row.append(phB, stkB, edB, dlB);
+            row.append(prevB, phB, stkB, edB, dlB);
           }
           mWrap.appendChild(row);
         });
@@ -711,6 +819,15 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           sInp.type = 'number'; sInp.min = '0'; sInp.max = '999';
           sInp.placeholder = isFr ? 'Qté (opt.)' : 'الحبات (اختياري)';
           sInp.className = 'w-24 rounded-xl border border-[#C2DBF0] bg-white px-2 py-1.5 text-xs font-black';
+          const newPhBtn = document.createElement('button');
+          newPhBtn.type = 'button';
+          newPhBtn.title = isFr ? 'Photo du comprimé (optionnel)' : 'صورة الحبة (اختياري)';
+          newPhBtn.className = 'rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-2.5 py-1.5 text-xs font-black text-[#0A4D68]';
+          newPhBtn.textContent = '📷 حبة';
+          newPhBtn.addEventListener('click', () => {
+            famPendingNewPillBtn = newPhBtn;
+            if ($('famNewPillPhotoInp')) $('famNewPillPhotoInp').click();
+          });
           const addBtn = document.createElement('button');
           addBtn.type = 'button';
           addBtn.className = 'rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white';
@@ -724,6 +841,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             const payload = { senior_id: sp.id, name: nm, dosage: tm };
             const sv = (sInp.value || '').trim();
             if (sv !== '' && Number.isFinite(parseInt(sv, 10)) && parseInt(sv, 10) >= 0) payload.stock_count = parseInt(sv, 10);
+            if (famPendingNewPillUrl) payload.pill_image_url = famPendingNewPillUrl;
             let { error } = await S.client.from('medications').insert(payload);
             if (error && /stock_count|schema cache/i.test(error.message || '')) {
               const p2 = { senior_id: sp.id, name: nm, dosage: tm };
@@ -731,6 +849,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               error = r2.error;
             }
             if (error) { alert('⚠️ ' + error.message); addBtn.disabled = false; return; }
+            famPendingNewPillUrl = '';
+            famPendingNewPillBtn = null;
             loadFamilyData();
           });
           const togglePillBtn = document.createElement('button');
@@ -749,7 +869,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             loadFamilyData();
           });
           mWrap.appendChild(togglePillBtn);
-          addRow.append(nInp, dInp, sInp, addBtn);
+          addRow.append(nInp, dInp, sInp, newPhBtn, addBtn);
           mWrap.appendChild(addRow);
 
           const rxBox = document.createElement('div');
