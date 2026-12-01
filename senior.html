@@ -33,7 +33,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none tracking-wide text-[#0A4D68]">SOINSDAR</h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v238)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v242)</p>
       </div>
     </div>
   </div>
@@ -233,7 +233,14 @@
         </div>
       </div>
     </div>
-    <div id="medsList" class="space-y-2.5"></div>
+        <div id="medsList" class="space-y-2.5"></div>
+    <details id="srMedAuditDet" class="cg-card p-3.5">
+      <summary id="srMedAuditSum" class="cursor-pointer list-none flex items-center justify-between text-xs font-black text-[#0A4D68]">
+        <span>📋 سجل تغييرات الأدوية (من أضاف أو عدّل)</span>
+        <span class="text-[11px] text-[#4A657A]">اضغط للعرض ▾</span>
+      </summary>
+      <div id="srMedAuditList" class="mt-2 pt-2 border-t border-[#DCEBF8] space-y-1.5 text-xs font-bold text-[#334E63]"></div>
+    </details>
   </section>
 
   <!-- TAB 2B: MEDICAL APPOINTMENTS & LABS -->
@@ -650,7 +657,7 @@
   function applyTexts() {
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v238)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v242)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -861,7 +868,7 @@
   async function loadMeds() {
     if (!seniorId) return;
     const todayStart = S.getLocalDayStartIso();
-    let mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url, stock_count').eq('senior_id', seniorId).order('created_at', { ascending: false });
+    let mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url, stock_count, added_by_name, added_by_role, updated_by_name, updated_by_role, updated_at').eq('senior_id', seniorId).order('created_at', { ascending: false });
     if (mRes.error) {
       mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url').eq('senior_id', seniorId).order('created_at', { ascending: false });
     }
@@ -883,6 +890,34 @@
     });
     renderMeds();
     syncNativeMedAlarms();
+    loadSeniorMedAudit();
+  }
+  async function loadSeniorMedAudit() {
+    const box = $('srMedAuditList');
+    if (!box || !seniorId) return;
+    const isFr = S.getLang() === 'fr';
+    try {
+      const { data } = await S.client.from('med_change_logs').select('medication_name, action, actor_name, actor_role, details, created_at').eq('senior_id', seniorId).order('created_at', { ascending: false }).limit(20);
+      box.replaceChildren();
+      if (!data || !data.length) {
+        const p = document.createElement('p');
+        p.className = 'text-[11px] text-[#4A657A]';
+        p.textContent = isFr ? 'Aucune modification enregistrée.' : 'لا توجد تغييرات مسجّلة بعد.';
+        box.appendChild(p);
+        return;
+      }
+      const actMap = isFr
+        ? { added: 'Ajout', edited: 'Modification', deleted: 'Suppression', restocked: 'Stock', photo: 'Photo' }
+        : { added: 'إضافة', edited: 'تعديل', deleted: 'حذف', restocked: 'تحديث الحبات', photo: 'صورة الحبة' };
+      data.forEach((lg) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-[#F2F8FF] border border-[#DCEBF8] px-2.5 py-1.5';
+        const roleLbl = lg.actor_role === 'family' ? (isFr ? 'Famille' : 'العائلة') : (isFr ? 'Senior' : 'المسنّ');
+        const ts = lg.created_at ? new Date(lg.created_at).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        row.textContent = `✍️ ${lg.actor_name} (${roleLbl}) — ${actMap[lg.action] || lg.action}: ${lg.medication_name}${lg.details ? ' (' + lg.details + ')' : ''}${ts ? ' • ' + ts : ''}`;
+        box.appendChild(row);
+      });
+    } catch (_) {}
   }
 
 
@@ -1087,6 +1122,34 @@
     } catch (_) {}
   }
 
+  async function logMedChange(medId, medName, action, details) {
+    if (!seniorId || !medName) return;
+    const actorName = (seniorProfile && seniorProfile.display_name) || (user && user.user_metadata && user.user_metadata.full_name) || 'المسنّ';
+    try {
+      await S.client.from('med_change_logs').insert({
+        senior_id: seniorId,
+        medication_id: medId || null,
+        medication_name: medName,
+        action,
+        actor_user_id: user && user.id ? user.id : null,
+        actor_name: actorName,
+        actor_role: 'senior',
+        details: details || null
+      });
+    } catch (_) {}
+  }
+  function fmtMedAttr(m, isFr) {
+    const aName = m.added_by_name || '';
+    const uName = m.updated_by_name || '';
+    const aRole = m.added_by_role === 'family' ? (isFr ? 'Famille' : 'العائلة') : (m.added_by_role === 'senior' ? (isFr ? 'Senior' : 'المسنّ') : '');
+    const uRole = m.updated_by_role === 'family' ? (isFr ? 'Famille' : 'العائلة') : (m.updated_by_role === 'senior' ? (isFr ? 'Senior' : 'المسنّ') : '');
+    const parts = [];
+    if (aName) parts.push((isFr ? 'Ajouté par : ' : 'أضافه: ') + aName + (aRole ? ' (' + aRole + ')' : ''));
+    if (uName && (uName !== aName || m.updated_by_role !== m.added_by_role)) {
+      parts.push((isFr ? 'Modifié par : ' : 'عدّله: ') + uName + (uRole ? ' (' + uRole + ')' : ''));
+    }
+    return parts.join(' • ');
+  }
   function getLocalPillMap() {
     try { return JSON.parse(localStorage.getItem('cg_v2_pill_imgs') || '{}') || {}; } catch (_) { return {}; }
   }
@@ -1297,13 +1360,23 @@
             : (isFr ? `💊 Stock : ${cnt} comprimé(s)` : `💊 المتبقي: ${cnt} حبة`));
         return b;
       })() : null;
+      const attrTxt = fmtMedAttr(m, isFr);
+      const attrEl = attrTxt ? (() => {
+        const ae = document.createElement('p');
+        ae.className = 'text-[10px] font-bold text-[#4A657A]';
+        ae.textContent = '✍️ ' + attrTxt;
+        return ae;
+      })() : null;
       if (isPillPhotosEnabled() && m.pill_image_url) {
         const th = document.createElement('img');
         th.src = m.pill_image_url;
         th.alt = m.name || 'Pill';
         th.className = 'mt-1 h-12 w-12 rounded-xl border border-[#B6D8F2] object-cover bg-white';
-        if (stockEl) left.append(nm, st, stockEl, th);
-        else left.append(nm, st, th);
+        if (stockEl) left.append(nm, st, stockEl);
+        else left.append(nm, st);
+        if (attrEl) left.appendChild(attrEl);
+        if (attrEl) left.appendChild(attrEl);
+        left.appendChild(th);
       } else {
         if (stockEl) left.append(nm, st, stockEl);
         else left.append(nm, st);
@@ -1352,6 +1425,7 @@
             const soft = await S.client.from('medications').update({ is_active: false }).eq('id', m.id);
             if (soft.error) throw error;
           }
+          logMedChange(m.id, m.name, 'deleted', m.dosage || '');
           meds = meds.filter((x) => x.id !== m.id);
           renderMeds();
           if (typeof syncNativeMedAlarms === "function") syncNativeMedAlarms();
@@ -1386,7 +1460,10 @@
           if (!Number.isFinite(n) || n < 0) return alert(isFr ? 'Nombre invalide' : '⚠️ يرجى إدخال رقم صحيح.');
           val = n;
         }
-        const { error } = await S.client.from('medications').update({ stock_count: val }).eq('id', m.id);
+        const _actor = (seniorProfile && seniorProfile.display_name) || 'المسنّ';
+        let { error } = await S.client.from('medications').update({ stock_count: val, updated_by_name: _actor, updated_by_role: 'senior', updated_at: new Date().toISOString() }).eq('id', m.id);
+        if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ error } = await S.client.from('medications').update({ stock_count: val }).eq('id', m.id)); }
+        if (!error) logMedChange(m.id, m.name, 'restocked', val === null ? 'إلغاء العداد' : (val + ' حبة'));
         if (error) return alert('⚠️ ' + error.message);
         m.stock_count = val;
         renderMeds();
@@ -2290,11 +2367,13 @@
       const url = await compressPillImg(f);
       try { e.target.value = ''; } catch (_) {}
       if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
-      const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', targetId);
+      const _actor = (seniorProfile && seniorProfile.display_name) || 'المسنّ';
+      let { error } = await S.client.from('medications').update({ pill_image_url: url, updated_by_name: _actor, updated_by_role: 'senior', updated_at: new Date().toISOString() }).eq('id', targetId);
+      if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', targetId)); }
       if (error) return alert('⚠️ ' + error.message);
       saveLocalPillImg(targetId, url);
       const medObj = meds.find((x) => x.id === targetId);
-      if (medObj) medObj.pill_image_url = url;
+      if (medObj) { medObj.pill_image_url = url; medObj.updated_by_name = (seniorProfile && seniorProfile.display_name) || 'المسنّ'; medObj.updated_by_role = 'senior'; logMedChange(targetId, medObj.name, 'photo', 'تحديث صورة الحبة'); }
       renderMeds();
       alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
     });
@@ -2602,20 +2681,21 @@
     const stkRaw = ($('newMedStock') && $('newMedStock').value || '').trim();
     const stkVal = stkRaw !== '' && Number.isFinite(parseInt(stkRaw, 10)) && parseInt(stkRaw, 10) >= 0 ? parseInt(stkRaw, 10) : null;
     const rows = times.map((t, i) => {
-      const o = { senior_id: seniorId, name: times.length > 1 ? `${nm} (${i + 1}/${times.length})` : nm, dosage: t };
+      const _actor = (seniorProfile && seniorProfile.display_name) || 'المسنّ'; const o = { senior_id: seniorId, name: times.length > 1 ? `${nm} (${i + 1}/${times.length})` : nm, dosage: t, added_by_name: _actor, added_by_role: 'senior', updated_by_name: _actor, updated_by_role: 'senior', updated_at: new Date().toISOString() };
       if (pendingNewPillPhoto) o.pill_image_url = pendingNewPillPhoto;
       if (stkVal !== null) o.stock_count = stkVal;
       return o;
     });
     let insRes = await S.client.from('medications').insert(rows).select('id');
     let medErr = insRes.error;
-    if (medErr && /pill_image_url|stock_count|schema cache/i.test(medErr.message || '')) {
+    if (medErr && /pill_image_url|stock_count|added_by_|updated_by_|updated_at|schema cache/i.test(medErr.message || '')) {
       const msgTxt = medErr.message || '';
       const cleanRows = rows.map((r) => {
         const c = { ...r };
         if (/pill_image_url/i.test(msgTxt)) delete c.pill_image_url;
         if (/stock_count/i.test(msgTxt)) delete c.stock_count;
-        if (/schema cache/i.test(msgTxt) && !/pill_image_url|stock_count/i.test(msgTxt)) {
+        if (/added_by_|updated_by_|updated_at|schema cache/i.test(msgTxt)) { delete c.added_by_name; delete c.added_by_role; delete c.updated_by_name; delete c.updated_by_role; delete c.updated_at; }
+        if (/schema cache/i.test(msgTxt) && !/pill_image_url|stock_count|added_by_|updated_by_/i.test(msgTxt)) {
           delete c.pill_image_url; delete c.stock_count;
         }
         return c;
@@ -2624,7 +2704,7 @@
       medErr = insRes.error;
     }
     if (medErr) { alert('⚠️ ' + medErr.message); return; }
-    if (pendingNewPillPhoto && insRes && Array.isArray(insRes.data)) { insRes.data.forEach((r) => { if (r && r.id) saveLocalPillImg(r.id, pendingNewPillPhoto); }); }
+    if (insRes && Array.isArray(insRes.data)) { insRes.data.forEach((r) => { if (r && r.id) { if (pendingNewPillPhoto) saveLocalPillImg(r.id, pendingNewPillPhoto); logMedChange(r.id, nm, 'added', times.join(', ')); } }); }
     $('newMedName').value = '';
     if ($('newMedStock')) $('newMedStock').value = '';
     pendingNewPillPhoto = '';

@@ -22,7 +22,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
       <div class="min-w-0">
         <h1 id="hdrTitle" class="font-serif-brand truncate text-xl font-extrabold leading-none text-[#0A4D68]">فضاء العائلة</h1>
-        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v241)</p>
+        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v242)</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5">
@@ -284,15 +284,16 @@
     linkedCards = await Promise.all((links || []).map(async (lk) => {
       if (lk.status !== 'approved') return { kind: 'pending', lk };
       const sp = lk.senior_profiles || { id: lk.senior_id, display_name: 'المسنّ' };
-      const [{ data: chk }, { data: bat }, { data: meds }, { data: logs }, { data: alerts }, { data: resolvedAlerts }, { data: dms }, { data: appts }] = await Promise.all([
+      const [{ data: chk }, { data: bat }, { data: meds }, { data: logs }, { data: alerts }, { data: resolvedAlerts }, { data: dms }, { data: appts }, { data: medAudit }] = await Promise.all([
         S.client.from('safety_checkins').select('checked_in_at').eq('senior_id', sp.id).order('checked_in_at', { ascending: false }).limit(1),
         (async () => { let r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).order('created_at', { ascending: false }).limit(1); if (r.error || !r.data || !r.data.length) r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).order('recorded_at', { ascending: false }).limit(1); if (r.error) r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).limit(200); return r; })(),
-        (async () => { let r = await S.client.from('medications').select('id, name, dosage, pill_image_url, stock_count').eq('senior_id', sp.id); if (r.error) r = await S.client.from('medications').select('id, name, dosage').eq('senior_id', sp.id); return r; })(),
+        (async () => { let r = await S.client.from('medications').select('id, name, dosage, pill_image_url, stock_count, added_by_name, added_by_role, updated_by_name, updated_by_role, updated_at').eq('senior_id', sp.id); if (r.error) r = await S.client.from('medications').select('id, name, dosage').eq('senior_id', sp.id); return r; })(),
         S.client.from('medication_logs').select('medication_id, status, logged_at').eq('senior_id', sp.id).gte('logged_at', todayStart),
         S.client.from('alerts').select('id, message, alert_type, created_at').eq('senior_id', sp.id).eq('status', 'open').order('created_at', { ascending: false }).limit(15),
         S.client.from('alerts').select('id, message, alert_type, created_at').eq('senior_id', sp.id).eq('status', 'resolved').order('created_at', { ascending: false }).limit(15),
         S.client.from('care_direct_messages').select('id, sender_user_id, sender_name, message_text, created_at, read_at').eq('senior_id', sp.id).eq('channel', 'family').gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).order('created_at', { ascending: false }).limit(1),
-        S.client.from('medical_appointments').select('id, appt_type, title, location, appt_at, fasting_required').eq('senior_id', sp.id).eq('status', 'upcoming').gte('appt_at', new Date(Date.now() - 2 * 3600000).toISOString()).order('appt_at', { ascending: true }).limit(10)
+        S.client.from('medical_appointments').select('id, appt_type, title, location, appt_at, fasting_required').eq('senior_id', sp.id).eq('status', 'upcoming').gte('appt_at', new Date(Date.now() - 2 * 3600000).toISOString()).order('appt_at', { ascending: true }).limit(10),
+        (async () => { try { return await S.client.from('med_change_logs').select('medication_name, action, actor_name, actor_role, details, created_at').eq('senior_id', sp.id).order('created_at', { ascending: false }).limit(20); } catch (_) { return { data: [] }; } })()
       ]);
       const takenSet = new Set((logs || []).filter((l) => l.status === 'taken').map((l) => l.medication_id));
       const takenTimeMap = new Map();
@@ -384,6 +385,24 @@
     return { text: text || (isFr ? 'Alerte active' : 'تنبيه نشط'), mapUrl };
   }
 
+  function getFamActorName() {
+    return (user && user.user_metadata && user.user_metadata.full_name) || (user && user.email ? user.email.split('@')[0] : '') || 'العائلة';
+  }
+  async function logFamMedChange(sId, medId, medName, action, details) {
+    if (!sId || !medName) return;
+    try {
+      await S.client.from('med_change_logs').insert({
+        senior_id: sId,
+        medication_id: medId || null,
+        medication_name: medName,
+        action,
+        actor_user_id: user && user.id ? user.id : null,
+        actor_name: getFamActorName(),
+        actor_role: 'family',
+        details: details || null
+      });
+    } catch (_) {}
+  }
   let famEditingPillMedId = null;
   let famPendingNewPillUrl = '';
   let famPendingNewPillBtn = null;
@@ -443,7 +462,9 @@
       const url = await compressFamPillImg(f);
       try { e.target.value = ''; } catch (_) {}
       if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
-      const { error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', medId);
+      const _fa = getFamActorName();
+      let { error } = await S.client.from('medications').update({ pill_image_url: url, updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() }).eq('id', medId);
+      if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', medId)); }
       if (error) return alert('⚠️ ' + error.message);
       alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
       loadFamilyData();
@@ -529,7 +550,7 @@
         box.appendChild(pend);
         return;
       }
-      const { sp, canEditMeds, medDelegatedAt, lastChk, batPct, meds, takenSet, takenTimeMap, water, alerts, resolvedAlerts, appts, lastDm } = item;
+      const { sp, canEditMeds, medDelegatedAt, lastChk, batPct, meds, takenSet, takenTimeMap, water, alerts, resolvedAlerts, appts, medAudit, lastDm } = item;
       totalAlerts += alerts.length;
 
       // Alerts tab items + Persistent Home-Departure Banner
@@ -740,6 +761,18 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             topLine.append(l, badgesWrap);
           }
           row.appendChild(topLine);
+          const _aN = m.added_by_name || '', _uN = m.updated_by_name || '';
+          const _aR = m.added_by_role === 'family' ? (isFr ? 'Famille' : 'العائلة') : (m.added_by_role === 'senior' ? (isFr ? 'Senior' : 'المسنّ') : '');
+          const _uR = m.updated_by_role === 'family' ? (isFr ? 'Famille' : 'العائلة') : (m.updated_by_role === 'senior' ? (isFr ? 'Senior' : 'المسنّ') : '');
+          const _attrParts = [];
+          if (_aN) _attrParts.push((isFr ? 'Ajouté par : ' : 'أضافه: ') + _aN + (_aR ? ' (' + _aR + ')' : ''));
+          if (_uN && (_uN !== _aN || m.updated_by_role !== m.added_by_role)) _attrParts.push((isFr ? 'Modifié par : ' : 'عدّله: ') + _uN + (_uR ? ' (' + _uR + ')' : ''));
+          if (_attrParts.length) {
+            const attrP = document.createElement('p');
+            attrP.className = 'text-[10px] font-bold text-[#4A657A]';
+            attrP.textContent = '✍️ ' + _attrParts.join(' • ');
+            row.appendChild(attrP);
+          }
           if (canEditMeds) {
             const edB = document.createElement('button');
             edB.type = 'button';
@@ -752,8 +785,11 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               if (newD === null) return;
               const cleanD = newD.trim();
               if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(cleanD)) return alert(isFr ? '⚠️ Veuillez indiquer une heure valide (ex: 08:00).' : '⚠️ يرجى إدخال وقت صحيح (الساعة 00-23 والدقائق 00-59 مثل 08:00).');
-              const { error } = await S.client.from('medications').update({ name: newN.trim(), dosage: cleanD }).eq('id', m.id);
+              const _fa = getFamActorName();
+              let { error } = await S.client.from('medications').update({ name: newN.trim(), dosage: cleanD, updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() }).eq('id', m.id);
+              if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ error } = await S.client.from('medications').update({ name: newN.trim(), dosage: cleanD }).eq('id', m.id)); }
               if (error) return alert('⚠️ ' + error.message);
+              await logFamMedChange(sp.id, m.id, newN.trim(), 'edited', `${m.name || ''} (${m.dosage || ''}) → ${newN.trim()} (${cleanD})`);
               loadFamilyData();
             });
             const dlB = document.createElement('button');
@@ -764,6 +800,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               if (!confirm((isFr ? 'Supprimer ' : 'حذف الدواء: ') + (m.name || '') + '؟')) return;
               const { error } = await S.client.from('medications').delete().eq('id', m.id);
               if (error) return alert('⚠️ ' + error.message);
+              await logFamMedChange(sp.id, m.id, m.name || '', 'deleted', m.dosage || '');
               loadFamilyData();
             });
             const phB = document.createElement('button');
@@ -797,7 +834,10 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
                 if (!Number.isFinite(n) || n < 0) return alert(isFr ? 'Nombre invalide' : '⚠️ رقم غير صحيح');
                 val = n;
               }
-              const { error } = await S.client.from('medications').update({ stock_count: val }).eq('id', m.id);
+              const _fa = getFamActorName();
+              let { error } = await S.client.from('medications').update({ stock_count: val, updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() }).eq('id', m.id);
+              if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ error } = await S.client.from('medications').update({ stock_count: val }).eq('id', m.id)); }
+              if (!error) await logFamMedChange(sp.id, m.id, m.name || '', 'restocked', val === null ? 'إلغاء العداد' : (val + ' حبة'));
               if (error) return alert('⚠️ ' + error.message);
               loadFamilyData();
             });
@@ -843,16 +883,19 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             if (!nm) return;
             if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(tm)) return alert(isFr ? '⚠️ Veuillez indiquer une heure valide (HH:MM).' : '⚠️ يرجى اختيار توقيت صحيح.');
             addBtn.disabled = true;
-            const payload = { senior_id: sp.id, name: nm, dosage: tm };
+            const _fa = getFamActorName(); const payload = { senior_id: sp.id, name: nm, dosage: tm, added_by_name: _fa, added_by_role: 'family', updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() };
             const sv = (sInp.value || '').trim();
             if (sv !== '' && Number.isFinite(parseInt(sv, 10)) && parseInt(sv, 10) >= 0) payload.stock_count = parseInt(sv, 10);
             if (famPendingNewPillUrl) payload.pill_image_url = famPendingNewPillUrl;
-            let { error } = await S.client.from('medications').insert(payload);
-            if (error && /stock_count|schema cache/i.test(error.message || '')) {
+            let insR = await S.client.from('medications').insert(payload).select('id');
+            let error = insR.error;
+            if (error && /stock_count|pill_image_url|added_by_|updated_by_|updated_at|schema cache/i.test(error.message || '')) {
               const p2 = { senior_id: sp.id, name: nm, dosage: tm };
-              const r2 = await S.client.from('medications').insert(p2);
-              error = r2.error;
+              if (famPendingNewPillUrl && !/pill_image_url/i.test(error.message || '')) p2.pill_image_url = famPendingNewPillUrl;
+              insR = await S.client.from('medications').insert(p2).select('id');
+              error = insR.error;
             }
+            if (!error && insR && insR.data && insR.data[0]) { await logFamMedChange(sp.id, insR.data[0].id, nm, 'added', tm); }
             if (error) { alert('⚠️ ' + error.message); addBtn.disabled = false; return; }
             famPendingNewPillUrl = '';
             famPendingNewPillBtn = null;
@@ -965,6 +1008,28 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           roNote.className = 'pt-1 text-[10px] font-bold text-[#4A657A]';
           roNote.textContent = isFr ? '🔒 Modification réservée au membre délégué par le senior.' : '🔒 التعديل مفعّل فقط لدى القريب المفوَّض من المسنّ.';
           mWrap.appendChild(roNote);
+        }
+        if (medAudit && medAudit.length) {
+          const audDet = document.createElement('details');
+          audDet.className = 'mt-2 pt-2 border-t border-[#CFE3F5]';
+          const audSum = document.createElement('summary');
+          audSum.className = 'cursor-pointer list-none text-[11px] font-black text-[#0A4D68]';
+          audSum.textContent = isFr ? `📋 Historique des modifications (${medAudit.length}) ▾` : `📋 سجل تغييرات الأدوية (${medAudit.length}) ▾`;
+          audDet.appendChild(audSum);
+          const audList = document.createElement('div');
+          audList.className = 'mt-1.5 space-y-1 text-[10px] font-bold text-[#334E63]';
+          const actMap = isFr
+            ? { added: 'Ajout', edited: 'Modification', deleted: 'Suppression', restocked: 'Stock', photo: 'Photo' }
+            : { added: 'إضافة', edited: 'تعديل', deleted: 'حذف', restocked: 'تحديث الحبات', photo: 'صورة الحبة' };
+          medAudit.forEach((lg) => {
+            const p = document.createElement('p');
+            const rL = lg.actor_role === 'family' ? (isFr ? 'Famille' : 'العائلة') : (isFr ? 'Senior' : 'المسنّ');
+            const ts = lg.created_at ? new Date(lg.created_at).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+            p.textContent = `✍️ ${lg.actor_name} (${rL}) — ${actMap[lg.action] || lg.action}: ${lg.medication_name}${lg.details ? ' (' + lg.details + ')' : ''}${ts ? ' • ' + ts : ''}`;
+            audList.appendChild(p);
+          });
+          audDet.appendChild(audList);
+          mWrap.appendChild(audDet);
         }
         det.appendChild(mWrap);
         card.appendChild(det);
