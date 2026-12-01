@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v251)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v253)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -290,7 +290,7 @@
       const [{ data: chk }, { data: bat }, { data: meds }, { data: logs }, { data: alerts }, { data: resolvedAlerts }, { data: dms }, { data: appts }, { data: medAudit }] = await Promise.all([
         S.client.from('safety_checkins').select('checked_in_at').eq('senior_id', sp.id).order('checked_in_at', { ascending: false }).limit(1),
         (async () => { let r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).order('created_at', { ascending: false }).limit(1); if (r.error || !r.data || !r.data.length) r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).order('recorded_at', { ascending: false }).limit(1); if (r.error) r = await S.client.from('device_status').select('battery_percent').eq('senior_id', sp.id).limit(200); return r; })(),
-        (async () => { let r = await S.client.from('medications').select('id, name, dosage, pill_image_url, stock_count, added_by_name, added_by_role, updated_by_name, updated_by_role, updated_at').eq('senior_id', sp.id); if (r.error) r = await S.client.from('medications').select('id, name, dosage').eq('senior_id', sp.id); return r; })(),
+        (async () => { let r = await S.client.from('medications').select('id, name, dosage, pill_image_url, voice_note_url, stock_count, added_by_name, added_by_role, updated_by_name, updated_by_role, updated_at').eq('senior_id', sp.id); if (r.error) r = await S.client.from('medications').select('id, name, dosage').eq('senior_id', sp.id); return r; })(),
         S.client.from('medication_logs').select('medication_id, status, logged_at').eq('senior_id', sp.id).gte('logged_at', todayStart),
         S.client.from('alerts').select('id, message, alert_type, created_at').eq('senior_id', sp.id).eq('status', 'open').order('created_at', { ascending: false }).limit(15),
         S.client.from('alerts').select('id, message, alert_type, created_at').eq('senior_id', sp.id).eq('status', 'resolved').order('created_at', { ascending: false }).limit(15),
@@ -846,7 +846,62 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             });
             const actLine = document.createElement('div');
             actLine.className = 'flex flex-wrap items-center gap-1.5 pt-0.5';
-            actLine.append(prevB, phB, stkB, edB, dlB);
+            const micB = document.createElement('button');
+            micB.type = 'button';
+            micB.title = isFr ? 'Enregistrer votre voix pour ce rappel' : 'تسجيل صوتك ليشتغل مع تنبيه هذا الدواء';
+            micB.className = m.voice_note_url
+              ? 'shrink-0 rounded-lg border border-violet-300 bg-violet-100 px-2 py-0.5 text-[11px] font-black text-violet-900'
+              : 'shrink-0 rounded-lg border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-black text-violet-900';
+            micB.textContent = m.voice_note_url ? '🎙️✓' : '🎙️';
+            if (S.attachVoiceRecorder) {
+              S.attachVoiceRecorder(micB, async (audioData) => {
+                if (!audioData) return;
+                const _fa = getFamActorName();
+                let { error } = await S.client.from('medications').update({
+                  voice_note_url: audioData,
+                  updated_by_name: _fa,
+                  updated_by_role: 'family',
+                  updated_at: new Date().toISOString()
+                }).eq('id', m.id);
+                if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) {
+                  ({ error } = await S.client.from('medications').update({ voice_note_url: audioData }).eq('id', m.id));
+                }
+                if (error) return alert('⚠️ ' + error.message);
+                await logFamMedChange(sp.id, m.id, m.name || '', 'voice', isFr ? 'Message vocal ajouté' : 'تسجيل صوت التذكير');
+                micB.textContent = '🎙️✓';
+                micB.className = 'shrink-0 rounded-lg border border-violet-300 bg-violet-100 px-2 py-0.5 text-[11px] font-black text-violet-900';
+                alert(isFr ? '🎙️ Voix enregistrée ! Elle sera jouée avec le rappel.' : '🎙️ تم حفظ صوتك! سيشتغل تلقائياً عند تذكير المسنّ بهذا الدواء.');
+                loadFamilyData();
+              });
+            }
+            const ringNowB = document.createElement('button');
+            ringNowB.type = 'button';
+            ringNowB.title = isFr ? 'Déclencher le rappel chez le senior maintenant' : 'إطلاق منبّه الدواء على هاتف المسنّ الآن';
+            ringNowB.className = 'shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-black text-amber-950';
+            ringNowB.textContent = isFr ? '🔔 Sonner' : '🔔 رنّن الآن';
+            ringNowB.addEventListener('click', async () => {
+              ringNowB.disabled = true;
+              const origTxt = ringNowB.textContent;
+              ringNowB.textContent = '⏳...';
+              const { error } = await S.client.from('med_remote_rings').insert({
+                senior_id: sp.id,
+                medication_id: m.id,
+                medication_name: m.name || 'دواء',
+                dosage: m.dosage || '',
+                pill_image_url: m.pill_image_url || null,
+                voice_note_url: m.voice_note_url || null,
+                triggered_by_user_id: user.id,
+                triggered_by_name: getFamActorName()
+              });
+              ringNowB.disabled = false;
+              if (error) {
+                ringNowB.textContent = origTxt;
+                return alert('⚠️ ' + error.message);
+              }
+              ringNowB.textContent = isFr ? '✓ Envoyé' : '✓ تم الرنين';
+              setTimeout(() => { ringNowB.textContent = origTxt; }, 2500);
+            });
+            actLine.append(ringNowB, prevB, micB, phB, stkB, edB, dlB);
             row.appendChild(actLine);
           }
           mWrap.appendChild(row);
@@ -1022,8 +1077,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           const audList = document.createElement('div');
           audList.className = 'mt-1.5 space-y-1 text-[10px] font-bold text-[#334E63]';
           const actMap = isFr
-            ? { added: 'Ajout', edited: 'Modification', deleted: 'Suppression', restocked: 'Stock', photo: 'Photo' }
-            : { added: 'إضافة', edited: 'تعديل', deleted: 'حذف', restocked: 'تحديث الحبات', photo: 'صورة الحبة' };
+            ? { added: 'Ajout', edited: 'Modification', deleted: 'Suppression', restocked: 'Stock', photo: 'Photo', voice: 'Voix' }
+            : { added: 'إضافة', edited: 'تعديل', deleted: 'حذف', restocked: 'تحديث الحبات', photo: 'صورة الحبة', voice: 'صوت التذكير' };
           medAudit.forEach((lg) => {
             const p = document.createElement('p');
             const rL = lg.actor_role === 'family' ? (isFr ? 'Famille' : 'العائلة') : (isFr ? 'Senior' : 'المسنّ');

@@ -36,7 +36,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-xl font-extrabold leading-tight tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v251)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v253)</p>
       </div>
     </div>
   </div>
@@ -661,7 +661,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     if ($('srSpaceLbl')) $('srSpaceLbl').textContent = isFr ? 'Espace Senior' : 'فضاء المسنّ';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v251)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v253)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -872,7 +872,7 @@
   async function loadMeds() {
     if (!seniorId) return;
     const todayStart = S.getLocalDayStartIso();
-    let mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url, stock_count, added_by_name, added_by_role, updated_by_name, updated_by_role, updated_at').eq('senior_id', seniorId).order('created_at', { ascending: false });
+    let mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url, voice_note_url, stock_count, added_by_name, added_by_role, updated_by_name, updated_by_role, updated_at').eq('senior_id', seniorId).order('created_at', { ascending: false });
     if (mRes.error) {
       mRes = await S.client.from('medications').select('id, name, dosage, is_active, pill_image_url').eq('senior_id', seniorId).order('created_at', { ascending: false });
     }
@@ -911,8 +911,8 @@
         return;
       }
       const actMap = isFr
-        ? { added: 'Ajout', edited: 'Modification', deleted: 'Suppression', restocked: 'Stock', photo: 'Photo' }
-        : { added: 'إضافة', edited: 'تعديل', deleted: 'حذف', restocked: 'تحديث الحبات', photo: 'صورة الحبة' };
+        ? { added: 'Ajout', edited: 'Modification', deleted: 'Suppression', restocked: 'Stock', photo: 'Photo', voice: 'Voix' }
+        : { added: 'إضافة', edited: 'تعديل', deleted: 'حذف', restocked: 'تحديث الحبات', photo: 'صورة الحبة', voice: 'صوت التذكير' };
       data.forEach((lg) => {
         const row = document.createElement('div');
         row.className = 'rounded-xl bg-[#F2F8FF] border border-[#DCEBF8] px-2.5 py-1.5';
@@ -1221,6 +1221,40 @@
     if ($('pillPhotoToggleState')) {
       $('pillPhotoToggleState').className = on ? 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white' : 'rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-black text-slate-700';
       $('pillPhotoToggleState').textContent = on ? (isFr ? 'Activé ✓' : 'مفعّل ✓') : (isFr ? 'Désactivé' : 'متوقف');
+    }
+  }
+  let activeMedVoiceAudio = null;
+  function stopMedVoiceAudio() {
+    if (activeMedVoiceAudio) {
+      try { activeMedVoiceAudio.pause(); activeMedVoiceAudio.currentTime = 0; } catch (_) {}
+      activeMedVoiceAudio = null;
+    }
+  }
+  function playMedVoiceOrTts(medList, fallbackTts) {
+    stopMedVoiceAudio();
+    const withVoice = (medList || []).find((m) => m && m.voice_note_url);
+    if (withVoice && withVoice.voice_note_url) {
+      setTimeout(() => {
+        try {
+          const au = new Audio(withVoice.voice_note_url);
+          activeMedVoiceAudio = au;
+          au.onended = () => { if (activeMedVoiceAudio === au) activeMedVoiceAudio = null; };
+          au.onerror = () => {
+            if (activeMedVoiceAudio === au) activeMedVoiceAudio = null;
+            if (fallbackTts) S.speakText(fallbackTts);
+          };
+          const pr = au.play();
+          if (pr && typeof pr.catch === 'function') {
+            pr.catch(() => { if (fallbackTts) S.speakText(fallbackTts); });
+          }
+        } catch (_) {
+          if (fallbackTts) S.speakText(fallbackTts);
+        }
+      }, 1100);
+      return;
+    }
+    if (fallbackTts) {
+      setTimeout(() => S.speakText(fallbackTts), 900);
     }
   }
   function showMedDueModalVisuals(dueList, fallbackName, fallbackTime) {
@@ -1554,7 +1588,7 @@
           const matchedMeds = ex.medId ? meds.filter((m) => m.id === ex.medId) : meds.filter((m) => !takenMap.has(m.id) && isMedDueNow(m));
           showMedDueModalVisuals(matchedMeds, nm, tm);
           S.playStrongRingtone();
-          setTimeout(() => S.speakText(S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${nm}` : `حَانَ وَقْتُ الدَّوَاءِ: ${nm}`), 800);
+          playMedVoiceOrTts(matchedMeds, S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${nm}` : `حَانَ وَقْتُ الدَّوَاءِ: ${nm}`);
         });
       }
       const pend = LN ? await LN.getPending() : null;
@@ -1836,11 +1870,12 @@
     const names = due.map((m) => m.name).join(' + ');
     showMedDueModalVisuals(due, names, due[0].dosage || '');
     S.playStrongRingtone();
-    setTimeout(() => S.speakText(S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${names}` : `حَانَ وَقْتُ الدَّوَاءِ: ${names}`), 900);
+    playMedVoiceOrTts(due, S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${names}` : `حَانَ وَقْتُ الدَّوَاءِ: ${names}`);
   }
 
   $('medDueTakeBtn').addEventListener('click', () => {
     S.stopRingtone();
+    stopMedVoiceAudio();
     $('medDueModal').classList.add('hidden');
     if (isMedDuePreview) { isMedDuePreview = false; activeDueIds = []; return; }
     const ids = activeDueIds.slice();
@@ -1857,6 +1892,7 @@
   });
   $('medDueSnoozeBtn').addEventListener('click', () => {
     S.stopRingtone();
+    stopMedVoiceAudio();
     $('medDueModal').classList.add('hidden');
     if (isMedDuePreview) { isMedDuePreview = false; activeDueIds = []; return; }
     const ids = activeDueIds.slice();
@@ -3748,6 +3784,24 @@
       rtCh = S.client.channel('cg-v2-senior-' + user.id)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'nurse_visit_requests', filter: 'requester_user_id=eq.' + user.id }, () => { S.playStrongRingtone(); loadVisitBanner(); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'care_direct_messages' }, (p) => { if (p.new && p.new.sender_user_id !== user.id) S.playStrongRingtone(); if (!p.new || p.new.channel === dmChannel) loadDirectMessages(); refreshUnreadBadge(); })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'med_remote_rings' }, async (p) => {
+          const row = p && p.new;
+          if (!row || (seniorId && row.senior_id !== seniorId)) return;
+          if (await isPhoneInCall()) return;
+          const localMed = meds.find((x) => x.id === row.medication_id) || {
+            id: row.medication_id,
+            name: row.medication_name,
+            dosage: row.dosage || '',
+            pill_image_url: row.pill_image_url || '',
+            voice_note_url: row.voice_note_url || ''
+          };
+          isMedDuePreview = false;
+          activeDueIds = row.medication_id ? [row.medication_id] : [];
+          const tmTxt = (row.dosage || '') + (row.triggered_by_name ? (' • 📞 ' + row.triggered_by_name) : '');
+          showMedDueModalVisuals([localMed], row.medication_name || localMed.name || 'الدواء', tmTxt);
+          S.playStrongRingtone();
+          playMedVoiceOrTts([localMed], S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${localMed.name}` : `حَانَ وَقْتُ الدَّوَاءِ: ${localMed.name}`);
+        })
         .subscribe();
     }
     S.initNativeFcm(user.id, 'senior');
