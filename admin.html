@@ -24,7 +24,7 @@
       </div>
     </div>
     <div class="flex items-center gap-1.5">
-      <button id="admRefreshBtn" type="button" class="tap-btn rounded-xl border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">🔄 تحديث</button>
+      <button id="admRefreshBtn" type="button" class="tap-btn rounded-2xl border-2 border-[#0A4D68]/30 bg-[#E8F4FD] px-4 py-2 text-sm font-black text-[#0A4D68] shadow-sm">🔄 تحيين</button>
       <a href="./index.html?choose=1" class="tap-btn inline-flex items-center rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white">الرئيسية</a>
     </div>
   </div>
@@ -1019,7 +1019,7 @@
       renderTab();
     }
   });
-  $('admRefreshBtn').addEventListener('click', loadAll);
+  $('admRefreshBtn').addEventListener('click', async () => { const b = $('admRefreshBtn'); b.disabled = true; b.textContent = '⏳ جاري التحيين...'; try { await loadAll(); b.textContent = '✓ تم التحيين'; } finally { setTimeout(() => { b.disabled = false; b.textContent = '🔄 تحيين'; }, 1400); } });
   if ($('admSearchInp')) $('admSearchInp').addEventListener('input', renderTab);
   if ($('admTimeFilterSel')) $('admTimeFilterSel').addEventListener('change', renderTab);
 

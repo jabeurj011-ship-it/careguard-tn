@@ -52,7 +52,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="refreshReqBtn" type="button" class="tap-btn inline-flex items-center gap-1 rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-1.5 text-xs font-black text-[#0A4D68]"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>تحديث</span></button>
+          <button id="refreshReqBtn" type="button" class="tap-btn inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#0A4D68]/30 bg-[#E8F4FD] px-4 py-2 text-sm font-black text-[#0A4D68] shadow-sm"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>تحديث</span></button>
           <button id="closeReqModalBtn" type="button" aria-label="Close" class="tap-btn flex h-8 w-8 items-center justify-center rounded-xl border border-[#C2DBF0] bg-white text-sm font-black text-[#0B2538]">✕</button>
         </div>
       </div>
@@ -834,6 +834,15 @@
         doneBtn.className = 'tap-btn flex-1 rounded-xl border border-emerald-400 bg-emerald-50 px-3 py-2 text-xs font-black text-[#0A4D68]';
         doneBtn.textContent = isFr ? '✓ Réalisée' : '✓ تم التنفيذ';
         doneBtn.addEventListener('click', async () => {
+          if (r.visit_pin) {
+            const entered = prompt(isFr
+              ? '🔐 Entrez le code PIN à 4 chiffres affiché chez le patient/la famille :'
+              : '🔐 أدخل رمز التحقق (4 أرقام) الظاهر لدى المريض أو العائلة لإنهاء الزيارة:');
+            if (entered === null) return;
+            if (entered.trim() !== String(r.visit_pin).trim()) {
+              return alert(isFr ? '⚠️ Code PIN incorrect !' : '⚠️ رمز التحقق غير صحيح! اطلب الرمز من المريض أو العائلة.');
+            }
+          }
           const disc = !!(r.senior_outcome && r.senior_outcome !== 'completed');
           await S.client.from('nurse_visit_requests').update({ status: 'completed', nurse_outcome: 'completed', discrepancy_flag: disc, completed_at: new Date().toISOString() }).eq('id', r.id);
           loadRequests();
@@ -847,7 +856,53 @@
           await S.client.from('nurse_visit_requests').update({ status: 'completed', nurse_outcome: 'not_completed', discrepancy_flag: disc, completed_at: new Date().toISOString() }).eq('id', r.id);
           loadRequests();
         });
-        btns.append(doneBtn, noBtn);
+        const relBtn = document.createElement('button');
+        relBtn.type = 'button';
+        relBtn.className = 'col-span-2 tap-btn rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-black text-amber-950';
+        relBtn.textContent = isFr ? '↩️ Se désister (pas d\'accord) — Rouvrir à un autre' : '↩️ اعتذار عن الزيارة (عدم اتفاق) — فتح لممرض آخر';
+        relBtn.addEventListener('click', async () => {
+          const reason = prompt(isFr
+            ? 'Motif du désistement (ex: désaccord sur le tarif ou l\'horaire) :'
+            : 'سبب الاعتذار (مثلاً: عدم الاتفاق على السعر أو التوقيت):',
+            isFr ? 'Désaccord sur les détails' : 'عدم الاتفاق على السعر أو التفاصيل');
+          if (reason === null) return;
+          const cleanReason = reason.trim() || (isFr ? 'Désistement infirmier' : 'اعتذار الممرض');
+          relBtn.disabled = true;
+          const { error } = await S.client.from('nurse_visit_requests').update({
+            status: 'pending',
+            request_mode: 'open',
+            nurse_user_id: null,
+            nurse_name: null,
+            accepted_by_user_id: null,
+            accepted_by_name: null,
+            accepted_at: null,
+            visit_pin: null
+          }).eq('id', r.id).eq('status', 'accepted');
+          if (error) { relBtn.disabled = false; return alert('⚠️ ' + error.message); }
+          if (r.senior_id) {
+            try {
+              await S.client.from('alerts').insert({
+                senior_id: r.senior_id,
+                alert_type: 'visit_released',
+                severity: 'info',
+                status: 'open',
+                message: isFr
+                  ? `↩️ L'infirmier ${r.accepted_by_name || ''} s'est désisté (${cleanReason}) — la demande est rouverte aux autres infirmiers.`
+                  : `↩️ اعتذر الممرض ${r.accepted_by_name || ''} عن الزيارة (${cleanReason}) — تم إعادة فتح الطلب لممرضين آخرين.`
+              });
+            } catch (_) {}
+          }
+          const msgEl = $('reqStatusMsg');
+          if (msgEl) {
+            msgEl.classList.remove('hidden');
+            msgEl.textContent = isFr
+              ? '↩️ Visite libérée — la demande est de nouveau ouverte.'
+              : '↩️ تم إلغاء قبولك وتحرير الطلب لباقي الممرضين.';
+          }
+          await loadRequests();
+          setSubTab('new');
+        });
+        btns.append(doneBtn, noBtn, relBtn);
       } else {
         const st = document.createElement('span');
         st.className = 'text-[11px] font-black text-[#4A657A]';
@@ -860,6 +915,14 @@
   }
 
   async function acceptReq(r) {
+    const activeVisit = cachedReqs.find((x) => x.status === 'accepted' && !x.nurse_outcome && (x.accepted_by_user_id === user.id || x.nurse_user_id === user.id));
+    if (activeVisit) {
+      alert(S.getLang() === 'fr'
+        ? '⚠️ Vous avez déjà une visite active en cours. Terminez-la avant d\'en accepter une autre.'
+        : '⚠️ لديك زيارة نشطة حالياً لم تُنهِها بعد — أنهِ الزيارة الحالية أولاً قبل قبول طلب جديد.');
+      setSubTab('accepted');
+      return;
+    }
     const unrated = cachedReqs.find((x) => x.status === 'completed' && (x.patient_rating === null || x.patient_rating === undefined) && (x.accepted_by_user_id === user.id || x.nurse_user_id === user.id));
     if (unrated) {
       alert(S.getLang() === 'fr' ? 'Veuillez évaluer votre visite précédente avant d\'en accepter une nouvelle.' : 'يرجى تقييم زيارتك السابقة أولاً قبل قبول طلب جديد.');
@@ -870,12 +933,20 @@
     const isFr = S.getLang() === 'fr';
     const myName = (myProfile && myProfile.full_name) || (user.user_metadata && user.user_metadata.full_name) || 'ممرض';
     let ok = false;
+    let limitHit = false;
     if (r.request_mode === 'open') {
       const { data: rpcOk, error: rpcErr } = await S.client.rpc('accept_open_visit_request', { req_id: r.id, nurse_uid: user.id, nurse_nm: myName });
-      if (!rpcErr && rpcOk) ok = true;
+      if (rpcErr && /ACTIVE_VISIT_LIMIT/i.test(rpcErr.message || '')) limitHit = true;
+      else if (!rpcErr && rpcOk) ok = true;
     } else {
-      const { data: upd } = await S.client.from('nurse_visit_requests').update({ status: 'accepted', accepted_by_user_id: user.id, accepted_by_name: myName, accepted_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'pending').select('id');
-      ok = !!(upd && upd.length);
+      const { data: upd, error: updErr } = await S.client.from('nurse_visit_requests').update({ status: 'accepted', accepted_by_user_id: user.id, accepted_by_name: myName, accepted_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'pending').select('id');
+      if (updErr && /ACTIVE_VISIT_LIMIT/i.test(updErr.message || '')) limitHit = true;
+      else ok = !!(upd && upd.length);
+    }
+    if (limitHit) {
+      alert(isFr ? '⚠️ Terminez votre visite active avant d\'en accepter une nouvelle.' : '⚠️ لديك زيارة نشطة حالياً — أنهِ الزيارة الحالية أولاً قبل قبول طلب جديد.');
+      setSubTab('accepted');
+      return;
     }
     const msgEl = $('reqStatusMsg');
     msgEl.classList.remove('hidden');

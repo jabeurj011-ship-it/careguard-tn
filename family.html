@@ -22,12 +22,13 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
       <div class="min-w-0">
         <h1 id="hdrTitle" class="font-serif-brand truncate text-xl font-extrabold leading-none text-[#0A4D68]">فضاء العائلة</h1>
-        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v245)</p>
+        <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v248)</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5">
       <button id="ringtoneBtn" type="button" class="tap-btn flex h-9 w-9 items-center justify-center rounded-full border border-amber-300 bg-amber-50 text-amber-950"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
       <button id="pushBtn" type="button" class="tap-btn flex h-9 w-9 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-900"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></button>
+      <button id="famTopRefreshBtn" type="button" class="tap-btn flex h-10 items-center gap-1 rounded-2xl border-2 border-[#0A4D68]/30 bg-[#E8F4FD] px-3 text-xs font-black text-[#0A4D68] shadow-sm">🔄 تحيين</button>
       <button id="langBtn" type="button" class="tap-btn rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
     </div>
   </div>
@@ -52,7 +53,7 @@
     <div class="cg-card p-4 space-y-2.5">
       <div class="flex items-center justify-between">
         <p id="linkTitle" class="text-sm font-black text-[#0A4D68]">🔗 ربط المسنّ عبر الرمز (CG-...)</p>
-        <button id="refreshBtn" type="button" class="rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2.5 py-1 text-xs font-black text-[#0A4D68]">🔄 تحديث</button>
+        <button id="refreshBtn" type="button" class="tap-btn rounded-2xl border-2 border-[#0A4D68]/30 bg-[#E8F4FD] px-4 py-2 text-sm font-black text-[#0A4D68] shadow-sm">🔄 تحيين</button>
       </div>
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
         <input id="linkCodeInput" type="text" dir="ltr" placeholder="CG-123456" class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase"  aria-label="CG-123456" />
@@ -1155,8 +1156,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     const firstSenior = linkedCards.find((x) => x.kind === 'approved');
     const sp = firstSenior ? firstSenior.sp : null;
     const chkQ = sp
-      ? S.client.from('nurse_visit_requests').select('id, status, requester_name').or(`senior_id.eq.${sp.id},requester_user_id.eq.${user.id}`).in('status', ['open', 'pending', 'accepted']).limit(1)
-      : S.client.from('nurse_visit_requests').select('id, status, requester_name').eq('requester_user_id', user.id).in('status', ['open', 'pending', 'accepted']).limit(1);
+      ? S.client.from('nurse_visit_requests').select('id, status, requester_name, visit_pin, accepted_by_name').or(`senior_id.eq.${sp.id},requester_user_id.eq.${user.id}`).in('status', ['open', 'pending', 'accepted']).limit(1)
+      : S.client.from('nurse_visit_requests').select('id, status, requester_name, visit_pin, accepted_by_name').eq('requester_user_id', user.id).in('status', ['open', 'pending', 'accepted']).limit(1);
     const { data: active } = await chkQ;
     if (active && active[0]) {
       st.replaceChildren();
@@ -1164,6 +1165,12 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       const p = document.createElement('p');
       p.textContent = `⚠️ يوجد طلب نشط حالياً لهذا المريض (من: ${active[0].requester_name || 'المسنّ/العائلة'}).`;
       st.appendChild(p);
+      if (active[0].status === 'accepted' && active[0].visit_pin) {
+        const pinP = document.createElement('p');
+        pinP.className = 'mt-1.5 rounded-xl bg-emerald-50 border border-emerald-300 px-3 py-1.5 text-xs font-black text-[#0A4D68]';
+        pinP.textContent = `🔐 رمز تحقق الزيارة للممرض (${active[0].accepted_by_name || 'الممرض'}): ${active[0].visit_pin}`;
+        st.appendChild(pinP);
+      }
       if (active[0].status !== 'accepted') {
         const cBtn = document.createElement('button');
         cBtn.type = 'button';
@@ -1280,7 +1287,23 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
   $('navHome').addEventListener('click', () => switchTab('home'));
   $('navAlerts').addEventListener('click', () => switchTab('alerts'));
   $('navNurse').addEventListener('click', () => switchTab('nurse'));
-  $('refreshBtn').addEventListener('click', loadFamilyData);
+  async function runFamilyRefresh(btn) {
+    const isFr = S.getLang() === 'fr';
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = isFr ? '⏳ Actualisation...' : '⏳ جاري التحيين...'; }
+    try {
+      await loadFamilyData();
+      if (btn) btn.textContent = isFr ? '✓ À jour' : '✓ تم التحيين';
+    } catch (_) {
+      if (btn) btn.textContent = isFr ? '⚠️ Réessayer' : '⚠️ أعد المحاولة';
+    } finally {
+      setTimeout(() => {
+        if (btn) { btn.disabled = false; btn.textContent = orig || (isFr ? '🔄 Actualiser' : '🔄 تحيين'); }
+      }, 1500);
+    }
+  }
+  $('refreshBtn').addEventListener('click', () => runFamilyRefresh($('refreshBtn')));
+  if ($('famTopRefreshBtn')) $('famTopRefreshBtn').addEventListener('click', () => runFamilyRefresh($('famTopRefreshBtn')));
   $('broadcastBtn').addEventListener('click', () => sendNurseReq('open', null, null));
   $('closeChatBtn').addEventListener('click', () => $('chatModal').classList.add('hidden'));
   $('langBtn').addEventListener('click', () => { S.setLang(S.getLang() === 'fr' ? 'ar' : 'fr'); applyTexts(); renderFamilyCards(); });

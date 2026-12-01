@@ -26,14 +26,17 @@
         <button id="openEmCardBtn" type="button" class="tap-btn inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-black text-rose-900 shadow-sm">🪪 <span>الإسعاف</span></button>
         <button id="openProfileBtn" type="button" class="tap-btn inline-flex items-center gap-1 rounded-full border border-[#B6D8F2] bg-white/90 px-2.5 py-1 text-[11px] font-black text-[#0A4D68] shadow-sm"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>بياناتي</span></button>
       </div>
-      <button id="langBtn" type="button" class="tap-btn rounded-full border border-[#0A4D68]/30 bg-white/95 px-3 py-1 text-[11px] font-black text-[#0A4D68] shadow-sm">FR</button>
+      <div class="flex items-center gap-1.5">
+        <button id="srRefreshBtn" type="button" class="tap-btn inline-flex items-center gap-1 rounded-full border-2 border-[#0A4D68]/35 bg-white px-3.5 py-1.5 text-xs font-black text-[#0A4D68] shadow-sm">🔄 <span>تحيين</span></button>
+        <button id="langBtn" type="button" class="tap-btn rounded-full border border-[#0A4D68]/30 bg-white/95 px-3 py-1.5 text-xs font-black text-[#0A4D68] shadow-sm">FR</button>
+      </div>
     </div>
 
     <div class="flex items-center justify-center gap-2.5 pt-0.5 text-center">
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none tracking-wide text-[#0A4D68]">SOINSDAR</h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v245)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v248)</p>
       </div>
     </div>
   </div>
@@ -657,7 +660,7 @@
   function applyTexts() {
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v245)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v248)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -1884,6 +1887,18 @@
         const callNurseUrl = S.safeTelHref ? S.safeTelHref(phone) : (phone ? ('tel:' + phone) : '');
         box.replaceChildren();
         box.className = 'rounded-3xl border-2 border-[#B6D8F2] bg-[#FFFFFF] p-4 shadow-md space-y-3';
+        if (r.visit_pin) {
+          const pinBox = document.createElement('div');
+          pinBox.className = 'rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-3.5 py-2.5 text-center';
+          const pinLbl = document.createElement('p');
+          pinLbl.className = 'text-[11px] font-black text-[#0A4D68]';
+          pinLbl.textContent = isFr ? '🔐 Code PIN de visite (à donner à l\'infirmier à son arrivée) :' : '🔐 رمز تحقق الزيارة (أعطه للممرض عند وصوله للمنزل فقط):';
+          const pinVal = document.createElement('p');
+          pinVal.className = 'text-2xl font-black tracking-widest text-[#082E20] mt-0.5';
+          pinVal.textContent = r.visit_pin;
+          pinBox.append(pinLbl, pinVal);
+          box.appendChild(pinBox);
+        }
         const hdr = document.createElement('div'); hdr.className = 'flex items-center justify-between';
         const t = document.createElement('p'); t.className = 'text-sm font-black text-[#0A4D68]';
         t.textContent = isFr ? '✅ Infirmier en route !' : '✅ تم قبول طلبك! الممرض في طريقه إليك';
@@ -3449,6 +3464,35 @@
     r.readAsDataURL(f);
   });
 
+    if ($('srRefreshBtn')) {
+    $('srRefreshBtn').addEventListener('click', async () => {
+      const btn = $('srRefreshBtn');
+      const isFr = S.getLang() === 'fr';
+      btn.disabled = true;
+      btn.textContent = isFr ? '⏳...' : '⏳ جاري التحيين...';
+      try {
+        await Promise.allSettled([
+          ensureSenior(),
+          loadLastCheckIn(),
+          loadMeds(),
+          loadAppts(),
+          loadVisitBanner(),
+          loadDirectMessages(),
+          refreshUnreadBadge(),
+          loadPendingLinks(),
+          typeof loadMedDelegation === 'function' ? loadMedDelegation() : Promise.resolve()
+        ]);
+        btn.textContent = isFr ? '✓ À jour' : '✓ تم التحيين';
+      } catch (_) {
+        btn.textContent = isFr ? '⚠️ Erreur' : '⚠️ خطأ';
+      } finally {
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = isFr ? '🔄 Actualiser' : '🔄 تحيين';
+        }, 1500);
+      }
+    });
+  }
   $('langBtn').addEventListener('click', () => { S.setLang(S.getLang() === 'fr' ? 'ar' : 'fr'); applyTexts(); syncPillPhotoToggleUI(); renderSeniorHeader(); renderMeds(); renderAppts(); });
   $('switchRoleBtn').addEventListener('click', () => { window.location.href = './index.html?choose=1'; });
   if ($('openEmCardBtn')) {
