@@ -1375,6 +1375,75 @@
     if (changed) renderMeds();
   }
 
+  function normMedName(s) {
+    return String(s || '')
+      .replace(/\s*\(\d+\/\d+\)\s*$/, '')
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+  function normMedTime(t) {
+    const m = String(t || '').match(/(\d{1,2}):(\d{2})/);
+    if (!m) return String(t || '').trim().toLowerCase();
+    return m[1].padStart(2, '0') + ':' + m[2];
+  }
+  function filterDuplicateMedRows(rows, existingList, isFr) {
+    const existing = Array.isArray(existingList) ? existingList : [];
+    const seenBatch = new Set();
+    const kept = [];
+    const exactDupes = [];
+    const sameNameDiffTime = [];
+    for (const r of rows) {
+      const nKey = normMedName(r.name);
+      const tKey = normMedTime(r.dosage);
+      if (!nKey) continue;
+      const batchKey = nKey + '|' + tKey;
+      if (seenBatch.has(batchKey)) {
+        exactDupes.push({ name: r.name, time: tKey });
+        continue;
+      }
+      const sameNameMatches = existing.filter((m) => normMedName(m.name) === nKey);
+      const exactMatch = sameNameMatches.find((m) => normMedTime(m.dosage) === tKey);
+      if (exactMatch) {
+        exactDupes.push({ name: r.name, time: tKey });
+        continue;
+      }
+      seenBatch.add(batchKey);
+      if (sameNameMatches.length) {
+        sameNameDiffTime.push({
+          name: r.name.replace(/\s*\(\d+\/\d+\)\s*$/, ''),
+          newTime: tKey,
+          existingTimes: [...new Set(sameNameMatches.map((m) => normMedTime(m.dosage)).filter(Boolean))]
+        });
+      }
+      kept.push(r);
+    }
+    if (exactDupes.length && !kept.length) {
+      const ex = exactDupes[0];
+      alert(isFr
+        ? `⚠️ «${ex.name}» est déjà enregistré à ${ex.time}. Ajout annulé pour éviter le doublon.`
+        : `⚠️ الدواء «${ex.name}» مسجّل بالفعل في التوقيت ${ex.time}، تم منع التكرار.`);
+      return null;
+    }
+    if (exactDupes.length && kept.length) {
+      const skippedNames = exactDupes.map((d) => `${d.name} (${d.time})`).join('، ');
+      alert(isFr
+        ? `ℹ️ Doublons ignorés automatiquement : ${skippedNames}`
+        : `ℹ️ تم استبعاد المكرر تلقائياً (مسجّل مسبقاً في نفس التوقيت): ${skippedNames}`);
+    }
+    if (sameNameDiffTime.length) {
+      const first = sameNameDiffTime[0];
+      const ok = confirm(isFr
+        ? `⚠️ «${first.name}» existe déjà à (${first.existingTimes.join(', ')}).\nVoulez-vous l'ajouter aussi à (${sameNameDiffTime.map((x) => x.newTime).join(', ')}) ?`
+        : `⚠️ الدواء «${first.name}» مسجّل مسبقاً في التوقيت (${first.existingTimes.join('، ')}).\nهل تريد إضافته في التوقيت الجديد (${sameNameDiffTime.map((x) => x.newTime).join('، ')}) أيضاً؟`);
+      if (!ok) return null;
+    }
+    return kept;
+  }
   function isMedDueNow(m) {
     const match = String((m && m.dosage) || '').match(/(\d{1,2}):(\d{2})/);
     if (!match) return true;
@@ -2761,7 +2830,9 @@
       });
     });
     if (!rows.length) return;
-    const { error } = await S.client.from('medications').insert(rows);
+    const filteredRows = filterDuplicateMedRows(rows, meds, isFr);
+    if (!filteredRows || !filteredRows.length) return;
+    const { error } = await S.client.from('medications').insert(filteredRows);
     if (error) {
       $('rxPhotoStatus').classList.remove('hidden');
       $('rxPhotoStatus').textContent = '⚠️ ' + error.message;
@@ -2858,11 +2929,13 @@
       if (stkVal !== null) o.stock_count = stkVal;
       return o;
     });
-    let insRes = await S.client.from('medications').insert(rows).select('id');
+    const dedupRows = filterDuplicateMedRows(rows, meds, S.getLang() === 'fr');
+    if (!dedupRows || !dedupRows.length) return;
+    let insRes = await S.client.from('medications').insert(dedupRows).select('id');
     let medErr = insRes.error;
     if (medErr && /pill_image_url|stock_count|added_by_|updated_by_|updated_at|schema cache/i.test(medErr.message || '')) {
       const msgTxt = medErr.message || '';
-      const cleanRows = rows.map((r) => {
+      const cleanRows = dedupRows.map((r) => {
         const c = { ...r };
         if (/pill_image_url/i.test(msgTxt)) delete c.pill_image_url;
         if (/stock_count/i.test(msgTxt)) delete c.stock_count;
