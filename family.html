@@ -661,6 +661,7 @@
   }
   let activeFamPrevAudio = null;
   let activeFamPrevTimer = null;
+  let famVoiceCallSilenceUntil = 0;
   function stopFamPrevAudio() {
     if (activeFamPrevTimer) { clearTimeout(activeFamPrevTimer); activeFamPrevTimer = null; }
     if (activeFamPrevAudio) {
@@ -668,9 +669,11 @@
       activeFamPrevAudio = null;
     }
     try { S.stopRingtone(); } catch (_) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
   }
   if ($('famPrevCloseBtn')) {
     $('famPrevCloseBtn').addEventListener('click', () => {
+      famVoiceCallSilenceUntil = 0;
       stopFamPrevAudio();
       $('famMedPreviewModal').classList.add('hidden');
     });
@@ -710,7 +713,7 @@
     $('famMedPreviewModal').classList.remove('hidden');
     try { S.playStrongRingtone(); } catch (_) {}
     const isFr = S.getLang() === 'fr';
-    const fallbackTxt = isFr ? `Il est temps de prendre votre médicament : ${m.name || ''}` : `حَانَ وَقْتُ الدَّوَاءِ: ${m.name || ''}`;
+    const fallbackTxt = isSeniorVoice ? '' : (isFr ? `Il est temps de prendre votre médicament : ${m.name || ''}` : `حَانَ وَقْتُ الدَّوَاءِ: ${m.name || ''}`);
     activeFamPrevTimer = setTimeout(() => {
       activeFamPrevTimer = null;
       if ($('famMedPreviewModal').classList.contains('hidden')) return;
@@ -1083,6 +1086,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
                   ({ error } = await S.client.from('medications').update({ voice_note_url: audioData }).eq('id', m.id));
                 }
                 if (error) return alert('⚠️ ' + error.message);
+                m.voice_note_url = audioData;
                 await logFamMedChange(sp.id, m.id, m.name || '', 'voice', isFr ? 'Message vocal ajouté' : 'تسجيل صوت التذكير');
                 micB.textContent = '🎙️✓';
                 micB.className = 'tap-btn shrink-0 rounded-xl border border-violet-300 bg-violet-100 px-3.5 py-2 text-base font-black text-violet-900 shadow-sm';
@@ -1099,13 +1103,22 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               ringNowB.disabled = true;
               const origTxt = ringNowB.textContent;
               ringNowB.textContent = '⏳...';
+              let freshImg = m.pill_image_url || null;
+              let freshVoice = m.voice_note_url || null;
+              try {
+                const { data: fm } = await S.client.from('medications').select('pill_image_url, voice_note_url').eq('id', m.id).maybeSingle();
+                if (fm) {
+                  if (fm.pill_image_url) freshImg = fm.pill_image_url;
+                  if (fm.voice_note_url) freshVoice = fm.voice_note_url;
+                }
+              } catch (_) {}
               const { error } = await S.client.from('med_remote_rings').insert({
                 senior_id: sp.id,
                 medication_id: m.id,
                 medication_name: m.name || 'دواء',
                 dosage: m.dosage || '',
-                pill_image_url: m.pill_image_url || null,
-                voice_note_url: m.voice_note_url || null,
+                pill_image_url: freshImg,
+                voice_note_url: freshVoice,
                 triggered_by_user_id: user.id,
                 triggered_by_name: getFamActorName()
               });
@@ -2084,6 +2097,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
 
     function handleSeniorVoiceRow(row) {
       if (!row || !row.id || row.medication_name !== '__SENIOR_VOICE_CALL__') return;
+      famVoiceCallSilenceUntil = Date.now() + 25000;
+      stopFamPrevAudio();
       const linkedIds = new Set((linkedCards || []).filter((x) => x.kind === 'approved' && x.sp).map((x) => x.sp.id));
       if (linkedIds.size && !linkedIds.has(row.senior_id)) return;
       if (seenFamVoiceIds.has(row.id)) return;
@@ -2118,7 +2133,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     function connectFamRt() {
       if (famRt || document.hidden) return;
       famRt = S.client.channel('cg-v2-fam-' + user.id)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'alerts' }, () => { S.playStrongRingtone(); loadFamilyData(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'alerts' }, () => { if (Date.now() >= famVoiceCallSilenceUntil) S.playStrongRingtone(); loadFamilyData(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'device_status' }, () => { loadFamilyData(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'safety_checkins' }, () => {
         const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -2132,7 +2147,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'care_direct_messages' }, (p) => {
         if (!p.new || p.new.channel !== 'family') return;
-        if (p.new.sender_user_id !== user.id && p.new.message_text !== '🎙️ صوت برنين مباشر') S.playStrongRingtone();
+        if (p.new.sender_user_id !== user.id && p.new.message_text !== '🎙️ صوت برنين مباشر' && Date.now() >= famVoiceCallSilenceUntil) S.playStrongRingtone();
         loadFamilyData();
         if (!$('chatModal').classList.contains('hidden')) loadChat();
       })
