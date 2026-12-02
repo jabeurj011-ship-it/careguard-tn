@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v263)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v264)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -129,6 +129,20 @@
       <div id="fnStatus" class="hidden rounded-2xl border border-emerald-400 bg-emerald-50 px-3 py-2 text-center text-xs font-black text-[#0A4D68]"></div>
     </div>
 
+
+  </section>
+  <!-- TAB 4: FAMILY SETTINGS -->
+  <section id="secSet" class="hidden space-y-3.5">
+    <div class="cg-card p-4 space-y-3">
+      <h2 id="famSetHeading" class="text-lg font-black text-[#0A4D68]">⚙️ الإعدادات والتنبيهات</h2>
+      <button id="famSetPushBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-base font-extrabold text-rose-900">
+        <span id="famSetPushLbl">📲 تفعيل إشعارات الخلفية</span>
+        <span id="famSetPushState" class="rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950">غير مفعّل</span>
+      </button>
+      <p id="famSetPushHint" class="rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-[#0A4D68] leading-relaxed">ℹ️ فعّل إشعارات الخلفية وتجاوز تحسين البطارية في الأندرويد لتصلك تنبيهات الاستغاثة والأدوية والصوت المباشر حتى والهاتف مغلق.</p>
+      <button id="famSetRingBtn" type="button" class="tap-btn w-full rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-base font-extrabold text-amber-950">🔔 نغمة التنبيه</button>
+      <button id="famSetTestRingBtn" type="button" class="tap-btn w-full rounded-2xl border border-[#B6D8F2] bg-[#E8F4FD] px-4 py-3 text-sm font-black text-[#0A4D68]">🔊 تجربة الرنين القوي</button>
+    </div>
     <div class="grid grid-cols-2 gap-2.5">
       <button id="famGuideBtn" type="button" class="tap-btn col-span-2 inline-flex items-center justify-center gap-2 rounded-2xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2.5 text-xs font-black text-[#0A4D68]">
         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -146,19 +160,6 @@
     <div class="grid grid-cols-2 gap-2.5">
       <button id="switchRoleBtn" type="button" class="tap-btn rounded-2xl border border-[#C2DBF0] bg-white px-4 py-3 text-xs font-black text-[#0B2538]">🔄 تغيير الدور</button>
       <button id="signOutBtn" type="button" class="tap-btn rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-black text-rose-900">🚪 تسجيل الخروج</button>
-    </div>
-  </section>
-  <!-- TAB 4: FAMILY SETTINGS -->
-  <section id="secSet" class="hidden space-y-3.5">
-    <div class="cg-card p-4 space-y-3">
-      <h2 id="famSetHeading" class="text-lg font-black text-[#0A4D68]">⚙️ الإعدادات والتنبيهات</h2>
-      <button id="famSetPushBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-base font-extrabold text-rose-900">
-        <span id="famSetPushLbl">📲 تفعيل إشعارات الخلفية</span>
-        <span id="famSetPushState" class="rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950">غير مفعّل</span>
-      </button>
-      <p id="famSetPushHint" class="rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-[#0A4D68] leading-relaxed">ℹ️ فعّل إشعارات الخلفية وتجاوز تحسين البطارية في الأندرويد لتصلك تنبيهات الاستغاثة والأدوية والصوت المباشر حتى والهاتف مغلق.</p>
-      <button id="famSetRingBtn" type="button" class="tap-btn w-full rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-base font-extrabold text-amber-950">🔔 نغمة التنبيه</button>
-      <button id="famSetTestRingBtn" type="button" class="tap-btn w-full rounded-2xl border border-[#B6D8F2] bg-[#E8F4FD] px-4 py-3 text-sm font-black text-[#0A4D68]">🔊 تجربة الرنين القوي</button>
     </div>
   </section>
 </main>
@@ -1605,7 +1606,11 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       if (NA && typeof NA.openAlarmPermissions === 'function') {
         try { await NA.openAlarmPermissions(); } catch (_) {}
       }
-      if ($('pushBtn')) $('pushBtn').click();
+      const r = await S.toggleWebPush(user);
+      if (r && r.ok) {
+        try { localStorage.setItem('cg_v2_family_alerts_on', r.active ? '1' : '0'); } catch (_) {}
+        setFamilyPushBtnUI(!!r.active);
+      }
     });
   }
 
@@ -1796,6 +1801,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       ? 'tap-btn rounded-full bg-emerald-700 px-2.5 py-1.5 text-xs font-black text-white'
       : 'tap-btn rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-900';
     pb.textContent = isActive ? '🔔 ✓' : '🔔';
+    if (typeof syncFamPushUI === 'function') syncFamPushUI(!!isActive);
   }
   (async () => {
     try {
