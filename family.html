@@ -1152,30 +1152,40 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           addBtn.className = 'rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white';
           addBtn.textContent = isFr ? '+ Ajouter' : '+ إضافة';
           addBtn.addEventListener('click', async () => {
-            const nm = nInp.value.trim();
-            const tm = (dInp.value || '').trim();
-            if (!nm) return;
-            if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(tm)) return alert(isFr ? '⚠️ Veuillez indiquer une heure valide (HH:MM).' : '⚠️ يرجى اختيار توقيت صحيح.');
-            const checkedFam = filterDuplicateMedRows([{ name: nm, dosage: tm }], meds, isFr);
-            if (!checkedFam || !checkedFam.length) return;
-            addBtn.disabled = true;
-            const _fa = getFamActorName(); const payload = { senior_id: sp.id, name: nm, dosage: tm, added_by_name: _fa, added_by_role: 'family', updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() };
-            const sv = (sInp.value || '').trim();
-            if (sv !== '' && Number.isFinite(parseInt(sv, 10)) && parseInt(sv, 10) >= 0) payload.stock_count = parseInt(sv, 10);
-            if (famPendingNewPillUrl) payload.pill_image_url = famPendingNewPillUrl;
-            let insR = await S.client.from('medications').insert(payload).select('id');
-            let error = insR.error;
-            if (error && /stock_count|pill_image_url|added_by_|updated_by_|updated_at|schema cache/i.test(error.message || '')) {
-              const p2 = { senior_id: sp.id, name: nm, dosage: tm };
-              if (famPendingNewPillUrl && !/pill_image_url/i.test(error.message || '')) p2.pill_image_url = famPendingNewPillUrl;
-              insR = await S.client.from('medications').insert(p2).select('id');
-              error = insR.error;
+            const origAddTxt = addBtn.textContent;
+            try {
+              const nm = nInp.value.trim();
+              const tm = (dInp.value || '').trim();
+              if (!nm) return alert(isFr ? '⚠️ Écrivez le nom du médicament d\'abord.' : '⚠️ يرجى كتابة اسم الدواء أولاً.');
+              if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(tm)) return alert(isFr ? '⚠️ Veuillez indiquer une heure valide (HH:MM).' : '⚠️ يرجى اختيار توقيت صحيح.');
+              const checkedFam = filterDuplicateMedRows([{ name: nm, dosage: tm }], meds, isFr);
+              if (!checkedFam || !checkedFam.length) return;
+              addBtn.disabled = true;
+              addBtn.textContent = '⏳ ...';
+              const _fa = getFamActorName(); const payload = { senior_id: sp.id, name: nm, dosage: tm, added_by_name: _fa, added_by_role: 'family', updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() };
+              const sv = (sInp.value || '').trim();
+              if (sv !== '' && Number.isFinite(parseInt(sv, 10)) && parseInt(sv, 10) >= 0) payload.stock_count = parseInt(sv, 10);
+              if (famPendingNewPillUrl) payload.pill_image_url = famPendingNewPillUrl;
+              let insR = await S.client.from('medications').insert(payload).select('id');
+              let error = insR.error;
+              if (error && /stock_count|pill_image_url|added_by_|updated_by_|updated_at|schema cache/i.test(error.message || '')) {
+                const p2 = { senior_id: sp.id, name: nm, dosage: tm };
+                if (famPendingNewPillUrl && !/pill_image_url/i.test(error.message || '')) p2.pill_image_url = famPendingNewPillUrl;
+                insR = await S.client.from('medications').insert(p2).select('id');
+                error = insR.error;
+              }
+              if (!error && insR && insR.data && insR.data[0]) {
+                try { await logFamMedChange(sp.id, insR.data[0].id, nm, 'added', tm); } catch (_) {}
+              }
+              if (error) { alert('⚠️ ' + error.message); addBtn.disabled = false; addBtn.textContent = origAddTxt; return; }
+              famPendingNewPillUrl = '';
+              famPendingNewPillBtn = null;
+              await loadFamilyData();
+            } catch (err) {
+              alert('⚠️ ' + (err && err.message ? err.message : String(err)));
+              addBtn.disabled = false;
+              addBtn.textContent = origAddTxt;
             }
-            if (!error && insR && insR.data && insR.data[0]) { await logFamMedChange(sp.id, insR.data[0].id, nm, 'added', tm); }
-            if (error) { alert('⚠️ ' + error.message); addBtn.disabled = false; return; }
-            famPendingNewPillUrl = '';
-            famPendingNewPillBtn = null;
-            loadFamilyData();
           });
           const togglePillBtn = document.createElement('button');
           togglePillBtn.type = 'button';
