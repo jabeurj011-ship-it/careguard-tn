@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v265)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v266)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -318,6 +318,9 @@
     if ($('famSetHeading')) $('famSetHeading').textContent = isFr ? '⚙️ Paramètres & Alertes' : '⚙️ الإعدادات والتنبيهات';
     if ($('famSetRingBtn')) $('famSetRingBtn').textContent = isFr ? '🔔 Sonnerie d\'alerte' : '🔔 نغمة التنبيه';
     if ($('famSetTestRingBtn')) $('famSetTestRingBtn').textContent = isFr ? '🔊 Tester la sonnerie forte' : '🔊 تجربة الرنين القوي';
+    if ($('famProfHeading')) $('famProfHeading').textContent = isFr ? '👤 Mes informations personnelles' : '👤 بياناتي الشخصية (العائلة)';
+    if ($('famProfSaveBtn')) $('famProfSaveBtn').textContent = isFr ? '✓ Enregistrer mes informations' : '✓ حفظ بياناتي';
+    if (typeof syncFamPushUI === 'function') syncFamPushUI(localStorage.getItem('cg_push_muted') !== '1' && localStorage.getItem('cg_v2_family_alerts_on') === '1');
     $('fnSub').textContent = isFr ? 'Demande envoyée au 1er infirmier vérifié à Gabès' : 'يرسل طلبك لأقرب ممرض موثق متاح في ولاية قابس';
     $('bcTitle').textContent = isFr ? '⚡ 1er infirmier disponible' : '⚡ طلب أقرب ممرض متاح الآن';
     $('bcSub').textContent = isFr ? 'Envoyé à tous — le 1er qui accepte vient' : 'يرسل الطلب للجميع — أول ممرض يقبل يحضر';
@@ -1659,7 +1662,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     if ($('famProfPhoneIn')) $('famProfPhoneIn').value = ph;
     if ($('famProfRelSel') && rl) $('famProfRelSel').value = rl;
     if ($('famProfAddrIn')) $('famProfAddrIn').value = ad;
-    if (ph && $('famPhoneIn') && !$('famPhoneIn').value) $('famPhoneIn').value = ph;
+    if (ph && $('famPhoneInput') && !$('famPhoneInput').value) $('famPhoneInput').value = ph;
     if (rl && $('linkRelationSel')) $('linkRelationSel').value = rl;
     if ($('famProfGpsTxt')) {
       $('famProfGpsTxt').textContent = (famProfLat && famProfLng)
@@ -1698,7 +1701,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       try { localStorage.setItem('cg_v2_fam_prof_' + user.id, JSON.stringify(profObj)); } catch (_) {}
       try { await S.client.auth.updateUser({ data: profObj }); } catch (_) {}
       try { await S.client.from('profiles').update({ full_name }).eq('id', user.id); } catch (_) {}
-      if (phone && $('famPhoneIn')) $('famPhoneIn').value = phone;
+      if (phone && $('famPhoneInput')) $('famPhoneInput').value = phone;
       if (relation && $('linkRelationSel')) $('linkRelationSel').value = relation;
       const st = $('famProfStatus');
       if (st) {
@@ -1726,11 +1729,6 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
   }
   if ($('famSetPushBtn')) {
     $('famSetPushBtn').addEventListener('click', async () => {
-      const Cap = window.Capacitor;
-      const NA = Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
-      if (NA && typeof NA.openAlarmPermissions === 'function') {
-        try { await NA.openAlarmPermissions(); } catch (_) {}
-      }
       const r = await S.toggleWebPush(user);
       if (r && r.ok) {
         try { localStorage.setItem('cg_v2_family_alerts_on', r.active ? '1' : '0'); } catch (_) {}

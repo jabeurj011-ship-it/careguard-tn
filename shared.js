@@ -770,28 +770,37 @@ let activeAudio = null;
       localStorage.setItem('cg_push_muted', '1');
       return { ok: true, active: false };
     }
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') {
-      alert(isFr ? 'Activez les notifications dans Chrome.' : 'يرجى تفعيل الإشعارات من إعدادات Chrome.');
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        alert(isFr ? 'Activez les notifications dans Chrome.' : 'يرجى تفعيل الإشعارات من إعدادات Chrome.');
+        return { ok: false, active: false };
+      }
+      const res = await fetch(CONFIG.SUPABASE_URL + '/functions/v1/notify-alerts-ts?vapid=1');
+      const json = await res.json();
+      if (json && json.publicKey) {
+        const sub = existing || await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToU8(json.publicKey)
+        });
+        const raw = sub.toJSON();
+        await sbClient.from('push_subscriptions').upsert({
+          user_id: user.id,
+          endpoint: raw.endpoint,
+          p256dh: raw.keys && raw.keys.p256dh ? raw.keys.p256dh : '',
+          auth: raw.keys && raw.keys.auth ? raw.keys.auth : ''
+        }, { onConflict: 'endpoint' });
+      }
+      localStorage.removeItem('cg_push_muted');
+      return { ok: true, active: true };
+    } catch (e) {
+      if (Notification.permission === 'granted') {
+        localStorage.removeItem('cg_push_muted');
+        return { ok: true, active: true };
+      }
+      alert((isFr ? '⚠️ Erreur notifications : ' : '⚠️ تعذر تفعيل الإشعارات: ') + ((e && e.message) || ''));
       return { ok: false, active: false };
     }
-    const res = await fetch(CONFIG.SUPABASE_URL + '/functions/v1/notify-alerts-ts?vapid=1');
-    const json = await res.json();
-    if (!json || !json.publicKey) throw new Error('VAPID key missing');
-    const sub = existing || await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlB64ToU8(json.publicKey)
-    });
-    const raw = sub.toJSON();
-    const { error } = await sbClient.from('push_subscriptions').upsert({
-      user_id: user.id,
-      endpoint: raw.endpoint,
-      p256dh: raw.keys && raw.keys.p256dh ? raw.keys.p256dh : '',
-      auth: raw.keys && raw.keys.auth ? raw.keys.auth : ''
-    }, { onConflict: 'endpoint' });
-    if (error) throw error;
-    localStorage.removeItem('cg_push_muted');
-    return { ok: true, active: true };
   }
 
 
