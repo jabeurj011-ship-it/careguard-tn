@@ -36,7 +36,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-xl font-extrabold leading-tight tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v261)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v263)</p>
       </div>
     </div>
   </div>
@@ -299,7 +299,7 @@
   <!-- TAB 4: SETTINGS (WATER MOVED HERE + AUDIO + PUSH + EXPORT) -->
   <section id="secSettings" class="hidden space-y-3">
     <div class="cg-card p-4 space-y-2.5">
-      <h2 id="setHeading" class="text-lg font-black text-[#0A4D68]">⚙️ الإعدادات والماء والتنبيهات</h2>
+      <h2 id="setHeading" class="text-lg font-black text-[#0A4D68]">⚙️ الإعدادات والتنبيهات</h2>
       <button id="waterBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-sky-300 bg-sky-50 px-4 py-3 text-base font-extrabold text-sky-900">
         <span>💧 <span id="waterLbl">شرب الماء اليوم</span></span>
         <span id="waterVal" class="text-sm font-black text-sky-800">0 / 8 (+ كوب)</span>
@@ -668,7 +668,7 @@
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     if ($('srSpaceLbl')) $('srSpaceLbl').textContent = isFr ? 'Espace Senior' : 'فضاء المسنّ';
     if ($('srVoiceRingFamilyBtn')) $('srVoiceRingFamilyBtn').textContent = isFr ? '🎙️ Envoyer un vocal avec sonnerie directe à la famille' : '🎙️ أرسل صوتاً برنين مباشر للعائلة';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v261)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v263)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -702,7 +702,7 @@
     $('chNurseBtn').textContent = isFr ? '🩺 Infirmier' : '🩺 الممرض';
     $('dmInput').placeholder = isFr ? 'Écrivez votre message ici...' : 'اكتب رسالتك هنا...';
     $('dmSendBtn').textContent = isFr ? 'Envoyer' : 'إرسال';
-    $('setHeading').textContent = isFr ? '⚙️ Paramètres, Eau & Alertes' : '⚙️ الإعدادات والماء والتنبيهات';
+    $('setHeading').textContent = isFr ? '⚙️ Paramètres & Alertes' : '⚙️ الإعدادات والتنبيهات';
     $('waterLbl').textContent = isFr ? 'Eau bue aujourd\'hui' : 'شرب الماء اليوم';
     $('testVoiceBtn').textContent = isFr ? '🔊 Tester le rappel vocal' : '🔊 تجربة التذكير الصوتي';
     $('ringtoneBtn').textContent = isFr ? '🔔 Sonnerie d\'alerte' : '🔔 نغمة التنبيه';
