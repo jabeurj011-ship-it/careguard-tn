@@ -1120,12 +1120,6 @@
       });
       const NativeAlarm = Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
       let usedDedicatedAppt = false;
-      if (!isAutoMedRemindersEnabled()) {
-        if (NativeAlarm && typeof NativeAlarm.cancelGroup === 'function') {
-          try { await withNativeTimeout(NativeAlarm.cancelGroup({ group: 'med' }), 2000, 'native_med_cancel'); } catch (_) {}
-        }
-        return;
-      }
       if (NativeAlarm && typeof NativeAlarm.scheduleAlarms === 'function') {
         const nativeAppts = toSched.map((n) => ({
           id: n.id,
@@ -1471,11 +1465,11 @@
         if (stockEl) left.append(nm, st, stockEl);
         else left.append(nm, st);
         if (attrEl) left.appendChild(attrEl);
-        if (attrEl) left.appendChild(attrEl);
         left.appendChild(th);
       } else {
         if (stockEl) left.append(nm, st, stockEl);
         else left.append(nm, st);
+        if (attrEl) left.appendChild(attrEl);
       }
 
       const btns = document.createElement('div');
@@ -1654,6 +1648,16 @@
       if (pend && pend.notifications && pend.notifications.length) {
         const oldIds = pend.notifications.filter((n) => n.id >= 2000 && n.id < 3000).map((n) => ({ id: n.id }));
         if (oldIds.length) await LN.cancel({ notifications: oldIds });
+      }
+      if (!isAutoMedRemindersEnabled()) {
+        if (NativeAlarm && typeof NativeAlarm.cancelGroup === 'function') {
+          try { await withNativeTimeout(NativeAlarm.cancelGroup({ group: 'med' }), 2000, 'native_med_cancel'); } catch (_) {}
+        }
+        if (stEl) {
+          stEl.textContent = '🔕 التذكير التلقائي للأدوية معطّل — الرنين يدوي من العائلة';
+          stEl.classList.remove('hidden');
+        }
+        return;
       }
       const toSched = [];
       const nowMs = Date.now();
