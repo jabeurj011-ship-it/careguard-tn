@@ -218,7 +218,7 @@
     </div>
     <div id="ringStudioList" class="max-h-60 space-y-2 overflow-y-auto pr-0.5"></div>
     <select id="ringPresetSel" class="hidden" aria-label="ringPresetSel">
-      <option value="loud_phone">1</option><option value="urgent_alarm">2</option><option value="classic_bell">3</option>
+      <option value="loud_phone">1</option><option value="classic_bell">3</option>
       <option value="piano_melody">4</option><option value="morning_harp">5</option><option value="high_clarity">6</option>
       <option value="custom_file">custom</option>
     </select>
@@ -640,11 +640,14 @@
       try { e.target.value = ''; } catch (_) {}
       if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
       const _fa = getFamActorName();
-      let { error } = await S.client.from('medications').update({ pill_image_url: url, updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() }).eq('id', medId);
-      if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', medId)); }
+      let { data: upData, error } = await S.client.from('medications').update({ pill_image_url: url, updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() }).eq('id', medId).select('id, pill_image_url');
+      if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ data: upData, error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', medId).select('id, pill_image_url')); }
       if (error) return alert('⚠️ ' + error.message);
+      if (!upData || !upData.length || !upData[0].pill_image_url) {
+        return alert(isFr ? '⚠️ Photo non enregistrée (vérifiez vos droits ou careguard_pill_photos.sql).' : '⚠️ لم تُحفظ الصورة في قاعدة البيانات — تأكد من صلاحية التعديل.');
+      }
       alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
-      loadFamilyData();
+      await loadFamilyData();
     });
   }
   if ($('famNewPillPhotoInp')) {
@@ -1070,72 +1073,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             });
             const actLine = document.createElement('div');
             actLine.className = 'flex flex-wrap items-center gap-2 pt-1.5';
-            const micB = document.createElement('button');
-            micB.type = 'button';
-            micB.title = isFr ? 'Enregistrer votre voix pour ce rappel' : 'تسجيل صوتك ليشتغل مع تنبيه هذا الدواء';
-            micB.className = m.voice_note_url
-              ? 'tap-btn shrink-0 rounded-xl border border-violet-300 bg-violet-100 px-3.5 py-2 text-base font-black text-violet-900 shadow-sm'
-              : 'tap-btn shrink-0 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-base font-black text-violet-900 shadow-sm';
-            micB.textContent = m.voice_note_url ? '🎙️✓' : '🎙️';
-            if (S.attachVoiceRecorder) {
-              S.attachVoiceRecorder(micB, async (audioData) => {
-                if (!audioData) return;
-                const _fa = getFamActorName();
-                let { error } = await S.client.from('medications').update({
-                  voice_note_url: audioData,
-                  updated_by_name: _fa,
-                  updated_by_role: 'family',
-                  updated_at: new Date().toISOString()
-                }).eq('id', m.id);
-                if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) {
-                  ({ error } = await S.client.from('medications').update({ voice_note_url: audioData }).eq('id', m.id));
-                }
-                if (error) return alert('⚠️ ' + error.message);
-                m.voice_note_url = audioData;
-                await logFamMedChange(sp.id, m.id, m.name || '', 'voice', isFr ? 'Message vocal ajouté' : 'تسجيل صوت التذكير');
-                micB.textContent = '🎙️✓';
-                micB.className = 'tap-btn shrink-0 rounded-xl border border-violet-300 bg-violet-100 px-3.5 py-2 text-base font-black text-violet-900 shadow-sm';
-                alert(isFr ? '🎙️ Voix enregistrée ! Elle sera jouée avec le rappel.' : '🎙️ تم حفظ صوتك! سيشتغل تلقائياً عند تذكير المسنّ بهذا الدواء.');
-                loadFamilyData();
-              });
-            }
-            const ringNowB = document.createElement('button');
-            ringNowB.type = 'button';
-            ringNowB.title = isFr ? 'Déclencher le rappel chez le senior maintenant' : 'إطلاق منبّه الدواء على هاتف المسنّ الآن';
-            ringNowB.className = 'tap-btn shrink-0 rounded-xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-black text-amber-950 shadow-sm';
-            ringNowB.textContent = isFr ? '🔔 Sonner' : '🔔 رنّن الآن';
-            ringNowB.addEventListener('click', async () => {
-              ringNowB.disabled = true;
-              const origTxt = ringNowB.textContent;
-              ringNowB.textContent = '⏳...';
-              let freshImg = m.pill_image_url || null;
-              let freshVoice = m.voice_note_url || null;
-              try {
-                const { data: fm } = await S.client.from('medications').select('pill_image_url, voice_note_url').eq('id', m.id).maybeSingle();
-                if (fm) {
-                  if (fm.pill_image_url) freshImg = fm.pill_image_url;
-                  if (fm.voice_note_url) freshVoice = fm.voice_note_url;
-                }
-              } catch (_) {}
-              const { error } = await S.client.from('med_remote_rings').insert({
-                senior_id: sp.id,
-                medication_id: m.id,
-                medication_name: m.name || 'دواء',
-                dosage: m.dosage || '',
-                pill_image_url: freshImg,
-                voice_note_url: freshVoice,
-                triggered_by_user_id: user.id,
-                triggered_by_name: getFamActorName()
-              });
-              ringNowB.disabled = false;
-              if (error) {
-                ringNowB.textContent = origTxt;
-                return alert('⚠️ ' + error.message);
-              }
-              ringNowB.textContent = isFr ? '✓ Envoyé' : '✓ تم الرنين';
-              setTimeout(() => { ringNowB.textContent = origTxt; }, 2500);
-            });
-            actLine.append(ringNowB, prevB, micB, phB, stkB, edB, dlB);
+            actLine.append(prevB, phB, stkB, edB, dlB);
             row.appendChild(actLine);
           }
           mWrap.appendChild(row);
@@ -1189,6 +1127,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
               if (error && /stock_count|pill_image_url|added_by_|updated_by_|updated_at|schema cache/i.test(error.message || '')) {
                 const p2 = { senior_id: sp.id, name: nm, dosage: tm };
                 if (famPendingNewPillUrl && !/pill_image_url/i.test(error.message || '')) p2.pill_image_url = famPendingNewPillUrl;
+                else if (famPendingNewPillUrl) alert(isFr ? '⚠️ Colonne photo absente dans Supabase (exécutez careguard_pill_photos.sql).' : '⚠️ تعذر حفظ صورة الحبة في قاعدة البيانات — تأكد من تشغيل careguard_pill_photos.sql.');
                 insR = await S.client.from('medications').insert(p2).select('id');
                 error = insR.error;
               }
@@ -1223,56 +1162,6 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             await loadFamilyData();
           });
           mWrap.appendChild(togglePillBtn);
-          const autoOn = sp.auto_med_reminders !== false;
-          const modeBox = document.createElement('div');
-          modeBox.className = 'rounded-xl border border-[#CFE3F5] bg-white p-2 space-y-1.5';
-          const modeLbl = document.createElement('p');
-          modeLbl.className = 'text-[11px] font-black text-[#0A4D68]';
-          modeLbl.textContent = isFr ? '⏰ Choisir le mode de rappel des médicaments :' : '⏰ اختر طريقة التذكير بالدواء (محدّد مسبقاً):';
-          const modeGrid = document.createElement('div');
-          modeGrid.className = 'grid grid-cols-2 gap-1.5';
-          const autoOpt = document.createElement('button');
-          autoOpt.type = 'button';
-          autoOpt.className = autoOn
-            ? 'tap-btn rounded-xl border-2 border-emerald-500 bg-emerald-600 px-2 py-2 text-[11px] font-black text-white shadow-sm'
-            : 'tap-btn rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2 py-2 text-[11px] font-black text-[#0A4D68]';
-          autoOpt.textContent = (autoOn ? '✓ ' : '') + (isFr ? '⏰ Automatique (App)' : '⏰ تلقائي من التطبيق');
-          autoOpt.addEventListener('click', async () => {
-            if (autoOn) return;
-            autoOpt.disabled = true; manOpt.disabled = true;
-            const prevTxt = autoOpt.textContent;
-            autoOpt.textContent = '⏳ ...';
-            const { error } = await S.client.rpc('set_senior_med_prefs', { p_senior_id: sp.id, p_auto_med: true });
-            autoOpt.disabled = false; manOpt.disabled = false;
-            if (error) { autoOpt.textContent = prevTxt; return alert('⚠️ ' + error.message); }
-            sp.auto_med_reminders = true;
-            await loadFamilyData();
-          });
-          const manOpt = document.createElement('button');
-          manOpt.type = 'button';
-          manOpt.className = !autoOn
-            ? 'tap-btn rounded-xl border-2 border-amber-500 bg-amber-500 px-2 py-2 text-[11px] font-black text-white shadow-sm'
-            : 'tap-btn rounded-xl border border-amber-300 bg-amber-50 px-2 py-2 text-[11px] font-black text-amber-950';
-          manOpt.textContent = (!autoOn ? '✓ ' : '') + (isFr ? '🔔 Manuel (Délégué)' : '🔔 يدوي برنين المفوَّض');
-          manOpt.addEventListener('click', async () => {
-            if (!autoOn) return;
-            autoOpt.disabled = true; manOpt.disabled = true;
-            const prevTxt = manOpt.textContent;
-            manOpt.textContent = '⏳ ...';
-            const { error } = await S.client.rpc('set_senior_med_prefs', { p_senior_id: sp.id, p_auto_med: false });
-            autoOpt.disabled = false; manOpt.disabled = false;
-            if (error) { manOpt.textContent = prevTxt; return alert('⚠️ ' + error.message); }
-            sp.auto_med_reminders = false;
-            await loadFamilyData();
-          });
-          modeGrid.append(autoOpt, manOpt);
-          const toneShortcut = document.createElement('button');
-          toneShortcut.type = 'button';
-          toneShortcut.className = 'tap-btn w-full rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-black text-amber-950';
-          toneShortcut.textContent = isFr ? '🎵 Choisir la sonnerie d\'alerte' : '🎵 اختيار نغمة التنبيه';
-          toneShortcut.addEventListener('click', () => { if ($('ringtoneBtn')) $('ringtoneBtn').click(); });
-          modeBox.append(modeLbl, modeGrid, toneShortcut);
-          mWrap.appendChild(modeBox);
           addSubRow.append(dInp, sInp, newPhBtn, addBtn);
           addRow.append(nInp, addSubRow);
           mWrap.appendChild(addRow);
@@ -2163,6 +2052,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       .subscribe();
     }
     window.CG_ON_FCM_PUSH = () => { checkSeniorVoiceRings(); };
+    window.CG_ON_FCM_OPEN = () => { checkSeniorVoiceRings(); };
     S.initNativeFcm(user.id, 'family');
     S.showActiveAnnouncement('family', user.id);
     connectFamRt();
