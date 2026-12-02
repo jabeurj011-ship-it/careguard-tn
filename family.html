@@ -718,18 +718,23 @@
       activeFamPrevTimer = null;
       if ($('famMedPreviewModal').classList.contains('hidden')) return;
       try { S.stopRingtone(); } catch (_) {}
-      if (m && m.voice_note_url) {
-        try {
-          const au = new Audio(m.voice_note_url);
-          activeFamPrevAudio = au;
-          au.onended = () => { if (activeFamPrevAudio === au) activeFamPrevAudio = null; };
-          au.onerror = () => { if (activeFamPrevAudio === au) activeFamPrevAudio = null; if (S.speakText) S.speakText(fallbackTxt); };
-          const pr = au.play();
-          if (pr && typeof pr.catch === 'function') pr.catch(() => { if (S.speakText) S.speakText(fallbackTxt); });
+      setTimeout(() => {
+        if ($('famMedPreviewModal').classList.contains('hidden')) return;
+        if (S.isRingtonePlaying && S.isRingtonePlaying()) { try { S.stopRingtone(); } catch (_) {} }
+        if (m && m.voice_note_url) {
+          try {
+            const au = new Audio(m.voice_note_url);
+            activeFamPrevAudio = au;
+            window.__cgActiveVoiceAudio = au;
+            au.onended = () => { if (activeFamPrevAudio === au) activeFamPrevAudio = null; };
+            au.onerror = () => { if (activeFamPrevAudio === au) activeFamPrevAudio = null; };
+            const pr = au.play();
+            if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+          } catch (_) {}
           return;
-        } catch (_) {}
-      }
-      if (S.speakText) S.speakText(fallbackTxt);
+        }
+        if (fallbackTxt && S.speakText) S.speakText(fallbackTxt);
+      }, 450);
     }, 2800);
   }
 

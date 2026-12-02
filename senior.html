@@ -551,7 +551,7 @@
     </div>
     <div id="ringStudioList" class="max-h-60 space-y-2 overflow-y-auto pr-0.5"></div>
     <select id="ringPresetSel" class="hidden" aria-label="ringPresetSel">
-      <option value="loud_phone">1</option><option value="urgent_alarm">2</option><option value="classic_bell">3</option>
+      <option value="loud_phone">1</option><option value="classic_bell">3</option>
       <option value="piano_melody">4</option><option value="morning_harp">5</option><option value="high_clarity">6</option>
       <option value="warm_chime">7</option><option value="gentle_flute">8</option><option value="digital_beep">9</option><option value="crystal_pulse">10</option>
       <option value="custom_file">custom</option>
@@ -1070,15 +1070,13 @@
 
   function getNativeRingChannel() {
     const k = localStorage.getItem(S.CONFIG.RINGTONE_KEY) || 'loud_phone';
-    if (k === 'urgent_alarm') return 'careguard_urgent_v3';
-    if (k === 'classic_bell' || k === 'piano_melody' || k === 'morning_harp') return 'careguard_bell_v3';
+        if (k === 'classic_bell' || k === 'piano_melody' || k === 'morning_harp') return 'careguard_bell_v3';
     return 'careguard_med_call_v3';
   }
   function getNativeSoundName() {
     const k = localStorage.getItem(S.CONFIG.RINGTONE_KEY) || 'loud_phone';
     const map = {
       loud_phone: 'careguard_ringtone',
-      urgent_alarm: 'careguard_urgent',
       classic_bell: 'careguard_bell',
       piano_melody: 'careguard_piano',
       morning_harp: 'careguard_harp',
@@ -1263,9 +1261,11 @@
         try { S.stopRingtone(); } catch (_) {}
         setTimeout(() => {
           if ($('medDueModal') && $('medDueModal').classList.contains('hidden')) return;
+          if (S.isRingtonePlaying && S.isRingtonePlaying()) { try { S.stopRingtone(); } catch (_) {} }
           try {
             const au = new Audio(withVoice.voice_note_url);
             activeMedVoiceAudio = au;
+            window.__cgActiveVoiceAudio = au;
             au.onended = () => { if (activeMedVoiceAudio === au) activeMedVoiceAudio = null; };
             au.onerror = () => {
               if (activeMedVoiceAudio === au) activeMedVoiceAudio = null;
@@ -1275,7 +1275,7 @@
               pr.catch(() => {});
             }
           } catch (_) {}
-        }, 250);
+        }, 450);
       }, 3000);
       return;
     }

@@ -410,11 +410,13 @@ let activeAudio = null;
 
   const RINGTONE_STUDIO = [
     { id: 'loud_phone', icon: '📞', ar: 'رنين هاتف كلاسيكي قوي', fr: 'Sonnerie téléphone classique', descAr: 'رنين واضح ومسموع من بعيد', descFr: 'Sonnerie forte et claire' },
-    { id: 'urgent_alarm', icon: '🚨', ar: 'إنذار طوارئ طبي', fr: 'Alarme médicale urgente', descAr: 'نغمة تنبيه عاجلة وعالية', descFr: 'Alerte urgente haute fréquence' },
+    { id: 'family_call', icon: '📱', ar: 'رنّة مكالمة عائلية دافئة', fr: 'Appel familial chaleureux', descAr: 'نغمة مكالمة لطيفة وواضحة', descFr: 'Sonnerie d\'appel douce et claire' },
+    { id: 'marimba_calm', icon: '🎵', ar: 'نغمة مريمبا عصرية', fr: 'Marimba moderne', descAr: 'نغمات خشبية مريحة للأذن', descFr: 'Notes de marimba agréables' },
     { id: 'classic_bell', icon: '🔔', ar: 'جرس دواء هادئ', fr: 'Carillon médicament doux', descAr: 'نغمة جرس لطيفة ومريحة', descFr: 'Mélodie douce et apaisante' },
     { id: 'piano_melody', icon: '🎹', ar: 'معزوفة بيانو دافئة', fr: 'Mélodie piano chaleureuse', descAr: 'نغمات بيانو واضحة وراقية', descFr: 'Notes de piano harmonieuses' },
     { id: 'morning_harp', icon: '🕊️', ar: 'رنّة صباحية لطيفة', fr: 'Harpe matinale douce', descAr: 'أوتار هادئة لتنبيه الصباح', descFr: 'Accords doux pour le matin' },
-    { id: 'high_clarity', icon: '📢', ar: 'منبّه عالي الوضوح', fr: 'Alerte haute clarté', descAr: 'مناسب لضعاف السمع', descFr: 'Idéal pour malentendants' },
+    { id: 'morning_breeze', icon: '🌿', ar: 'نسيم الصباح الهادئ', fr: 'Brise matinale douce', descAr: 'تدرّج موسيقي مريح ومبهج', descFr: 'Mélodie douce et apaisante' },
+    { id: 'high_clarity', icon: '📢', ar: 'منبّه عالي الوضوح', fr: 'Alerte haute clarté', descAr: 'مناسب لضعاف السمع دون إزعاج', descFr: 'Idéal pour malentendants' },
     { id: 'warm_chime', icon: '🎶', ar: 'أجراس شرقية دافئة', fr: 'Carillon oriental chaleureux', descAr: 'نغمة أجراس دافئة ومميّزة', descFr: 'Carillon chaleureux et distinct' },
     { id: 'gentle_flute', icon: '🪈', ar: 'ناي هادئ ومريح', fr: 'Flûte douce et apaisante', descAr: 'لحن ناي لطيف غير مزعج', descFr: 'Mélodie douce de flûte' },
     { id: 'digital_beep', icon: '⌚', ar: 'منبّه رقمي متدرّج', fr: 'Bip numérique progressif', descAr: 'رنّات رقمية واضحة ومتكرّرة', descFr: 'Bips numériques nets' },
@@ -446,11 +448,30 @@ let activeAudio = null;
     for (let i = 0; i < numSamples; i++) {
       const t = i / sr;
       let s = 0;
-      if (mode === 'urgent_alarm') {
-        const cyc = t % 0.6;
-        const f = cyc < 0.3 ? 1046.5 : 1396.9;
-        const env = (cyc % 0.3) < 0.25 ? 0.9 : 0.15;
-        s = env * (0.65 * Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(2 * Math.PI * (f * 1.5) * t));
+      if (mode === 'family_call') {
+        const cyc = t % 2.0;
+        const notes = [659.25, 783.99, 987.77, 1318.51];
+        const idx = Math.min(3, Math.floor(cyc / 0.24));
+        const localT = cyc - idx * 0.24;
+        const env = cyc < 1.35 ? (Math.sin(Math.min(1, localT / 0.04) * Math.PI * 0.5) * Math.exp(-localT * 3.2)) : 0;
+        const f = notes[idx];
+        s = env * (0.7 * Math.sin(2 * Math.PI * f * t) + 0.22 * Math.sin(2 * Math.PI * f * 2 * t));
+      } else if (mode === 'marimba_calm') {
+        const cyc = t % 1.6;
+        const notes = [523.25, 659.25, 783.99, 659.25, 1046.5];
+        const idx = Math.min(4, Math.floor(cyc / 0.25));
+        const localT = cyc - idx * 0.25;
+        const env = cyc < 1.35 ? Math.exp(-localT * 6.5) : 0;
+        const f = notes[idx];
+        s = env * (0.85 * Math.sin(2 * Math.PI * f * t) + 0.15 * Math.sin(2 * Math.PI * f * 4 * t) * Math.exp(-localT * 18));
+      } else if (mode === 'morning_breeze') {
+        const cyc = t % 2.8;
+        const notes = [392.0, 493.88, 587.33, 783.99, 659.25];
+        const idx = Math.min(4, Math.floor(cyc / 0.45));
+        const localT = cyc - idx * 0.45;
+        const env = cyc < 2.4 ? (Math.sin(Math.min(1, localT / 0.08) * Math.PI * 0.5) * Math.exp(-localT * 2.4)) : 0;
+        const f = notes[idx];
+        s = env * (0.72 * Math.sin(2 * Math.PI * f * t) + 0.2 * Math.sin(2 * Math.PI * f * 1.5 * t));
       } else if (mode === 'classic_bell') {
         const cyc = t % 1.5;
         const notes = [523.25, 659.25, 783.99, 1046.5];
@@ -525,7 +546,8 @@ let activeAudio = null;
   function renderRingtoneStudio(containerEl, onPicked) {
     if (!containerEl) return;
     const isFr = getLang() === 'fr';
-    const cur = localStorage.getItem(CONFIG.RINGTONE_KEY) || 'loud_phone';
+    let cur = localStorage.getItem(CONFIG.RINGTONE_KEY) || 'loud_phone';
+    if (cur === 'urgent_alarm') { cur = 'loud_phone'; try { localStorage.setItem(CONFIG.RINGTONE_KEY, 'loud_phone'); } catch (_) {} }
     containerEl.replaceChildren();
     RINGTONE_STUDIO.forEach((r) => {
       const isActive = cur === r.id;
@@ -583,6 +605,10 @@ let activeAudio = null;
       activeSynthOscs.forEach((o) => { try { o.stop(); o.disconnect(); } catch (_) {} });
       activeSynthOscs = [];
     }
+    if (window.__cgActiveVoiceAudio) {
+      try { window.__cgActiveVoiceAudio.pause(); window.__cgActiveVoiceAudio.currentTime = 0; } catch (_) {}
+      window.__cgActiveVoiceAudio = null;
+    }
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
     try {
       if (window.__cgAudioCtx && window.__cgAudioCtx.state === 'running') {
@@ -612,7 +638,8 @@ let activeAudio = null;
     unlockAudioOnce();
     if (navigator.vibrate) { try { navigator.vibrate([500, 200, 500, 200, 700]); } catch (_) {} }
     const cleanOverride = (typeof overrideMode === 'string') ? overrideMode : '';
-    const preset = cleanOverride || localStorage.getItem(CONFIG.RINGTONE_KEY) || 'loud_phone';
+    let preset = cleanOverride || localStorage.getItem(CONFIG.RINGTONE_KEY) || 'loud_phone';
+    if (preset === 'urgent_alarm') { preset = 'loud_phone'; try { localStorage.setItem(CONFIG.RINGTONE_KEY, 'loud_phone'); } catch (_) {} }
     const customUrl = localStorage.getItem('cg_v2_custom_ringtone_url') || '';
     const srcUrl = (preset === 'custom_file' && customUrl) ? customUrl : buildPresetWavUrl(preset);
     try {
@@ -635,14 +662,14 @@ let activeAudio = null;
       const ctx = window.__cgAudioCtx;
       if (!ctx) return;
       const now = ctx.currentTime;
-      const bursts = mode === 'urgent_alarm' ? 8 : 6;
+      const bursts = 6;
       for (let i = 0; i < bursts; i++) {
         const t = now + i * 0.42;
         const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-        o1.type = mode === 'urgent_alarm' ? 'sawtooth' : (mode === 'classic_bell' ? 'triangle' : 'square');
+        o1.type = mode === 'classic_bell' ? 'triangle' : 'sine';
         o2.type = 'triangle';
-        o1.frequency.setValueAtTime(mode === 'urgent_alarm' ? 1046.5 : (mode === 'classic_bell' ? 523.25 : 740), t);
-        o2.frequency.setValueAtTime(mode === 'urgent_alarm' ? 1396.9 : (mode === 'classic_bell' ? 783.99 : 987.77), t);
+        o1.frequency.setValueAtTime(mode === 'classic_bell' ? 523.25 : 740, t);
+        o2.frequency.setValueAtTime(mode === 'classic_bell' ? 783.99 : 987.77, t);
         g.gain.setValueAtTime(0.9, t);
         g.gain.exponentialRampToValueAtTime(0.02, t + 0.36);
         o1.connect(g); o2.connect(g); g.connect(ctx.destination);
@@ -1217,7 +1244,7 @@ function attachVoiceRecorder(btn, onRecorded) {
     TN_GOVERNORATES, detectTnGovernorate, normGov, formatGovLabel,
     openFeedbackModal, showOnboardingModal,
     playStrongRingtone, renderRingtoneStudio, RINGTONE_STUDIO,
-    stopRingtone, speakText, toggleWebPush, initNativeFcm,
+    stopRingtone, isRingtonePlaying: () => !!(activeAudio && !activeAudio.paused) || activeSynthOscs.length > 0, speakText, toggleWebPush, initNativeFcm,
     attachVoiceRecorder, renderChatMessageEl, attachImagePicker,
     formatChatTimestamp, purgeExpiredChatMessages,
     showActiveAnnouncement
