@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v260)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v262)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -211,6 +211,22 @@
 </div>
 
 
+
+<div id="famSeniorModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3">
+  <div class="w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden rounded-[28px] border-2 border-[#B6D8F2] bg-[#F2F8FF] shadow-2xl">
+    <div class="flex items-center justify-between gap-2 bg-white px-4 py-3 border-b border-[#CFE3F5]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="famSenModAv" class="h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-[#B6D8F2] bg-[#0A4D68] flex items-center justify-center text-base font-black text-white"></div>
+        <div class="min-w-0">
+          <h3 id="famSenModName" class="text-base font-black text-[#0A4D68] break-words leading-tight"></h3>
+          <p id="famSenModSub" class="text-[11px] font-bold text-[#4A657A]"></p>
+        </div>
+      </div>
+      <button id="famSenModCloseBtn" type="button" class="tap-btn shrink-0 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-black text-rose-900">✕ إغلاق</button>
+    </div>
+    <div id="famSenModBody" class="flex-1 overflow-y-auto p-3.5 space-y-3"></div>
+  </div>
+</div>
 <input id="famEditPillPhotoInp" type="file" accept="image/*" class="hidden" />
 <input id="famNewPillPhotoInp" type="file" accept="image/*" class="hidden" />
 <div id="famMedPreviewModal" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#0A3D2A] via-[#0A4D68] to-[#082E20] px-6 py-10 text-center text-white">
@@ -405,6 +421,45 @@
         details: details || null
       });
     } catch (_) {}
+  }
+  let activeFamSeniorId = null;
+  function openFamSeniorModal(sp, batPct, takenCnt, totalMeds, water, cardContent) {
+    activeFamSeniorId = sp.id;
+    const isFr = S.getLang() === 'fr';
+    const av = $('famSenModAv');
+    if (av) {
+      av.replaceChildren();
+      if (sp.avatar_url) {
+        const img = document.createElement('img');
+        img.src = sp.avatar_url; img.className = 'h-full w-full object-cover';
+        av.appendChild(img);
+      } else {
+        av.textContent = (sp.display_name || 'S').charAt(0).toUpperCase();
+      }
+    }
+    if ($('famSenModName')) $('famSenModName').textContent = sp.display_name || (isFr ? 'Senior' : 'المسنّ');
+    if ($('famSenModSub')) $('famSenModSub').textContent = `🔋 ${batPct} • 💊 ${takenCnt}/${totalMeds} • 💧 ${water}/8`;
+    if ($('famSenModCloseBtn')) $('famSenModCloseBtn').textContent = isFr ? '✕ Fermer' : '✕ إغلاق';
+    const body = $('famSenModBody');
+    if (body) {
+      body.replaceChildren();
+      body.appendChild(cardContent);
+    }
+    if ($('famSeniorModal')) $('famSeniorModal').classList.remove('hidden');
+  }
+  if ($('famSenModCloseBtn')) {
+    $('famSenModCloseBtn').addEventListener('click', () => {
+      activeFamSeniorId = null;
+      if ($('famSeniorModal')) $('famSeniorModal').classList.add('hidden');
+    });
+  }
+  if ($('famSeniorModal')) {
+    $('famSeniorModal').addEventListener('click', (e) => {
+      if (e.target === $('famSeniorModal')) {
+        activeFamSeniorId = null;
+        $('famSeniorModal').classList.add('hidden');
+      }
+    });
   }
   let famEditingPillMedId = null;
   let famPendingNewPillUrl = '';
@@ -1235,7 +1290,56 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
         });
       }
       card.appendChild(voiceRingBtn);
-      box.appendChild(card);
+
+      // Compact summary tile in main seniorsList (click to open floating modal)
+      card.className = 'space-y-3';
+      if (top && top.parentNode === card) card.removeChild(top);
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'tap-btn w-full cg-card p-3.5 flex items-center justify-between gap-3 text-start hover:border-[#0A4D68]/50 transition';
+      const tLeft = document.createElement('div');
+      tLeft.className = 'flex items-center gap-3 min-w-0 flex-1';
+      const tAv = av.cloneNode(true);
+      const tInfo = document.createElement('div');
+      tInfo.className = 'min-w-0 flex-1 space-y-1';
+      const tTopRow = document.createElement('div');
+      tTopRow.className = 'flex flex-wrap items-center gap-1.5';
+      const tName = document.createElement('span');
+      tName.className = 'text-base font-black text-[#0B2538] break-words';
+      tName.textContent = sp.display_name || (isFr ? 'Senior' : 'المسنّ');
+      tTopRow.appendChild(tName);
+      if (canEditMeds) {
+        const dTag = document.createElement('span');
+        dTag.className = 'rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-[#0A4D68]';
+        dTag.textContent = isFr ? '💊 Délégué' : '💊 مفوَّض';
+        tTopRow.appendChild(dTag);
+      }
+      if (hasUnread) {
+        const uTag = document.createElement('span');
+        uTag.className = 'rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse';
+        uTag.textContent = isFr ? '🔴 Message' : '🔴 رسالة';
+        tTopRow.appendChild(uTag);
+      }
+      const tStats = document.createElement('p');
+      tStats.className = 'text-xs font-bold text-[#4A657A]';
+      const takenNowCnt = meds.filter((m) => takenSet.has(m.id)).length;
+      tStats.textContent = `🔋 ${batPct} • 💊 ${takenNowCnt}/${meds.length} • 💧 ${water}/8`;
+      const tOk = document.createElement('p');
+      tOk.className = 'text-[11px] font-extrabold text-[#0A4D68]';
+      tOk.textContent = isFr ? `💚 Confirmé à ${lastChk}` : `💚 آخر تأكيد: ${lastChk}`;
+      tInfo.append(tTopRow, tStats, tOk);
+      tLeft.append(tAv, tInfo);
+
+      const tOpenPill = document.createElement('span');
+      tOpenPill.className = 'shrink-0 rounded-2xl bg-[#E8F4FD] border border-[#B6D8F2] px-3 py-2 text-xs font-black text-[#0A4D68]';
+      tOpenPill.textContent = isFr ? 'Ouvrir ←' : 'فتح ←';
+      tile.append(tLeft, tOpenPill);
+
+      tile.addEventListener('click', () => openFamSeniorModal(sp, batPct, takenNowCnt, meds.length, water, card));
+      if (activeFamSeniorId === sp.id) {
+        openFamSeniorModal(sp, batPct, takenNowCnt, meds.length, water, card);
+      }
+      box.appendChild(tile);
     });
 
     $('alertsCnt').textContent = String(totalAlerts);
