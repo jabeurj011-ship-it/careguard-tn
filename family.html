@@ -1408,7 +1408,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       const voiceRingBtn = document.createElement('button');
       voiceRingBtn.type = 'button';
       voiceRingBtn.className = 'tap-btn w-full rounded-2xl border-2 border-violet-300 bg-violet-50 px-3 py-2.5 text-sm font-black text-violet-950 shadow-sm';
-      const vrDefaultTxt = isFr ? '🎙️ Envoyer un message vocal avec sonnerie directe' : '🎙️ إرسال صوت برنين مباشر للمسنّ (دون رسالة دردشة)';
+      const vrDefaultTxt = isFr ? '🎙️ Envoyer un message vocal avec sonnerie directe' : '🎙️ إرسال صوت برنين مباشر للمسنّ (يُحفظ 24 ساعة)';
       voiceRingBtn.textContent = vrDefaultTxt;
       if (S.attachVoiceRecorder) {
         S.attachVoiceRecorder(voiceRingBtn, async (audioData) => {
