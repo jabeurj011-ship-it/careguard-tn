@@ -1734,7 +1734,7 @@
           const matchedMeds = ex.medId ? meds.filter((m) => m.id === ex.medId) : meds.filter((m) => !takenMap.has(m.id) && isMedDueNow(m));
           showMedDueModalVisuals(matchedMeds, nm, tm);
           S.playStrongRingtone();
-          playMedVoiceOrTts(matchedMeds, S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${nm}` : `حَانَ وَقْتُ الدَّوَاءِ: ${nm}`);
+          playMedVoiceOrTts(matchedMeds, matchedMeds.some((x) => x && x.voice_note_url) ? '' : (S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${nm}` : `حَانَ وَقْتُ الدَّوَاءِ: ${nm}`));
         });
       }
       const pend = LN ? await LN.getPending() : null;
@@ -1976,6 +1976,7 @@
   }
 
   async function checkDueMeds() {
+    if (Date.now() < voiceCallSilenceUntil) return;
     if (await isPhoneInCall()) {
       setTimeout(() => { checkDueMeds(); }, 30000);
       return;
@@ -2028,7 +2029,7 @@
     const names = due.map((m) => m.name).join(' + ');
     showMedDueModalVisuals(due, names, due[0].dosage || '');
     S.playStrongRingtone();
-    playMedVoiceOrTts(due, S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${names}` : `حَانَ وَقْتُ الدَّوَاءِ: ${names}`);
+    playMedVoiceOrTts(due, due.some((x) => x && x.voice_note_url) ? '' : (S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${names}` : `حَانَ وَقْتُ الدَّوَاءِ: ${names}`));
   }
 
   $('medDueTakeBtn').addEventListener('click', () => {
@@ -4085,6 +4086,21 @@
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'care_direct_messages' }, (p) => { if (p.new && p.new.sender_user_id !== user.id && p.new.message_text !== '🎙️ صوت برنين مباشر' && Date.now() >= voiceCallSilenceUntil) S.playStrongRingtone(); if (!p.new || p.new.channel === dmChannel) loadDirectMessages(); refreshUnreadBadge(); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'med_remote_rings' }, async (p) => {
           await handleRemoteRingRow(p && p.new);
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'senior_profiles' }, (p) => {
+          if (!p || !p.new || (seniorId && p.new.id !== seniorId)) return;
+          const oldAuto = isAutoMedRemindersEnabled();
+          if (seniorProfile) Object.assign(seniorProfile, p.new);
+          if (typeof p.new.auto_med_reminders === 'boolean') {
+            localStorage.setItem('cg_v2_auto_med_reminders', p.new.auto_med_reminders ? '1' : '0');
+            syncMedAutoModeUI();
+            if (oldAuto !== p.new.auto_med_reminders) syncNativeMedAlarms();
+          }
+          if (typeof p.new.show_pill_photos === 'boolean') {
+            localStorage.setItem('cg_v2_pill_photos', p.new.show_pill_photos ? '1' : '0');
+            syncPillPhotoToggleUI();
+            renderMeds();
+          }
         })
         .subscribe();
     }

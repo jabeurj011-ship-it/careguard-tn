@@ -608,6 +608,7 @@ let activeAudio = null;
     } catch (_) {}
     if (myEpoch !== ringtoneEpoch) return;
     stopRingtone();
+    const playEpoch = ringtoneEpoch;
     unlockAudioOnce();
     if (navigator.vibrate) { try { navigator.vibrate([500, 200, 500, 200, 700]); } catch (_) {} }
     const cleanOverride = (typeof overrideMode === 'string') ? overrideMode : '';
@@ -615,12 +616,17 @@ let activeAudio = null;
     const customUrl = localStorage.getItem('cg_v2_custom_ringtone_url') || '';
     const srcUrl = (preset === 'custom_file' && customUrl) ? customUrl : buildPresetWavUrl(preset);
     try {
-      activeAudio = new Audio(srcUrl);
-      activeAudio.volume = 1.0;
-      activeAudio.play().catch(() => playSynth(preset));
+      const curAud = new Audio(srcUrl);
+      activeAudio = curAud;
+      curAud.volume = 1.0;
+      curAud.play().catch((err) => {
+        if (playEpoch !== ringtoneEpoch || activeAudio !== curAud) return;
+        if (err && err.name === 'AbortError') return;
+        playSynth(preset);
+      });
       activeStopTimer = setTimeout(stopRingtone, 9000);
     } catch (_) {
-      playSynth(preset);
+      if (playEpoch === ringtoneEpoch) playSynth(preset);
     }
   }
   function playSynth(mode) {
