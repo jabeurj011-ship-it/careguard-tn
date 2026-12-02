@@ -36,7 +36,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-xl font-extrabold leading-tight tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v263)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v265)</p>
       </div>
     </div>
   </div>
@@ -57,11 +57,14 @@
   <section id="secHome" class="space-y-3.5">
     <!-- Modern Rounded-Square Portrait Hero Card -->
     <div class="rounded-[28px] border border-[#CFE3F5] bg-white p-4 shadow-[0_10px_28px_-12px_rgba(14,90,62,0.18)] flex items-start gap-3.5">
-      <div class="relative shrink-0">
-        <div id="heroAvatar" class="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#E6F2EC] bg-[#DCE6DA] text-3xl font-black text-[#0A4D68] shadow-sm">م</div>
-        <span class="absolute -bottom-1.5 -left-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#0A4D68] text-white shadow">
-          <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0112 6.5 5.5 5.5 0 0121.5 12C19 16.5 12 21 12 21z"/></svg>
-        </span>
+      <div class="flex flex-col items-center shrink-0 w-24">
+        <div class="relative shrink-0">
+          <div id="heroAvatar" class="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#E6F2EC] bg-[#DCE6DA] text-3xl font-black text-[#0A4D68] shadow-sm">م</div>
+          <span class="absolute -bottom-1.5 -left-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#0A4D68] text-white shadow">
+            <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0112 6.5 5.5 5.5 0 0121.5 12C19 16.5 12 21 12 21z"/></svg>
+          </span>
+        </div>
+        <p id="heroFamBadge" class="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1 text-center text-[10px] font-black text-[#4A657A] leading-tight break-words">غير مرتبط بعائلة</p>
       </div>
       <div class="min-w-0 flex-1 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
@@ -668,7 +671,7 @@
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     if ($('srSpaceLbl')) $('srSpaceLbl').textContent = isFr ? 'Espace Senior' : 'فضاء المسنّ';
     if ($('srVoiceRingFamilyBtn')) $('srVoiceRingFamilyBtn').textContent = isFr ? '🎙️ Envoyer un vocal avec sonnerie directe à la famille' : '🎙️ أرسل صوتاً برنين مباشر للعائلة';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v263)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v265)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -763,6 +766,7 @@
     seniorId = seniorProfile.id;
     renderSeniorHeader();
     loadLastCheckIn();
+    loadApprovedFamilyBadge();
   }
 
   function formatCheckInText(iso) {
@@ -2325,6 +2329,29 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  async function loadApprovedFamilyBadge() {
+    const el = $('heroFamBadge');
+    if (!el || !seniorId) return;
+    const isFr = S.getLang() === 'fr';
+    try {
+      const { data } = await S.client
+        .from('senior_care_links')
+        .select('requester_name, care_category')
+        .eq('senior_id', seniorId)
+        .eq('role_type', 'family')
+        .eq('status', 'approved');
+      if (data && data.length) {
+        const names = data.map((x) => (x.requester_name || '').trim()).filter(Boolean);
+        const uniq = Array.from(new Set(names));
+        el.className = 'mt-2 w-full rounded-xl border border-emerald-300 bg-emerald-50 px-1.5 py-1 text-center text-[10px] font-black text-[#0A4D68] leading-tight break-words';
+        el.textContent = (isFr ? '👨‍👩‍👧 Lié à la famille' : '👨‍👩‍👧 مرتبط بالعائلة') + (uniq.length ? (': ' + uniq.slice(0, 2).join('، ')) : ' ✓');
+      } else {
+        el.className = 'mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-1 text-center text-[10px] font-black text-[#4A657A] leading-tight break-words';
+        el.textContent = isFr ? 'Non lié à une famille' : 'غير مرتبط بعائلة';
+      }
+    } catch (_) {}
+  }
+
   // Pending Care Links
   async function loadPendingLinks() {
     if (!seniorId) return;
@@ -2343,7 +2370,7 @@
       const row = document.createElement('div'); row.className = 'flex items-center justify-between gap-2 rounded-xl bg-white p-2.5 text-xs font-black';
       const lbl = document.createElement('span'); lbl.textContent = lk.role_type === 'nurse' ? ('🩺 طلب ربط من ممرض' + (lk.requester_name ? ': ' + lk.requester_name : '')) : ('👨‍👩‍👧 طلب ربط من العائلة' + (lk.requester_name ? ': ' + lk.requester_name : ''));
       const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'rounded-lg bg-[#0A4D68] px-3 py-1 text-white'; ok.textContent = 'قبول ✓';
-      ok.addEventListener('click', async () => { await S.client.from('senior_care_links').update({ status: 'approved' }).eq('id', lk.id); loadPendingLinks(); loadMedDelegation(); });
+      ok.addEventListener('click', async () => { await S.client.from('senior_care_links').update({ status: 'approved' }).eq('id', lk.id); loadPendingLinks(); loadApprovedFamilyBadge(); loadMedDelegation(); });
       row.append(lbl, ok); list.appendChild(row);
     });
     box.classList.remove('hidden');
@@ -3610,6 +3637,19 @@
         triggered_by_user_id: user.id,
         triggered_by_name: (seniorProfile && seniorProfile.display_name) || 'المسنّ'
       });
+      if (!error) {
+        try {
+          await S.client.from('care_direct_messages').insert({
+            senior_id: seniorId,
+            sender_user_id: user.id,
+            sender_name: (seniorProfile && seniorProfile.display_name) || 'المسنّ',
+            sender_role: 'senior',
+            channel: 'family',
+            message_text: '🎙️ صوت برنين مباشر',
+            audio_data: audioData
+          });
+        } catch (_) {}
+      }
       btn.disabled = false;
       if (error) {
         btn.textContent = defTxt;
@@ -3634,7 +3674,7 @@
           loadVisitBanner(),
           loadDirectMessages(),
           refreshUnreadBadge(),
-          loadPendingLinks(),
+          loadPendingLinks(), loadApprovedFamilyBadge(),
           typeof loadMedDelegation === 'function' ? loadMedDelegation() : Promise.resolve()
         ]);
         btn.textContent = isFr ? '✓ À jour' : '✓ تم التحيين';
@@ -3932,7 +3972,7 @@
       if (rtCh || document.hidden) return;
       rtCh = S.client.channel('cg-v2-senior-' + user.id)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'nurse_visit_requests', filter: 'requester_user_id=eq.' + user.id }, () => { S.playStrongRingtone(); loadVisitBanner(); })
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'care_direct_messages' }, (p) => { if (p.new && p.new.sender_user_id !== user.id) S.playStrongRingtone(); if (!p.new || p.new.channel === dmChannel) loadDirectMessages(); refreshUnreadBadge(); })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'care_direct_messages' }, (p) => { if (p.new && p.new.sender_user_id !== user.id && p.new.message_text !== '🎙️ صوت برنين مباشر') S.playStrongRingtone(); if (!p.new || p.new.channel === dmChannel) loadDirectMessages(); refreshUnreadBadge(); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'med_remote_rings' }, async (p) => {
           await handleRemoteRingRow(p && p.new);
         })

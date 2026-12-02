@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v264)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v265)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -133,6 +133,29 @@
   </section>
   <!-- TAB 4: FAMILY SETTINGS -->
   <section id="secSet" class="hidden space-y-3.5">
+    <div class="cg-card p-4 space-y-2.5">
+      <h2 id="famProfHeading" class="text-lg font-black text-[#0A4D68]">👤 بياناتي الشخصية (العائلة)</h2>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <input id="famProfNameIn" type="text" placeholder="الاسم واللقب *" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold" aria-label="الاسم واللقب" />
+        <input id="famProfPhoneIn" type="tel" dir="ltr" placeholder="رقم الهاتف (+216...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold" aria-label="رقم الهاتف" />
+        <select id="famProfRelSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2 text-xs font-bold" aria-label="صلة القرابة">
+          <option value="ابن">ابن</option>
+          <option value="ابنة">ابنة</option>
+          <option value="زوج/ة">زوج/ة</option>
+          <option value="أخ">أخ</option>
+          <option value="أخت">أخت</option>
+          <option value="حفيد/ة">حفيد/ة</option>
+          <option value="قريب">قريب</option>
+        </select>
+        <input id="famProfAddrIn" type="text" placeholder="العنوان / المدينة (مثلاً: قابس)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold" aria-label="العنوان" />
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CFE3F5] bg-[#F2F8FF] px-3 py-2">
+        <span id="famProfGpsTxt" class="text-[11px] font-bold text-[#4A657A]">📍 الموقع: غير محدد بعد</span>
+        <button id="famProfGpsBtn" type="button" class="tap-btn rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white">📍 تحديد موقعي</button>
+      </div>
+      <button id="famProfSaveBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-2.5 text-sm font-black text-white shadow-sm">✓ حفظ بياناتي</button>
+      <p id="famProfStatus" class="hidden text-center text-xs font-black text-[#0A4D68]"></p>
+    </div>
     <div class="cg-card p-4 space-y-3">
       <h2 id="famSetHeading" class="text-lg font-black text-[#0A4D68]">⚙️ الإعدادات والتنبيهات</h2>
       <button id="famSetPushBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-base font-extrabold text-rose-900">
@@ -1096,22 +1119,46 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             loadFamilyData();
           });
           mWrap.appendChild(togglePillBtn);
-          const toggleAutoBtn = document.createElement('button');
-          toggleAutoBtn.type = 'button';
           const autoOn = sp.auto_med_reminders !== false;
-          toggleAutoBtn.className = autoOn
-            ? 'w-full rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-black text-[#0A4D68]'
-            : 'w-full rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-black text-amber-950';
-          toggleAutoBtn.textContent = autoOn
-            ? (isFr ? '⏰ Mode rappel : Automatique (App) ✓ — Cliquer pour passer au manuel' : '⏰ وضع التذكير: تلقائي من التطبيق ✓ (اضغط للتبديل إلى الرنين اليدوي فقط)')
-            : (isFr ? '🔔 Mode rappel : Manuel par vous uniquement — Cliquer pour automatique' : '🔔 وضع التذكير: يدوي برنين المفوَّض فقط (اضغط للتبديل إلى التلقائي)');
-          toggleAutoBtn.addEventListener('click', async () => {
-            const nxt = !(sp.auto_med_reminders !== false);
-            const { error } = await S.client.from('senior_profiles').update({ auto_med_reminders: nxt }).eq('id', sp.id);
+          const modeBox = document.createElement('div');
+          modeBox.className = 'rounded-xl border border-[#CFE3F5] bg-white p-2 space-y-1.5';
+          const modeLbl = document.createElement('p');
+          modeLbl.className = 'text-[11px] font-black text-[#0A4D68]';
+          modeLbl.textContent = isFr ? '⏰ Choisir le mode de rappel des médicaments :' : '⏰ اختر طريقة التذكير بالدواء (محدّد مسبقاً):';
+          const modeGrid = document.createElement('div');
+          modeGrid.className = 'grid grid-cols-2 gap-1.5';
+          const autoOpt = document.createElement('button');
+          autoOpt.type = 'button';
+          autoOpt.className = autoOn
+            ? 'tap-btn rounded-xl border-2 border-emerald-500 bg-emerald-600 px-2 py-2 text-[11px] font-black text-white shadow-sm'
+            : 'tap-btn rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2 py-2 text-[11px] font-black text-[#0A4D68]';
+          autoOpt.textContent = (autoOn ? '✓ ' : '') + (isFr ? '⏰ Automatique (App)' : '⏰ تلقائي من التطبيق');
+          autoOpt.addEventListener('click', async () => {
+            if (autoOn) return;
+            const { error } = await S.client.from('senior_profiles').update({ auto_med_reminders: true }).eq('id', sp.id);
             if (error) return alert('⚠️ ' + error.message);
             loadFamilyData();
           });
-          mWrap.appendChild(toggleAutoBtn);
+          const manOpt = document.createElement('button');
+          manOpt.type = 'button';
+          manOpt.className = !autoOn
+            ? 'tap-btn rounded-xl border-2 border-amber-500 bg-amber-500 px-2 py-2 text-[11px] font-black text-white shadow-sm'
+            : 'tap-btn rounded-xl border border-amber-300 bg-amber-50 px-2 py-2 text-[11px] font-black text-amber-950';
+          manOpt.textContent = (!autoOn ? '✓ ' : '') + (isFr ? '🔔 Manuel (Délégué)' : '🔔 يدوي برنين المفوَّض');
+          manOpt.addEventListener('click', async () => {
+            if (!autoOn) return;
+            const { error } = await S.client.from('senior_profiles').update({ auto_med_reminders: false }).eq('id', sp.id);
+            if (error) return alert('⚠️ ' + error.message);
+            loadFamilyData();
+          });
+          modeGrid.append(autoOpt, manOpt);
+          const toneShortcut = document.createElement('button');
+          toneShortcut.type = 'button';
+          toneShortcut.className = 'tap-btn w-full rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-black text-amber-950';
+          toneShortcut.textContent = isFr ? '🎵 Choisir la sonnerie d\'alerte' : '🎵 اختيار نغمة التنبيه';
+          toneShortcut.addEventListener('click', () => { if ($('ringtoneBtn')) $('ringtoneBtn').click(); });
+          modeBox.append(modeLbl, modeGrid, toneShortcut);
+          mWrap.appendChild(modeBox);
           addSubRow.append(dInp, sInp, newPhBtn, addBtn);
           addRow.append(nInp, addSubRow);
           mWrap.appendChild(addRow);
@@ -1304,6 +1351,19 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             triggered_by_user_id: user.id,
             triggered_by_name: getFamActorName()
           });
+          if (!error) {
+            try {
+              await S.client.from('care_direct_messages').insert({
+                senior_id: sp.id,
+                sender_user_id: user.id,
+                sender_name: getFamActorName(),
+                sender_role: 'family',
+                channel: 'family',
+                message_text: '🎙️ صوت برنين مباشر',
+                audio_data: audioData
+              });
+            } catch (_) {}
+          }
           voiceRingBtn.disabled = false;
           if (error) {
             voiceRingBtn.textContent = vrDefaultTxt;
@@ -1583,6 +1643,71 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
   $('navHome').addEventListener('click', () => switchTab('home'));
   $('navAlerts').addEventListener('click', () => switchTab('alerts'));
   $('navNurse').addEventListener('click', () => switchTab('nurse'));
+    let famProfLat = null, famProfLng = null;
+  function loadFamPersonalProfile() {
+    if (!user) return;
+    const meta = user.user_metadata || {};
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('cg_v2_fam_prof_' + user.id) || '{}') || {}; } catch (_) {}
+    const nm = saved.full_name || meta.full_name || '';
+    const ph = saved.phone || meta.phone || '';
+    const rl = saved.relation || meta.relation || 'ابن';
+    const ad = saved.address || meta.address || '';
+    famProfLat = saved.lat || meta.lat || null;
+    famProfLng = saved.lng || meta.lng || null;
+    if ($('famProfNameIn')) $('famProfNameIn').value = nm;
+    if ($('famProfPhoneIn')) $('famProfPhoneIn').value = ph;
+    if ($('famProfRelSel') && rl) $('famProfRelSel').value = rl;
+    if ($('famProfAddrIn')) $('famProfAddrIn').value = ad;
+    if (ph && $('famPhoneIn') && !$('famPhoneIn').value) $('famPhoneIn').value = ph;
+    if (rl && $('linkRelationSel')) $('linkRelationSel').value = rl;
+    if ($('famProfGpsTxt')) {
+      $('famProfGpsTxt').textContent = (famProfLat && famProfLng)
+        ? `📍 الموقع محدّد (${Number(famProfLat).toFixed(4)}, ${Number(famProfLng).toFixed(4)})`
+        : '📍 الموقع: غير محدد بعد';
+    }
+  }
+  if ($('famProfGpsBtn')) {
+    $('famProfGpsBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) return alert('الموقع الجغرافي غير مدعوم.');
+      $('famProfGpsBtn').textContent = '⏳...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          famProfLat = pos.coords.latitude; famProfLng = pos.coords.longitude;
+          if ($('famProfGpsTxt')) $('famProfGpsTxt').textContent = `📍 الموقع محدّد (${famProfLat.toFixed(4)}, ${famProfLng.toFixed(4)})`;
+          $('famProfGpsBtn').textContent = '✓ تم التحديد';
+          setTimeout(() => { $('famProfGpsBtn').textContent = '📍 تحديد موقعي'; }, 2000);
+        },
+        () => {
+          $('famProfGpsBtn').textContent = '📍 تحديد موقعي';
+          alert('⚠️ تعذر قراءة الموقع — فعّل الـ GPS وأعد المحاولة.');
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    });
+  }
+  if ($('famProfSaveBtn')) {
+    $('famProfSaveBtn').addEventListener('click', async () => {
+      if (!user) return;
+      const full_name = ($('famProfNameIn').value || '').trim();
+      const phone = ($('famProfPhoneIn').value || '').trim();
+      const relation = ($('famProfRelSel').value || 'ابن').trim();
+      const address = ($('famProfAddrIn').value || '').trim();
+      if (!full_name) return alert('⚠️ يرجى كتابة الاسم واللقب أولاً.');
+      const profObj = { full_name, phone, relation, address, lat: famProfLat, lng: famProfLng };
+      try { localStorage.setItem('cg_v2_fam_prof_' + user.id, JSON.stringify(profObj)); } catch (_) {}
+      try { await S.client.auth.updateUser({ data: profObj }); } catch (_) {}
+      try { await S.client.from('profiles').update({ full_name }).eq('id', user.id); } catch (_) {}
+      if (phone && $('famPhoneIn')) $('famPhoneIn').value = phone;
+      if (relation && $('linkRelationSel')) $('linkRelationSel').value = relation;
+      const st = $('famProfStatus');
+      if (st) {
+        st.textContent = '✓ تم حفظ بياناتك بنجاح!';
+        st.classList.remove('hidden');
+        setTimeout(() => st.classList.add('hidden'), 3000);
+      }
+    });
+  }
   if ($('navSet')) $('navSet').addEventListener('click', () => switchTab('settings'));
   if ($('famSetRingBtn')) $('famSetRingBtn').addEventListener('click', () => { if ($('ringtoneBtn')) $('ringtoneBtn').click(); });
   if ($('famSetTestRingBtn')) $('famSetTestRingBtn').addEventListener('click', () => { S.playStrongRingtone(); });
@@ -1619,7 +1744,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     const orig = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = isFr ? '⏳ Actualisation...' : '⏳ جاري التحيين...'; }
     try {
-      await loadFamilyData();
+      loadFamPersonalProfile();
+    await loadFamilyData();
       if (btn) btn.textContent = isFr ? '✓ À jour' : '✓ تم التحيين';
     } catch (_) {
       if (btn) btn.textContent = isFr ? '⚠️ Réessayer' : '⚠️ أعد المحاولة';
@@ -1913,7 +2039,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'care_direct_messages' }, (p) => {
         if (!p.new || p.new.channel !== 'family') return;
-        if (p.new.sender_user_id !== user.id) S.playStrongRingtone();
+        if (p.new.sender_user_id !== user.id && p.new.message_text !== '🎙️ صوت برنين مباشر') S.playStrongRingtone();
         loadFamilyData();
         if (!$('chatModal').classList.contains('hidden')) loadChat();
       })
