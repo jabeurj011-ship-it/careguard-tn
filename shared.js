@@ -569,12 +569,19 @@ let activeAudio = null;
     });
   }
 
+  let ringtoneEpoch = 0;
+  let activeSynthOscs = [];
   function stopRingtone() {
+    ringtoneEpoch++;
     if (speechRestoreTimer) { clearTimeout(speechRestoreTimer); speechRestoreTimer = null; }
     if (activeStopTimer) { clearTimeout(activeStopTimer); activeStopTimer = null; }
     if (activeAudio) {
       try { activeAudio.muted = true; activeAudio.volume = 0; activeAudio.pause(); activeAudio.currentTime = 0; } catch (_) {}
       activeAudio = null;
+    }
+    if (activeSynthOscs.length) {
+      activeSynthOscs.forEach((o) => { try { o.stop(); o.disconnect(); } catch (_) {} });
+      activeSynthOscs = [];
     }
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
     try {
@@ -589,14 +596,17 @@ let activeAudio = null;
     } catch (_) {}
   }
   async function playStrongRingtone(overrideMode) {
+    const myEpoch = ++ringtoneEpoch;
     try {
       const Cap = window.Capacitor;
       const NA = Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
       if (!overrideMode && NA && typeof NA.isInCall === 'function') {
         const st = await Promise.race([NA.isInCall(), new Promise((r) => setTimeout(() => r(null), 600))]);
+        if (myEpoch !== ringtoneEpoch) return;
         if (st && st.inCall) return;
       }
     } catch (_) {}
+    if (myEpoch !== ringtoneEpoch) return;
     stopRingtone();
     unlockAudioOnce();
     if (navigator.vibrate) { try { navigator.vibrate([500, 200, 500, 200, 700]); } catch (_) {} }
@@ -630,6 +640,7 @@ let activeAudio = null;
         g.gain.setValueAtTime(0.9, t);
         g.gain.exponentialRampToValueAtTime(0.02, t + 0.36);
         o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+        activeSynthOscs.push(o1, o2);
         o1.start(t); o2.start(t); o1.stop(t + 0.38); o2.stop(t + 0.38);
       }
     } catch (_) {}
@@ -831,7 +842,12 @@ let activeAudio = null;
         } catch (_) {}
       });
       PN.addListener('pushNotificationReceived', (notif) => {
-        try { playStrongRingtone(); } catch (_) {}
+        const d = (notif && notif.data) || {};
+        const suppressed = window.__cgSuppressNextFcmRingUntil && Date.now() < window.__cgSuppressNextFcmRingUntil;
+        const isRemoteRingPush = d.kind === 'med_remote_ring';
+        if (!suppressed && !isRemoteRingPush) {
+          try { playStrongRingtone(); } catch (_) {}
+        }
         try { if (typeof window.CG_ON_FCM_PUSH === 'function') window.CG_ON_FCM_PUSH(notif); } catch (_) {}
       });
       PN.addListener('pushNotificationActionPerformed', (action) => {

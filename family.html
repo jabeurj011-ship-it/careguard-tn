@@ -2098,6 +2098,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     function handleSeniorVoiceRow(row) {
       if (!row || !row.id || row.medication_name !== '__SENIOR_VOICE_CALL__') return;
       famVoiceCallSilenceUntil = Date.now() + 25000;
+      window.__cgSuppressNextFcmRingUntil = Date.now() + 25000;
       stopFamPrevAudio();
       const linkedIds = new Set((linkedCards || []).filter((x) => x.kind === 'approved' && x.sp).map((x) => x.sp.id));
       if (linkedIds.size && !linkedIds.has(row.senior_id)) return;
@@ -2156,6 +2157,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       })
       .subscribe();
     }
+    window.CG_ON_FCM_PUSH = () => { checkSeniorVoiceRings(); };
     S.initNativeFcm(user.id, 'family');
     S.showActiveAnnouncement('family', user.id);
     connectFamRt();
