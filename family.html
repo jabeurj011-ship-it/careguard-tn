@@ -1188,9 +1188,11 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             : (isFr ? '📷 Photo du comprimé au rappel: Désactivé' : '📷 عرض صورة الحبة عند التنبيه: متوقف');
           togglePillBtn.addEventListener('click', async () => {
             const nxt = !(sp.show_pill_photos !== false);
-            const { error } = await S.client.from('senior_profiles').update({ show_pill_photos: nxt }).eq('id', sp.id);
+            togglePillBtn.disabled = true;
+            const { error } = await S.client.rpc('set_senior_med_prefs', { p_senior_id: sp.id, p_show_pill_photos: nxt });
+            togglePillBtn.disabled = false;
             if (error) return alert('⚠️ ' + error.message);
-            loadFamilyData();
+            await loadFamilyData();
           });
           mWrap.appendChild(togglePillBtn);
           const autoOn = sp.auto_med_reminders !== false;
@@ -1209,9 +1211,11 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           autoOpt.textContent = (autoOn ? '✓ ' : '') + (isFr ? '⏰ Automatique (App)' : '⏰ تلقائي من التطبيق');
           autoOpt.addEventListener('click', async () => {
             if (autoOn) return;
-            const { error } = await S.client.from('senior_profiles').update({ auto_med_reminders: true }).eq('id', sp.id);
+            autoOpt.disabled = true; manOpt.disabled = true;
+            const { error } = await S.client.rpc('set_senior_med_prefs', { p_senior_id: sp.id, p_auto_med: true });
+            autoOpt.disabled = false; manOpt.disabled = false;
             if (error) return alert('⚠️ ' + error.message);
-            loadFamilyData();
+            await loadFamilyData();
           });
           const manOpt = document.createElement('button');
           manOpt.type = 'button';
@@ -1221,9 +1225,11 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           manOpt.textContent = (!autoOn ? '✓ ' : '') + (isFr ? '🔔 Manuel (Délégué)' : '🔔 يدوي برنين المفوَّض');
           manOpt.addEventListener('click', async () => {
             if (!autoOn) return;
-            const { error } = await S.client.from('senior_profiles').update({ auto_med_reminders: false }).eq('id', sp.id);
+            autoOpt.disabled = true; manOpt.disabled = true;
+            const { error } = await S.client.rpc('set_senior_med_prefs', { p_senior_id: sp.id, p_auto_med: false });
+            autoOpt.disabled = false; manOpt.disabled = false;
             if (error) return alert('⚠️ ' + error.message);
-            loadFamilyData();
+            await loadFamilyData();
           });
           modeGrid.append(autoOpt, manOpt);
           const toneShortcut = document.createElement('button');
