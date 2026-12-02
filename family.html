@@ -1156,7 +1156,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             const tm = (dInp.value || '').trim();
             if (!nm) return;
             if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(tm)) return alert(isFr ? '⚠️ Veuillez indiquer une heure valide (HH:MM).' : '⚠️ يرجى اختيار توقيت صحيح.');
-            const checkedFam = filterDuplicateMedRows([{ name: nm, dosage: tm }], spMeds, isFr);
+            const checkedFam = filterDuplicateMedRows([{ name: nm, dosage: tm }], meds, isFr);
             if (!checkedFam || !checkedFam.length) return;
             addBtn.disabled = true;
             const _fa = getFamActorName(); const payload = { senior_id: sp.id, name: nm, dosage: tm, added_by_name: _fa, added_by_role: 'family', updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() };
@@ -1313,7 +1313,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
                   saveAll.addEventListener('click', async () => {
                     const toAddRaw = picks.filter((p) => p.chk.checked).map((p) => ({ senior_id: sp.id, name: p.name, dosage: p.dosage }));
                     if (!toAddRaw.length) return;
-                    const toAdd = filterDuplicateMedRows(toAddRaw, spMeds, isFr);
+                    const toAdd = filterDuplicateMedRows(toAddRaw, meds, isFr);
                     if (!toAdd || !toAdd.length) return;
                     saveAll.disabled = true;
                     const { error: insErr } = await S.client.from('medications').insert(toAdd);
