@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v293)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v294)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -310,7 +310,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Famille' : 'فضاء العائلة';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v293)' : 'SOINSDAR • رعايتهم تجمعنا (v293)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v294)' : 'SOINSDAR • رعايتهم تجمعنا (v294)';
     $('navHomeLbl').textContent = isFr ? 'Suivi' : 'المتابعة';
     $('navAlertsLbl').textContent = isFr ? 'Alertes' : 'التنبيهات';
     $('navNurseLbl').textContent = isFr ? 'Infirmier' : 'طلب ممرض';
@@ -433,6 +433,7 @@
         S.client.from('medical_appointments').select('id, appt_type, title, location, appt_at, fasting_required').eq('senior_id', sp.id).eq('status', 'upcoming').gte('appt_at', new Date(Date.now() - 2 * 3600000).toISOString()).order('appt_at', { ascending: true }).limit(10),
         (async () => { try { return await S.client.from('med_change_logs').select('medication_name, action, actor_name, actor_role, details, created_at').eq('senior_id', sp.id).order('created_at', { ascending: false }).limit(20); } catch (_) { return { data: [] }; } })()
       ]);
+      (meds || []).forEach((m) => { if (m && !m.pill_image_url) { const loc = getFamLocalPillImg(m.id); if (loc) m.pill_image_url = loc; } });
       const takenSet = new Set((logs || []).filter((l) => l.status === 'taken').map((l) => l.medication_id));
       const takenTimeMap = new Map();
       (logs || []).forEach((l) => {
@@ -582,6 +583,14 @@
   }
   let famEditingPillMedId = null;
   let famPendingNewPillUrl = '';
+  function saveFamLocalPillImg(medId, dataUrl) {
+    if (!medId || !dataUrl) return;
+    try { localStorage.setItem('cg_v2_pill_img_' + medId, dataUrl); } catch (_) {}
+  }
+  function getFamLocalPillImg(medId) {
+    if (!medId) return '';
+    try { return localStorage.getItem('cg_v2_pill_img_' + medId) || ''; } catch (_) { return ''; }
+  }
   let famPendingNewPillBtn = null;
 
   function compressFamPillImg(file) {
@@ -650,6 +659,7 @@
         if (!upData || !upData.length || !upData[0].pill_image_url) {
           return alert(isFr ? '⚠️ Photo non enregistrée (vérifiez vos droits ou careguard_pill_photos.sql).' : '⚠️ لم تُحفظ الصورة في قاعدة البيانات — تأكد من صلاحية التعديل.');
         }
+        saveFamLocalPillImg(medId, url);
         alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
         await loadFamilyData();
       } catch (err) {
@@ -1140,6 +1150,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
                 error = insR.error;
               }
               if (!error && insR && insR.data && insR.data[0]) {
+                if (famPendingNewPillUrl) saveFamLocalPillImg(insR.data[0].id, famPendingNewPillUrl);
                 try { await logFamMedChange(sp.id, insR.data[0].id, nm, 'added', tm); } catch (_) {}
               }
               if (error) { alert('⚠️ ' + error.message); addBtn.disabled = false; addBtn.textContent = origAddTxt; return; }
