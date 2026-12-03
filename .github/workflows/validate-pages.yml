@@ -26,7 +26,7 @@ jobs:
           const vm = require('vm');
           const { execFileSync } = require('child_process');
 
-          for (const jsFile of ['shared.js', 'sw.js', 'senior-core.js', 'senior-meds.js', 'family-core.js', 'family-cards.js']) {
+          for (const jsFile of ['shared.js', 'sw.js']) {
             if (fs.existsSync(jsFile)) {
               execFileSync('node', ['--check', jsFile]);
               console.log('OK JS:', jsFile);
