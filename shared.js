@@ -9,7 +9,8 @@ const CONFIG = {
     SUPABASE_ANON_KEY: 'sb_publishable_Q8uQO_x9qrTEbohCi99Gpw__A2lo-Gi',
     LANG_KEY: 'cg_v2_lang',
     ROLE_KEY: 'cg_v2_role',
-    RINGTONE_KEY: 'cg_v2_ringtone_preset'
+    RINGTONE_KEY: 'cg_v2_ringtone_preset',
+    SENTRY_DSN: ''
   };
 
   let sbClient = null;
@@ -786,7 +787,24 @@ let activeAudio = null;
         if (!isMuted && wasOn) {
           localStorage.setItem('cg_push_muted', '1');
           try { await sbClient.from('fcm_tokens').delete().eq('user_id', user.id).eq('role', rName); } catch (_) {}
-          return { ok: true, active: false, native: true };
+        
+  // Optional Sentry Real-User Error Tracking (active automatically once CONFIG.SENTRY_DSN is set)
+  if (CONFIG.SENTRY_DSN && typeof window !== 'undefined' && !window.__cgSentryLoaded) {
+    window.__cgSentryLoaded = true;
+    try {
+      const s = document.createElement('script');
+      s.src = 'https://browser.sentry-cdn.com/8.30.0/bundle.min.js';
+      s.crossOrigin = 'anonymous';
+      s.onload = () => {
+        if (window.Sentry && typeof window.Sentry.init === 'function') {
+          window.Sentry.init({ dsn: CONFIG.SENTRY_DSN, release: 'soinsdar-tn@2.6', tracesSampleRate: 0.1 });
+        }
+      };
+      document.head.appendChild(s);
+    } catch (_) {}
+  }
+
+  return { ok: true, active: false, native: true };
         }
         localStorage.removeItem('cg_push_muted');
         const NA = Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
