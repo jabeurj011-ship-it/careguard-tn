@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoinsDar — حكايات الأمل والشفاء</title>
+  <meta name="theme-color" content="#0A4D68" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; background: #F2F8FF; color: #0B2538; }
+    .font-serif-brand { font-family: 'Fraunces', 'Cairo', serif; }
+    .tap-btn { transition: transform .12s ease, opacity .12s ease; }
+    .tap-btn:active { transform: scale(.97); opacity: .9; }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+<header class="bg-gradient-to-b from-[#DFF3EA] via-[#ECF8F3] to-[#F2F8FF] border-b border-[#B6D8F2]">
+  <div class="mx-auto max-w-2xl px-4 py-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <a id="backHomeBtn" href="./index.html" class="tap-btn inline-flex items-center gap-1.5 rounded-full border border-[#B6D8F2] bg-white px-3.5 py-2 text-xs font-black text-[#0A4D68] shadow-sm">← <span id="backHomeLbl">الرئيسية</span></a>
+      <div class="flex items-center gap-1.5">
+        <button id="fontMinusBtn" type="button" aria-label="A-" class="tap-btn rounded-full border border-[#C2DBF0] bg-white px-3.5 py-2 text-sm font-black text-[#0A4D68]">A-</button>
+        <button id="fontPlusBtn" type="button" aria-label="A+" class="tap-btn rounded-full border border-[#C2DBF0] bg-white px-3.5 py-2 text-sm font-black text-[#0A4D68]">A+</button>
+        <button id="langBtn" type="button" class="tap-btn rounded-full border border-[#0A4D68]/30 bg-white px-3.5 py-1.5 text-xs font-black text-[#0A4D68] shadow-sm">FR</button>
+      </div>
+    </div>
+    <div class="flex items-center justify-center gap-3 pt-1">
+      <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-14 w-auto shrink-0 object-contain" />
+      <div class="text-start">
+        <h1 class="font-serif-brand text-2xl sm:text-3xl font-extrabold leading-tight text-[#0A4D68]">SOINSDAR • <span id="pageTitle">حكايات الأمل والشفاء</span></h1>
+        <p id="pageSub" class="text-xs sm:text-sm font-bold text-[#0A4D68]/80">قصص حقيقية ملهمة لكبار السنّ والمرضى وعائلاتهم</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-2xl px-4 pt-4 space-y-5">
+
+  <!-- Story of the Day -->
+  <section id="todaySection" class="rounded-3xl border-2 border-emerald-300 bg-gradient-to-br from-white via-[#F5FCF9] to-[#EAF6FF] p-5 shadow-md space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span id="todayBadge" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1 text-xs font-black text-white">🌟 قصة اليوم</span>
+      <span id="todayDateLbl" class="text-xs font-bold text-[#4A657A]"></span>
+    </div>
+    <h2 id="todayTitle" class="text-xl sm:text-2xl font-black text-[#0A4D68] leading-snug"></h2>
+    <p id="todayMeta" class="text-xs font-extrabold text-emerald-800"></p>
+    <p id="todayBody" class="story-text text-lg leading-loose font-extrabold text-[#0B2538]"></p>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3">
+      <p id="todayLesson" class="text-base font-black text-amber-950 leading-relaxed"></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 pt-1">
+      <button id="todaySpeakBtn" type="button" class="tap-btn inline-flex items-center gap-1.5 rounded-2xl bg-[#0A4D68] px-4 py-2.5 text-sm font-black text-white shadow-sm">🔊 <span>استمع للقصة</span></button>
+      <button id="todayNextBtn" type="button" class="tap-btn inline-flex items-center gap-1.5 rounded-2xl border border-[#B6D8F2] bg-white px-4 py-2.5 text-sm font-black text-[#0A4D68]">🎲 <span>قصة أخرى</span></button>
+    </div>
+  </section>
+
+  <!-- Category Filters -->
+  <section class="flex flex-wrap items-center gap-2" id="catFilters"></section>
+
+  <!-- Stories List -->
+  <section id="storiesList" class="space-y-4"></section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  const STORIES = [
+    {
+      id: 'pasteur',
+      cat: 'healing',
+      ageAr: 'تحدّي الشلل النصفي في سن 46 ثم أعظم اكتشافاته',
+      ageFr: 'Paralysie à 46 ans puis ses plus grandes découvertes',
+      titleAr: 'لويس باستور — انتصار الإرادة بعد الجلطة',
+      titleFr: 'Louis Pasteur — Vaincre l’AVC et sauver des millions de vies',
+      bodyAr: 'في عام 1868 أصيب العالم الفرنسي لويس باستور بجلطة دماغية أفقدته القدرة على تحريك جانبه الأيسر. ظنّ كثيرون أن مسيرته انتهت، لكنه رفض الاستسلام وواصل أبحاثه بمساعدة عائلته وتلاميذه. بعد تعافيه الجزئي، قدّم للعالم لقاح داء الكلب وعملية البسترة التي أنقذت ملايين الأرواح.',
+      bodyFr: 'En 1868, Louis Pasteur fut frappé par un AVC qui paralysa son côté gauche. Malgré le handicap, soutenu par sa famille et son équipe, il poursuivit ses recherches et offrit au monde la pasteurisation et le vaccin contre la rage.',
+      lessonAr: '💡 العبرة: المرض قد يبطئ خطانا، لكنه لا يوقف رسالتنا ما دامت العزيمة حية.',
+      lessonFr: '💡 Leçon : La maladie peut ralentir nos pas, mais jamais éteindre notre volonté.'
+    },
+    {
+      id: 'moses',
+      cat: 'age60',
+      ageAr: 'بدأت الرسم في سن 78 عاماً',
+      ageFr: 'A commencé la peinture à 78 ans',
+      titleAr: 'غراندما موزس — موهبة أزهرت في الثامنة والسبعين',
+      titleFr: 'Grandma Moses — Un talent né à 78 ans',
+      bodyAr: 'قضت آنا ماري روبرتسون حياتها في العمل الزراعي وتربية أبنائها. وعندما اشتدّت آلام المفاصل في سن السابعة والسبعين ولم تعد تقوى على التطريز، أمسكت بالفرشاة والألوان لأول مرة في سن 78. تحولت لوحاتها إلى أيقونات عالمية وعُرضت في كبرى المتاحف حتى تجاوزت المئة عام.',
+      bodyFr: 'Après une vie consacrée à sa famille et à la ferme, l’arthrite l’empêcha de broder à 77 ans. Elle prit alors un pinceau à 78 ans et devint une peintre célèbre dans le monde entier jusqu’à plus de 100 ans.',
+      lessonAr: '💡 العبرة: لا يوجد عمر متأخر لبداية جميلة أو شغف جديد.',
+      lessonFr: '💡 Leçon : Il n’est jamais trop tard pour commencer une belle passion.'
+    },
+    {
+      id: 'ibnkhaldun',
+      cat: 'history',
+      ageAr: 'أتمّ التدريس والتأليف بعد الستين في تونس والقاهرة',
+      ageFr: 'Enseignement et œuvres majeures après 60 ans',
+      titleAr: 'ابن خلدون — حكمة الشيخوخة وعلم العمران',
+      titleFr: 'Ibn Khaldoun — La sagesse de l’âge mûr',
+      bodyAr: 'بعد سنوات طويلة من الترحال والعمل الإداري في بلاد المغرب وتونس، تفرّغ العلامة التونسي عبد الرحمن بن خلدون في عقده السادس والسابع لمراجعة «المقدمة» وتدريس الأجيال، مثبتاً أن الخبرة المتراكمة عبر السنين هي أثمن ما يقدمه الكبار للمجتمع.',
+      bodyFr: 'Né à Tunis, Ibn Khaldoun consacra ses années de maturité après 60 ans à perfectionner sa célèbre « Muqaddima » et à enseigner, prouvant que l’expérience des aînés est un trésor irremplaçable.',
+      lessonAr: '💡 العبرة: التجربة والعمر يمنحان الإنسان بصيرة لا تُشترى.',
+      lessonFr: '💡 Leçon : L’âge apporte une sagesse et une vision inestimables.'
+    },
+    {
+      id: 'fauja',
+      cat: 'age60',
+      ageAr: 'بدأ الجري في سن 89 عاماً',
+      ageFr: 'A commencé le marathon à 89 ans',
+      titleAr: 'فاوزا سينغ — عدّاء الماراثون بعد التسعين',
+      titleFr: 'Fauja Singh — Marathonien après 90 ans',
+      bodyAr: 'بعد فقدان زوجته وابنه في شيخوخته، شعر فاوزا سينغ بحزن عميق، فقرّر الخروج للمشي كل صباح ليستعيد عافيته النفسية. في سن 89 شارك في أول ماراثون، وواصل الجري حتى تجاوز المئة عام، ليصبح رمزاً عالمياً للحركة والأمل.',
+      bodyFr: 'Pour surmonter le deuil et retrouver la joie de vivre, Fauja Singh se mit à marcher puis à courir à 89 ans. Il termina des marathons au-delà de 100 ans, inspirant des millions de seniors.',
+      lessonAr: '💡 العبرة: خطوة مشي هادئة كل يوم تجدد القلب والروح.',
+      lessonFr: '💡 Leçon : Quelques pas chaque jour renouvellent le cœur et l’esprit.'
+    },
+    {
+      id: 'mandela',
+      cat: 'healing',
+      ageAr: 'صبر 27 عاماً وتولّى القيادة في سن 75',
+      ageFr: '27 ans d’épreuve puis président à 75 ans',
+      titleAr: 'نيلسون مانديلا — السلام والتعافي النفسي بعد السبعين',
+      titleFr: 'Nelson Mandela — Résilience et paix après 75 ans',
+      bodyAr: 'رغم سنوات السجن الطويلة والمرض، حافظ نيلسون مانديلا على صحته النفسية بالرياضة الصباحية في غرفته الصغيرة والاهتمام بحديقة صغيرة على السطح. وفي سن الخامسة والسبعين قاد بلاده نحو المصالحة والسلام دون حقد.',
+      bodyFr: 'Malgré de longues années difficiles et la maladie, Nelson Mandela entretint son corps et son esprit chaque matin, puis guida son pays vers la paix et la réconciliation à 75 ans.',
+      lessonAr: '💡 العبرة: التسامح والهدوء النفسي هما أقوى دواء للقلب.',
+      lessonFr: '💡 Leçon : La sérénité et le pardon sont les meilleurs remèdes du cœur.'
+    },
+    {
+      id: 'sanders',
+      cat: 'age60',
+      ageAr: 'نجح بعد سن 65 بعد مئات المحاولات',
+      ageFr: 'A réussi à 65 ans après de nombreux refus',
+      titleAr: 'هارلاند ساندرز — الصبر في الخامسة والستين',
+      titleFr: 'Harland Sanders — La persévérance à 65 ans',
+      bodyAr: 'عندما بلغ سن التقاعد في الخامسة والستين ولم يبق له سوى معاش صغير، لم ييأس بل جاب المدن يعرض وصفته التي أتقنها. وبعد رفض طويل، تأسست واحدة من أشهر السلاسل الغذائية في العالم.',
+      bodyFr: 'À 65 ans, avec une modeste retraite, il refusa l’abandon et parcourut les routes pour proposer sa recette. Sa patience finit par bâtir un succès mondial.',
+      lessonAr: '💡 العبرة: كل محاولة صادقة تقرّبنا من النجاح مهما كان العمر.',
+      lessonFr: '💡 Leçon : Chaque effort sincère porte ses fruits, quel que soit l’âge.'
+    },
+    {
+      id: 'wilder',
+      cat: 'age60',
+      ageAr: 'نشرت أول كتاب في سن 65',
+      ageFr: 'Premier livre publié à 65 ans',
+      titleAr: 'لورا إنغلز وايلدر — حكايات الدفء العائلي',
+      titleFr: 'Laura Ingalls Wilder — Écrire les souvenirs de famille à 65 ans',
+      bodyAr: 'في الخامسة والستين من عمرها، جلست لورا تكتب ذكريات طفولتها وعائلتها بقلم رصاص في دفاتر مدرسية. تحولت تلك الصفحات البسيطة إلى سلسلة كتب خالدة قرأها الملايين حول العالم.',
+      bodyFr: 'À 65 ans, elle commença à écrire ses souvenirs d’enfance au crayon dans de simples cahiers. Ces récits familiaux devinrent des classiques lus dans le monde entier.',
+      lessonAr: '💡 العبرة: ذكريات الأجداد وحكاياتهم كنز يضيء حياة الأحفاد.',
+      lessonFr: '💡 Leçon : Les récits des grands-parents éclairent la vie des petits-enfants.'
+    },
+    {
+      id: 'seacole',
+      cat: 'history',
+      ageAr: 'قدّمت الرعاية التمريضية والطب الشعبي بشجاعة',
+      ageFr: 'Soins infirmiers et dévouement exemplaire',
+      titleAr: 'ماري سيكول — أمّ الجرحى ورائدة التمريض',
+      titleFr: 'Mary Seacole — Pionnière des soins et de la compassion',
+      bodyAr: 'تعلّمت ماري سيكول أصول التمريض والعناية بالمرضى من والدتها في سن مبكرة، وواصلت في خمسينياتها وستينياتها رعاية المرضى والمصابين في أصعب الظروف بابتسامة وطمأنينة تمنحهم الأمل قبل الدواء.',
+      bodyFr: 'Formée aux soins par sa mère, Mary Seacole soigna les malades et blessés avec courage et bienveillance jusque dans ses années mûres, offrant réconfort et espoir autant que des remèdes.',
+      lessonAr: '💡 العبرة: الكلمة الطيبة والرعاية الحنونة نصف الشفاء.',
+      lessonFr: '💡 Leçon : Une parole douce et une attention sincère sont la moitié de la guérison.'
+    },
+    {
+      id: 'sacks',
+      cat: 'healing',
+      ageAr: 'ألهم المرضى بالموسيقى والكتابة حتى سن 82',
+      ageFr: 'A inspiré les patients par la musique jusqu’à 82 ans',
+      titleAr: 'أوليفر ساكس — قوة الموسيقى والذاكرة عند كبار السنّ',
+      titleFr: 'Oliver Sacks — Le pouvoir de la musique sur la mémoire',
+      bodyAr: 'أثبت طبيب الأعصاب أوليفر ساكس على مدى عقود أن سماع الموسيقى المحببة والألحان القديمة يوقظ الذاكرة والابتسامة لدى كبار السنّ ومرضى الأعصاب، وواصل الكتابة ودعم مرضاه حتى آخر أيامه في سن 82.',
+      bodyFr: 'Le neurologue Oliver Sacks a montré toute sa vie que les mélodies familières ravivent la mémoire et le sourire chez les aînés, continuant à soutenir ses patients jusqu’à 82 ans.',
+      lessonAr: '💡 العبرة: الذاكرة العاطفية والروابط العائلية لا تشيخ أبداً.',
+      lessonFr: '💡 Leçon : Les liens affectifs et les souvenirs du cœur ne vieillissent jamais.'
+    },
+    {
+      id: 'alzahrawi',
+      cat: 'history',
+      ageAr: 'أتمّ موسوعته الطبية بعد 50 عاماً من الخبرة',
+      ageFr: 'A achevé son encyclopédie médicale après 50 ans d’expérience',
+      titleAr: 'أبو القاسم الزهراوي — خلاصة العمر في خدمة المرضى',
+      titleFr: 'Al-Zahrawi — Toute une vie au service de la médecine',
+      bodyAr: 'قضى الطبيب الأندلسي أبو القاسم الزهراوي خمسين عاماً يداوي المرضى ويعلّم تلاميذه برفق، ثم جمع كل خبرته في كتاب «التصريف لمن عجز عن التأليف» في أواخر حياته ليبقى مرجعاً طبياً لقرون طويلة.',
+      bodyFr: 'Après cinquante ans de pratique médicale bienveillante, Al-Zahrawi réunit toute son expérience dans une encyclopédie qui guida la médecine durant des siècles.',
+      lessonAr: '💡 العبرة: العطاء المتواصل يترك أثراً طيباً يمتد عبر الأجيال.',
+      lessonFr: '💡 Leçon : Le dévouement laisse une trace lumineuse à travers les générations.'
+    },
+    {
+      id: 'morrie',
+      cat: 'healing',
+      ageAr: 'حوّل مرضه العصبي إلى دروس في الحب والعائلة',
+      ageFr: 'A transformé sa maladie en leçons d’amour familial',
+      titleAr: 'موري شوارتز — الابتسامة في وجه المرض',
+      titleFr: 'Morrie Schwartz — Garder le sourire face à l’épreuve',
+      bodyAr: 'عندما أُصيب الأستاذ الجامعي موري شوارتز بمرض عضلي نادر في السبعينيات من عمره، اختار أن يملأ أيامه باللقاءات الدافئة مع عائلته وطلابه، مؤكداً أن الاهتمام والمحبة المتبادلة تجعل كل يوم ذا قيمة عظيمة.',
+      bodyFr: 'Atteint d’une maladie rare après 75 ans, le professeur Morrie Schwartz choisit d’emplir ses journées d’échanges chaleureux avec ses proches, rappelant que l’amour familial donne sens à chaque instant.',
+      lessonAr: '💡 العبرة: وجود العائلة حول المريض يصنع فرقاً يفوق كل وصف.',
+      lessonFr: '💡 Leçon : La présence de la famille auprès du patient vaut tous les trésors.'
+    },
+    {
+      id: 'jahiz',
+      cat: 'history',
+      ageAr: 'ظلّ شغوفاً بالقراءة والمعرفة حتى التسعين',
+      ageFr: 'Curieux et passionné de savoir jusqu’à 90 ans',
+      titleAr: 'شغف القراءة والتعلّم — سرّ شباب العقل',
+      titleFr: 'La curiosité intellectuelle — Le secret d’un esprit jeune',
+      bodyAr: 'عبر التاريخ، كان القاسم المشترك بين المعمرين السعداء هو إبقاء العقل نشيطاً بالقراءة والحديث مع الأحفاد وحلّ الألغاز والاهتمام بتفاصيل اليوم. العقل الذي يتحرك ويتعلم يحافظ على حيويته مهما تقدم العمر.',
+      bodyFr: 'À travers l’histoire, les aînés épanouis gardent l’esprit actif par la lecture, les discussions avec leurs petits-enfants et la curiosité quotidienne.',
+      lessonAr: '💡 العبرة: حديث لطيف أو صفحة كتاب يومياً تحفظ نشاط الذهن.',
+      lessonFr: '💡 Leçon : Quelques pages lues ou une belle conversation gardent l’esprit vif.'
+    }
+  ];
+
+  const CATS = [
+    { key: 'all', ar: '✨ الكل', fr: '✨ Tout' },
+    { key: 'healing', ar: '🌿 قصص شفاء وأمل', fr: '🌿 Guérison & Espoir' },
+    { key: 'age60', ar: '🌟 إنجازات بعد الستين', fr: '🌟 Succès après 60 ans' },
+    { key: 'history', ar: '🕊️ حكايات عبر التاريخ', fr: '🕊️ Sagesse & Histoire' }
+  ];
+
+  let lang = 'ar';
+  try { if (localStorage.getItem('cg_v2_lang') === 'fr') lang = 'fr'; } catch (_) {}
+  let activeCat = 'all';
+  let fontStep = 0; // -1, 0, +1, +2
+  const dayIndex = Math.floor(Date.now() / 86400000);
+  let todayIdx = dayIndex % STORIES.length;
+  let speakingId = null;
+
+  function applyLangUI() {
+    const isFr = lang === 'fr';
+    document.documentElement.lang = isFr ? 'fr' : 'ar';
+    document.documentElement.dir = isFr ? 'ltr' : 'rtl';
+    $('langBtn').textContent = isFr ? 'عربي' : 'FR';
+    $('backHomeLbl').textContent = isFr ? 'Accueil' : 'الرئيسية';
+    $('pageTitle').textContent = isFr ? "Histoires d'espoir & guérison" : 'حكايات الأمل والشفاء';
+    $('pageSub').textContent = isFr
+      ? 'Récits vrais et inspirants pour les seniors, patients et familles'
+      : 'قصص حقيقية ملهمة لكبار السنّ والمرضى وعائلاتهم';
+    $('todayBadge').textContent = isFr ? '🌟 Histoire du jour' : '🌟 قصة اليوم';
+    $('todayDateLbl').textContent = new Date().toLocaleDateString(isFr ? 'fr-FR' : 'ar-TN', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('todayNextBtn').querySelector('span').textContent = isFr ? 'Autre histoire' : 'قصة أخرى';
+  }
+
+  function applyFontSize() {
+    const sizes = ['text-base', 'text-lg', 'text-xl', 'text-2xl'];
+    const targetCls = sizes[Math.max(0, Math.min(sizes.length - 1, fontStep + 1))];
+    document.querySelectorAll('.story-text').forEach((el) => {
+      sizes.forEach((c) => el.classList.remove(c));
+      el.classList.add(targetCls);
+    });
+  }
+
+  function stopSpeech() {
+    speakingId = null;
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    renderToday();
+    renderList();
+  }
+
+  function speakStory(story) {
+    if (!('speechSynthesis' in window)) return;
+    if (speakingId === story.id) { stopSpeech(); return; }
+    try {
+      window.speechSynthesis.cancel();
+      const isFr = lang === 'fr';
+      const txt = isFr
+        ? `${story.titleFr}. ${story.bodyFr} ${story.lessonFr.replace('💡 ', '')}`
+        : `${story.titleAr}. ${story.bodyAr} ${story.lessonAr.replace('💡 ', '')}`;
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = isFr ? 'fr-FR' : 'ar-TN';
+      u.rate = 0.92;
+      u.onend = () => { speakingId = null; renderToday(); renderList(); };
+      u.onerror = () => { speakingId = null; renderToday(); renderList(); };
+      speakingId = story.id;
+      renderToday();
+      renderList();
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function renderToday() {
+    const isFr = lang === 'fr';
+    const st = STORIES[todayIdx] || STORIES[0];
+    $('todayTitle').textContent = isFr ? st.titleFr : st.titleAr;
+    $('todayMeta').textContent = '✨ ' + (isFr ? st.ageFr : st.ageAr);
+    $('todayBody').textContent = isFr ? st.bodyFr : st.bodyAr;
+    $('todayLesson').textContent = isFr ? st.lessonFr : st.lessonAr;
+    const isSp = speakingId === st.id;
+    $('todaySpeakBtn').querySelector('span').textContent = isSp
+      ? (isFr ? 'Arrêter la lecture' : 'إيقاف القراءة')
+      : (isFr ? 'Écouter l’histoire' : 'استمع للقصة');
+    $('todaySpeakBtn').onclick = () => speakStory(st);
+  }
+
+  function renderFilters() {
+    const isFr = lang === 'fr';
+    const box = $('catFilters');
+    box.replaceChildren();
+    CATS.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const on = activeCat === c.key;
+      b.className = on
+        ? 'tap-btn rounded-full bg-[#0A4D68] px-4 py-2 text-xs font-black text-white shadow-sm'
+        : 'tap-btn rounded-full border border-[#C2DBF0] bg-white px-4 py-2 text-xs font-black text-[#0A4D68]';
+      b.textContent = isFr ? c.fr : c.ar;
+      b.addEventListener('click', () => { activeCat = c.key; renderFilters(); renderList(); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderList() {
+    const isFr = lang === 'fr';
+    const box = $('storiesList');
+    box.replaceChildren();
+    const list = activeCat === 'all' ? STORIES : STORIES.filter((s) => s.cat === activeCat);
+    list.forEach((st) => {
+      const card = document.createElement('article');
+      card.className = 'rounded-3xl border border-[#CFE3F5] bg-white p-5 shadow-sm space-y-2.5';
+      const h = document.createElement('h3');
+      h.className = 'text-lg font-black text-[#0A4D68] leading-snug';
+      h.textContent = isFr ? st.titleFr : st.titleAr;
+
+      const meta = document.createElement('p');
+      meta.className = 'text-xs font-extrabold text-emerald-700';
+      meta.textContent = '🌿 ' + (isFr ? st.ageFr : st.ageAr);
+
+      const body = document.createElement('p');
+      body.className = 'story-text text-lg leading-loose font-extrabold text-[#0B2538]';
+      body.textContent = isFr ? st.bodyFr : st.bodyAr;
+
+      const foot = document.createElement('div');
+      foot.className = 'flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E6F1FB]';
+      const les = document.createElement('p');
+      les.className = 'text-xs font-black text-amber-900 flex-1 min-w-[200px]';
+      les.textContent = isFr ? st.lessonFr : st.lessonAr;
+
+      const spBtn = document.createElement('button');
+      spBtn.type = 'button';
+      const isSp = speakingId === st.id;
+      spBtn.className = isSp
+        ? 'tap-btn shrink-0 rounded-xl bg-rose-700 px-3.5 py-2 text-xs font-black text-white'
+        : 'tap-btn shrink-0 rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3.5 py-2 text-xs font-black text-[#0A4D68]';
+      spBtn.textContent = isSp ? (isFr ? '⏹️ Arrêter' : '⏹️ إيقاف') : (isFr ? '🔊 Écouter' : '🔊 استمع');
+      spBtn.addEventListener('click', () => speakStory(st));
+
+      foot.append(les, spBtn);
+      card.append(h, meta, body, foot);
+      box.appendChild(card);
+    });
+    applyFontSize();
+  }
+
+  $('todayNextBtn').addEventListener('click', () => {
+    stopSpeech();
+    todayIdx = (todayIdx + 1) % STORIES.length;
+    renderToday();
+    applyFontSize();
+  });
+  $('langBtn').addEventListener('click', () => {
+    stopSpeech();
+    lang = lang === 'fr' ? 'ar' : 'fr';
+    try { localStorage.setItem('cg_v2_lang', lang); } catch (_) {}
+    applyLangUI();
+    renderToday();
+    renderFilters();
+    renderList();
+  });
+  $('fontPlusBtn').addEventListener('click', () => { fontStep = Math.min(2, fontStep + 1); applyFontSize(); });
+  $('fontMinusBtn').addEventListener('click', () => { fontStep = Math.max(-1, fontStep - 1); applyFontSize(); });
+
+  applyLangUI();
+  renderToday();
+  renderFilters();
+  renderList();
+})();
+</script>
+</body>
+</html>
