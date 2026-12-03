@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoinsDar — تحدّث مع سوان دار</title>
+  <meta name="theme-color" content="#0A4D68" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; background: #F2F8FF; color: #0B2538; }
+    .font-serif-brand { font-family: 'Fraunces', 'Cairo', serif; }
+    .tap-btn { transition: transform .12s ease, opacity .12s ease; }
+    .tap-btn:active { transform: scale(.97); opacity: .9; }
+  </style>
+</head>
+<body class="min-h-screen pb-8 flex flex-col">
+
+<header class="bg-gradient-to-b from-[#DFF3EA] via-[#ECF8F3] to-[#F2F8FF] border-b border-[#B6D8F2]">
+  <div class="mx-auto max-w-2xl px-4 py-3.5 space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <a href="./senior.html" class="tap-btn inline-flex items-center gap-1.5 rounded-full border border-[#B6D8F2] bg-white px-3.5 py-2 text-xs font-black text-[#0A4D68] shadow-sm">← <span id="backLbl">فضاء المسنّ</span></a>
+      <div class="flex items-center gap-1.5">
+        <button id="autoSpeakBtn" type="button" class="tap-btn rounded-full border border-emerald-400 bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-900">🔊 قراءة تلقائية ✓</button>
+        <button id="langBtn" type="button" class="tap-btn rounded-full border border-[#0A4D68]/30 bg-white px-3.5 py-1.5 text-xs font-black text-[#0A4D68] shadow-sm">FR</button>
+      </div>
+    </div>
+    <div class="flex items-center justify-center gap-3">
+      <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
+      <div class="text-start">
+        <h1 class="font-serif-brand text-xl sm:text-2xl font-extrabold leading-tight text-[#0A4D68]">SOINSDAR • <span id="pageTitle">تحدّث مع سوان دار</span></h1>
+        <p id="pageSub" class="text-xs font-bold text-[#0A4D68]/85">تحدّث بصوتك في أي موضوع وسيجيبك بالصوت</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto w-full max-w-2xl flex-1 px-4 pt-3.5 flex flex-col gap-3">
+
+  <!-- Big Voice Talk Button -->
+  <section class="rounded-3xl border-2 border-[#B6D8F2] bg-white p-4 shadow-sm space-y-3 text-center">
+    <button id="talkBtn" type="button" class="tap-btn mx-auto flex w-full items-center justify-center gap-3 rounded-full bg-[#102A43] px-6 py-4 text-lg font-black text-white shadow-lg">
+      <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg>
+      <span id="talkBtnLbl">اضغط وتكلّم بصوتك</span>
+    </button>
+    <p id="voiceStatus" class="text-xs font-extrabold text-[#4A657A]">جاهز للاستماع إليك — أو اختر موضوعاً أدناه</p>
+    <div id="quickChips" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+  </section>
+
+  <!-- Chat Thread -->
+  <section id="chatBox" class="flex-1 space-y-3 rounded-3xl border border-[#CFE3F5] bg-white p-4 shadow-sm min-h-[240px] max-h-[46vh] overflow-y-auto"></section>
+
+  <!-- Optional Text Input -->
+  <form id="txtForm" class="flex items-center gap-2 rounded-2xl border border-[#C2DBF0] bg-white p-2 shadow-sm">
+    <input id="txtInput" type="text" placeholder="أو اكتب سؤالك هنا..." class="min-w-0 flex-1 bg-transparent px-2 py-2 text-base font-bold text-[#0B2538] focus:outline-none" />
+    <button id="stopVoiceBtn" type="button" class="hidden tap-btn rounded-xl bg-rose-600 px-3 py-2 text-xs font-black text-white">⏹️ إيقاف</button>
+    <button id="sendBtn" type="submit" class="tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-sm font-black text-white">إرسال</button>
+  </form>
+
+  <p id="quotaNote" class="text-center text-[11px] font-bold text-[#4A657A]"></p>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const PROXY_URL = 'https://jobzviplbwfdoyrdrblt.supabase.co/functions/v1/gemini-proxy';
+  const ANON_KEY = 'sb_publishable_Q8uQO_x9qrTEbohCi99Gpw__A2lo-Gi';
+  const DAILY_LIMIT = 25;
+
+  let lang = 'ar';
+  try { if (localStorage.getItem('cg_v2_lang') === 'fr') lang = 'fr'; } catch (_) {}
+  let autoSpeak = true;
+  let history = [];
+  let listening = false;
+  let activeRec = null;
+
+  const CHIPS_AR = [
+    'احكِ لي قصة قصيرة مبهجة',
+    'ما نصيحتك لصحة القلب والمشي اليوم؟',
+    'أريد حكمة جميلة عن الصبر والأمل',
+    'دردش معي قليلاً لتخفيف الملل'
+  ];
+  const CHIPS_FR = [
+    'Raconte-moi une belle histoire courte',
+    'Un conseil doux pour la marche et le cœur',
+    'Une sagesse sur la patience et l’espoir',
+    'Discutons un peu ensemble'
+  ];
+
+  function todayKey() {
+    const d = new Date();
+    return 'cg_comp_cnt_' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function getDailyCount() {
+    try { return Number(localStorage.getItem(todayKey()) || 0); } catch (_) { return 0; }
+  }
+  function incDailyCount() {
+    try { localStorage.setItem(todayKey(), String(getDailyCount() + 1)); } catch (_) {}
+  }
+
+  function applyUI() {
+    const isFr = lang === 'fr';
+    document.documentElement.lang = isFr ? 'fr' : 'ar';
+    document.documentElement.dir = isFr ? 'ltr' : 'rtl';
+    $('langBtn').textContent = isFr ? 'عربي' : 'FR';
+    $('backLbl').textContent = isFr ? 'Espace Senior' : 'فضاء المسنّ';
+    $('pageTitle').textContent = isFr ? 'Parler avec SOINSDAR' : 'تحدّث مع سوان دار';
+    $('pageSub').textContent = isFr ? 'Parlez librement sur tout sujet, réponse vocale incluse' : 'تحدّث بصوتك في أي موضوع وسيجيبك بالصوت';
+    $('talkBtnLbl').textContent = listening
+      ? (isFr ? 'Écoute en cours... (Appuyez pour arrêter)' : 'أستمع إليك الآن... (اضغط للإيقاف)')
+      : (isFr ? 'Appuyez et parlez' : 'اضغط وتكلّم بصوتك');
+    $('autoSpeakBtn').textContent = autoSpeak
+      ? (isFr ? '🔊 Lecture auto ✓' : '🔊 قراءة تلقائية ✓')
+      : (isFr ? '🔇 Lecture auto OFF' : '🔇 القراءة متوقفة');
+    $('txtInput').placeholder = isFr ? 'Ou écrivez votre message ici...' : 'أو اكتب سؤالك هنا...';
+    $('sendBtn').textContent = isFr ? 'Envoyer' : 'إرسال';
+    const rem = Math.max(0, DAILY_LIMIT - getDailyCount());
+    $('quotaNote').textContent = isFr
+      ? `Messages restants aujourd'hui : ${rem} / ${DAILY_LIMIT}`
+      : `الرسائل المتبقية اليوم: ${rem} / ${DAILY_LIMIT}`;
+    renderChips();
+  }
+
+  function renderChips() {
+    const box = $('quickChips');
+    box.replaceChildren();
+    (lang === 'fr' ? CHIPS_FR : CHIPS_AR).forEach((q) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tap-btn rounded-full border border-[#CFE3F5] bg-[#F2F8FF] px-3 py-1.5 text-xs font-black text-[#0A4D68]';
+      b.textContent = q;
+      b.addEventListener('click', () => sendUserMessage(q));
+      box.appendChild(b);
+    });
+  }
+
+  function stopSpeaking() {
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    $('stopVoiceBtn').classList.add('hidden');
+  }
+
+  function speakText(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text).replace(/[*#_`]/g, ''));
+      u.lang = lang === 'fr' ? 'fr-FR' : 'ar-TN';
+      u.rate = 0.94;
+      u.onstart = () => $('stopVoiceBtn').classList.remove('hidden');
+      u.onend = () => $('stopVoiceBtn').classList.add('hidden');
+      u.onerror = () => $('stopVoiceBtn').classList.add('hidden');
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function addBubble(role, text) {
+    const box = $('chatBox');
+    const row = document.createElement('div');
+    row.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+    const b = document.createElement('div');
+    b.className = role === 'user'
+      ? 'max-w-[88%] rounded-2xl bg-[#0A4D68] px-4 py-3 text-base font-bold text-white leading-relaxed shadow-sm'
+      : 'max-w-[90%] rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] px-4 py-3 text-base font-extrabold text-[#0B2538] leading-relaxed shadow-sm space-y-2';
+    const p = document.createElement('p');
+    p.className = 'whitespace-pre-line';
+    p.textContent = text;
+    b.appendChild(p);
+    if (role === 'assistant') {
+      const sp = document.createElement('button');
+      sp.type = 'button';
+      sp.className = 'tap-btn inline-flex items-center gap-1 rounded-xl border border-[#B6D8F2] bg-white px-2.5 py-1 text-xs font-black text-[#0A4D68]';
+      sp.textContent = lang === 'fr' ? '🔊 Écouter' : '🔊 استمع';
+      sp.addEventListener('click', () => speakText(text));
+      b.appendChild(sp);
+    }
+    row.appendChild(b);
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendUserMessage(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return;
+    const isFr = lang === 'fr';
+    if (getDailyCount() >= DAILY_LIMIT) {
+      addBubble('assistant', isFr
+        ? 'Vous avez atteint la limite quotidienne de messages. Reposez-vous bien et à demain !'
+        : 'وصلت إلى الحد اليومي من الرسائل. خذ قسطاً من الراحة ونكمل حديثنا غداً بإذن الله.');
+      return;
+    }
+
+    stopSpeaking();
+    addBubble('user', text);
+    history.push({ role: 'user', text });
+    if (history.length > 8) history = history.slice(-8);
+
+    $('voiceStatus').textContent = isFr ? '⏳ Réflexion en cours...' : '⏳ جاري تحضير الرد...';
+    try {
+      const sys = isFr
+        ? "Tu es le compagnon bienveillant de SoinsDar pour les seniors et patients en Tunisie. Réponds chaleureusement, simplement et clairement (3 à 5 phrases courtes max) en français. Ne prescris jamais de médicaments ni de diagnostic médical ; conseille de consulter le médecin ou la famille pour toute question médicale."
+        : "أنت «رفيق سوان دار»، جليس دافئ ولطيف لكبار السنّ والمرضى في تونس. تحدّث باحترام وبساطة ودفء (من 3 إلى 5 جمل قصيرة واضحة)، واجب في أي موضوع ثقافي أو يومي أو ديني أو اجتماعي. لا تصف أدوية أو تشخيصاً طبياً، وذكّر بلطف باستشارة الطبيب أو العائلة عند الأمور الطبية.";
+      const conv = history.map((h) => (h.role === 'user' ? 'المتحدث: ' : 'الرفيق: ') + h.text).join('\n');
+      const fullPrompt = `${sys}\n\nسياق الحوار:\n${conv}\n\nأجب الآن على آخر رسالة للمتحدث:`;
+
+      const res = await fetch(PROXY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': ANON_KEY,
+          'Authorization': 'Bearer ' + ANON_KEY
+        },
+        body: JSON.stringify({ prompt: fullPrompt })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data || !data.text) throw new Error((data && data.error) || 'HTTP ' + res.status);
+
+      incDailyCount();
+      const reply = String(data.text).trim();
+      history.push({ role: 'assistant', text: reply });
+      addBubble('assistant', reply);
+      $('voiceStatus').textContent = isFr ? '✅ Prêt à vous écouter' : '✅ جاهز للاستماع إليك';
+      applyUI();
+      if (autoSpeak) speakText(reply);
+    } catch (e) {
+      $('voiceStatus').textContent = isFr ? '⚠️ Connexion indisponible' : '⚠️ تعذر الاتصال الآن';
+      addBubble('assistant', isFr
+        ? 'Désolé, la connexion au compagnon est momentanément indisponible. Réessayez dans un instant.'
+        : 'عذراً، تعذّر الاتصال بالرفيق الذكي الآن. حاول مرة أخرى بعد لحظة.');
+    }
+  }
+
+  function toggleVoiceListen() {
+    const isFr = lang === 'fr';
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      $('voiceStatus').textContent = isFr
+        ? '⚠️ Micro vocal non supporté sur ce navigateur — utilisez le clavier ci-dessous.'
+        : '⚠️ التعرّف الصوتي غير مدعوم هنا — يمكنك الكتابة أو اختيار موضوع بالأسفل.';
+      return;
+    }
+    if (listening && activeRec) {
+      try { activeRec.stop(); } catch (_) {}
+      return;
+    }
+    stopSpeaking();
+    try {
+      const rec = new SR();
+      activeRec = rec;
+      rec.lang = isFr ? 'fr-FR' : 'ar-TN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      listening = true;
+      $('talkBtn').className = 'tap-btn mx-auto flex w-full items-center justify-center gap-3 rounded-full bg-rose-600 px-6 py-4 text-lg font-black text-white shadow-lg animate-pulse';
+      applyUI();
+      $('voiceStatus').textContent = isFr ? '🎙️ Parlez maintenant...' : '🎙️ تكلّم الآن، أنا أسمعك...';
+
+      rec.onresult = (ev) => {
+        const transcript = ev && ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript;
+        if (transcript) sendUserMessage(transcript);
+      };
+      rec.onerror = () => {
+        $('voiceStatus').textContent = isFr ? '⚠️ Micro non détecté, réessayez.' : '⚠️ لم يتم سماع الصوت بوضوح، جرّب مجدداً.';
+      };
+      rec.onend = () => {
+        listening = false;
+        activeRec = null;
+        $('talkBtn').className = 'tap-btn mx-auto flex w-full items-center justify-center gap-3 rounded-full bg-[#102A43] px-6 py-4 text-lg font-black text-white shadow-lg';
+        applyUI();
+      };
+      rec.start();
+    } catch (_) {
+      listening = false;
+      applyUI();
+    }
+  }
+
+  $('talkBtn').addEventListener('click', toggleVoiceListen);
+  $('stopVoiceBtn').addEventListener('click', stopSpeaking);
+  $('autoSpeakBtn').addEventListener('click', () => { autoSpeak = !autoSpeak; if (!autoSpeak) stopSpeaking(); applyUI(); });
+  $('langBtn').addEventListener('click', () => {
+    stopSpeaking();
+    lang = lang === 'fr' ? 'ar' : 'fr';
+    try { localStorage.setItem('cg_v2_lang', lang); } catch (_) {}
+    applyUI();
+  });
+  $('txtForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('txtInput').value;
+    $('txtInput').value = '';
+    sendUserMessage(v);
+  });
+
+  applyUI();
+  addBubble('assistant', lang === 'fr'
+    ? 'Bonjour ! Je suis votre compagnon SoinsDar. Appuyez sur le grand bouton et parlez-moi de ce que vous voulez.'
+    : 'أهلاً بك يا غالي! أنا رفيقك في سوان دار. اضغط على الزر الكبير وتكلّم معي في أي موضوع تحبّه.');
+})();
+</script>
+</body>
+</html>

@@ -32,7 +32,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-16 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl sm:text-3xl font-extrabold leading-snug tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-sm font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v307)</p>
+        <p id="hdrSub" class="mt-0.5 text-sm font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v308)</p>
       </div>
     </div>
   </div>
@@ -202,6 +202,17 @@
         </div>
       </div>
       <span id="tileStoriesBtn" class="shrink-0 rounded-full bg-amber-700 px-3 py-1.5 text-xs font-black text-white">اقرأ ←</span>
+    </a>
+
+    <a id="tileCompanion" href="./companion.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-sky-300 bg-gradient-to-r from-sky-50 to-indigo-50 px-4 py-3.5 text-start shadow-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-2xl">🤖</span>
+        <div class="min-w-0">
+          <h3 id="tileCompLbl" class="text-base font-black text-[#0A4D68]">تحدّث مع سوان دار</h3>
+          <p id="tileCompSub" class="text-xs font-bold text-sky-900/85 break-words">حوار صوتي مفتوح بالذكاء الاصطناعي في أي موضوع</p>
+        </div>
+      </div>
+      <span id="tileCompBtn" class="shrink-0 rounded-full bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white">تكلّم ←</span>
     </a>
   </section>
 
@@ -677,6 +688,9 @@
     if ($('tileStoriesLbl')) $('tileStoriesLbl').textContent = isFr ? "Histoires d'espoir & guérison" : 'حكايات الأمل والشفاء';
     if ($('tileStoriesSub')) $('tileStoriesSub').textContent = isFr ? 'Récits inspirants pour seniors & patients (lire / écouter)' : 'قصص ملهمة لكبار السنّ والمرضى (قراءة واستماع)';
     if ($('tileStoriesBtn')) $('tileStoriesBtn').textContent = isFr ? 'Lire →' : 'اقرأ ←';
+    if ($('tileCompLbl')) $('tileCompLbl').textContent = isFr ? 'Parler avec SOINSDAR' : 'تحدّث مع سوان دار';
+    if ($('tileCompSub')) $('tileCompSub').textContent = isFr ? 'Discussion vocale libre sur tout sujet' : 'حوار صوتي مفتوح بالذكاء الاصطناعي في أي موضوع';
+    if ($('tileCompBtn')) $('tileCompBtn').textContent = isFr ? 'Parler →' : 'تكلّم ←';
     if ($('srRefreshLbl')) $('srRefreshLbl').textContent = isFr ? 'Actualiser' : 'تحيين';
     if ($('sosModalTitle')) $('sosModalTitle').textContent = isFr ? '🚨 Urgences & SOS' : '🚨 الطوارئ والاستغاثة';
     if ($('sendSosBtn')) $('sendSosBtn').textContent = isFr ? '🚨 Envoyer un SOS avec ma position (Famille & Infirmier)' : '🚨 إرسال استغاثة SOS مع موقعي للعائلة والممرض';
@@ -708,7 +722,7 @@
     if ($('medDelegArchTitle')) $('medDelegArchTitle').textContent = isFr ? '📜 Archives des délégations' : '📜 أرشيف تفويضات الأدوية';
 
     if ($('srVoiceRingFamilyBtn')) { $('srVoiceRingFamilyBtn').className = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-[#102A43] px-5 py-3.5 text-base font-black text-white shadow-md'; $('srVoiceRingFamilyBtn').innerHTML = '<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg><span id="srVoiceRingFamilyLbl">' + (isFr ? 'Envoyer un vocal à la famille' : 'أرسل صوتاً برنين مباشر للعائلة') + '</span>'; }
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v307)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v308)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
