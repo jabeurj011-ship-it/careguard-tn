@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v292)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v293)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -310,7 +310,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Famille' : 'فضاء العائلة';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v292)' : 'SOINSDAR • رعايتهم تجمعنا (v292)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v293)' : 'SOINSDAR • رعايتهم تجمعنا (v293)';
     $('navHomeLbl').textContent = isFr ? 'Suivi' : 'المتابعة';
     $('navAlertsLbl').textContent = isFr ? 'Alertes' : 'التنبيهات';
     $('navNurseLbl').textContent = isFr ? 'Infirmier' : 'طلب ممرض';
@@ -631,25 +631,30 @@
 
   if ($('famEditPillPhotoInp')) {
     $('famEditPillPhotoInp').addEventListener('change', async (e) => {
-      const f = e.target.files && e.target.files[0];
-      let medId = famEditingPillMedId;
-      if (!medId) { try { medId = sessionStorage.getItem('cg_v2_fam_edit_pill_med_id'); } catch (_) {} }
-      famEditingPillMedId = null;
-      try { sessionStorage.removeItem('cg_v2_fam_edit_pill_med_id'); } catch (_) {}
-      if (!f || !medId) return;
       const isFr = S.getLang() === 'fr';
-      const url = await compressFamPillImg(f);
-      try { e.target.value = ''; } catch (_) {}
-      if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
-      const _fa = getFamActorName();
-      let { data: upData, error } = await S.client.from('medications').update({ pill_image_url: url, updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() }).eq('id', medId).select('id, pill_image_url');
-      if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ data: upData, error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', medId).select('id, pill_image_url')); }
-      if (error) return alert('⚠️ ' + error.message);
-      if (!upData || !upData.length || !upData[0].pill_image_url) {
-        return alert(isFr ? '⚠️ Photo non enregistrée (vérifiez vos droits ou careguard_pill_photos.sql).' : '⚠️ لم تُحفظ الصورة في قاعدة البيانات — تأكد من صلاحية التعديل.');
+      try {
+        const f = e.target.files && e.target.files[0];
+        let medId = famEditingPillMedId;
+        if (!medId) { try { medId = sessionStorage.getItem('cg_v2_fam_edit_pill_med_id'); } catch (_) {} }
+        famEditingPillMedId = null;
+        try { sessionStorage.removeItem('cg_v2_fam_edit_pill_med_id'); } catch (_) {}
+        if (!f) return;
+        if (!medId) return alert(isFr ? '⚠️ Médicament non identifié, réessayez.' : '⚠️ تعذر تحديد الدواء بعد التصوير، أعد المحاولة.');
+        const url = await compressFamPillImg(f);
+        try { e.target.value = ''; } catch (_) {}
+        if (!url) return alert(isFr ? '⚠️ Impossible de lire cette image.' : '⚠️ تعذر قراءة هذه الصورة — جرب صورة أخرى.');
+        const _fa = getFamActorName();
+        let { data: upData, error } = await S.client.from('medications').update({ pill_image_url: url, updated_by_name: _fa, updated_by_role: 'family', updated_at: new Date().toISOString() }).eq('id', medId).select('id, pill_image_url');
+        if (error && /updated_by_|updated_at|schema cache/i.test(error.message || '')) { ({ data: upData, error } = await S.client.from('medications').update({ pill_image_url: url }).eq('id', medId).select('id, pill_image_url')); }
+        if (error) return alert('⚠️ ' + error.message);
+        if (!upData || !upData.length || !upData[0].pill_image_url) {
+          return alert(isFr ? '⚠️ Photo non enregistrée (vérifiez vos droits ou careguard_pill_photos.sql).' : '⚠️ لم تُحفظ الصورة في قاعدة البيانات — تأكد من صلاحية التعديل.');
+        }
+        alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
+        await loadFamilyData();
+      } catch (err) {
+        alert('⚠️ ' + (err && err.message ? err.message : String(err)));
       }
-      alert(isFr ? '✓ Photo enregistrée !' : '✓ تم حفظ صورة الحبة بنجاح!');
-      await loadFamilyData();
     });
   }
   if ($('famNewPillPhotoInp')) {
