@@ -222,7 +222,13 @@
   async function selectRole(role) {
     pickedRole = role;
     setRole(role);
-    renderText();
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      try { reg.update(); } catch (_) {}
+    }).catch(() => {});
+  }
+
+  renderText();
     $('roleSection').classList.add('hidden');
     $('authSection').classList.remove('hidden');
     try {
