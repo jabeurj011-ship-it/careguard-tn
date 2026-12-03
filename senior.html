@@ -32,7 +32,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-16 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl sm:text-3xl font-extrabold leading-snug tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-sm font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v306)</p>
+        <p id="hdrSub" class="mt-0.5 text-sm font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v307)</p>
       </div>
     </div>
   </div>
@@ -191,7 +191,7 @@
       </div>
     </button>
 
-    <button id="srVoiceRingFamilyBtn" type="button" class="tap-btn w-full rounded-[24px] border-2 border-violet-300 bg-violet-50 px-4 py-3.5 text-base font-black text-violet-950 shadow-sm">🎙️ أرسل صوتاً برنين مباشر للعائلة</button>
+    <button id="srVoiceRingFamilyBtn" type="button" class="tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-[#102A43] px-5 py-3.5 text-base font-black text-white shadow-md"><svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg><span id="srVoiceRingFamilyLbl">أرسل صوتاً برنين مباشر للعائلة</span></button>
 
     <a id="tileStories" href="./stories.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 px-4 py-3.5 text-start shadow-sm">
       <div class="flex items-center gap-3 min-w-0">
@@ -707,8 +707,8 @@
     if ($('medDelegDesc')) $('medDelegDesc').textContent = isFr ? "Vous pouvez déléguer un seul membre de votre famille pour ajouter ou modifier vos médicaments. L'historique est archivé avec date et heure." : 'يمكنك تفويض فرد واحد فقط من عائلتك لإضافة أو تعديل أدويتك، ويُحفظ سجل التفويض بالتاريخ والتوقيت في أرشيفك وأرشيف الإدارة.';
     if ($('medDelegArchTitle')) $('medDelegArchTitle').textContent = isFr ? '📜 Archives des délégations' : '📜 أرشيف تفويضات الأدوية';
 
-    if ($('srVoiceRingFamilyBtn')) $('srVoiceRingFamilyBtn').textContent = isFr ? '🎙️ Envoyer un vocal avec sonnerie directe à la famille' : '🎙️ أرسل صوتاً برنين مباشر للعائلة';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v306)';
+    if ($('srVoiceRingFamilyBtn')) { $('srVoiceRingFamilyBtn').className = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-[#102A43] px-5 py-3.5 text-base font-black text-white shadow-md'; $('srVoiceRingFamilyBtn').innerHTML = '<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg><span id="srVoiceRingFamilyLbl">' + (isFr ? 'Envoyer un vocal à la famille' : 'أرسل صوتاً برنين مباشر للعائلة') + '</span>'; }
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v307)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -3747,9 +3747,8 @@
     S.attachVoiceRecorder($('srVoiceRingFamilyBtn'), async (audioData) => {
       const btn = $('srVoiceRingFamilyBtn');
       const isFr = S.getLang() === 'fr';
-      const defTxt = isFr ? '🎙️ Envoyer un vocal avec sonnerie directe à la famille' : '🎙️ أرسل صوتاً برنين مباشر للعائلة';
-      btn.className = 'tap-btn w-full rounded-[24px] border-2 border-violet-300 bg-violet-50 px-4 py-3.5 text-base font-black text-violet-950 shadow-sm';
-      btn.textContent = defTxt;
+      btn.className = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-[#102A43] px-5 py-3.5 text-base font-black text-white shadow-md';
+      btn.innerHTML = '<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg><span id="srVoiceRingFamilyLbl">' + (isFr ? 'Envoyer un vocal à la famille' : 'أرسل صوتاً برنين مباشر للعائلة') + '</span>';
       if (!audioData || !seniorId) return;
       btn.disabled = true;
       btn.textContent = isFr ? '⏳ Envoi en cours...' : '⏳ جاري إرسال الرنين والصوت للعائلة...';

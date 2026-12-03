@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v306)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v307)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -321,7 +321,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Famille' : 'فضاء العائلة';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v306)' : 'SOINSDAR • رعايتهم تجمعنا (v306)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v307)' : 'SOINSDAR • رعايتهم تجمعنا (v307)';
     $('navHomeLbl').textContent = isFr ? 'Suivi' : 'المتابعة';
     $('navAlertsLbl').textContent = isFr ? 'Alertes' : 'التنبيهات';
     $('navNurseLbl').textContent = isFr ? 'Infirmier' : 'طلب ممرض';
@@ -1449,13 +1449,14 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
 
       const voiceRingBtn = document.createElement('button');
       voiceRingBtn.type = 'button';
-      voiceRingBtn.className = 'tap-btn w-full rounded-2xl border-2 border-violet-300 bg-violet-50 px-3 py-2.5 text-sm font-black text-violet-950 shadow-sm';
-      const vrDefaultTxt = isFr ? '🎙️ Envoyer un message vocal avec sonnerie directe' : '🎙️ إرسال صوت برنين مباشر للمسنّ (يُحفظ 24 ساعة)';
-      voiceRingBtn.textContent = vrDefaultTxt;
+      const vrCls = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-[#102A43] px-5 py-3.5 text-base font-black text-white shadow-md';
+      voiceRingBtn.className = vrCls;
+      const vrHtml = '<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg><span>' + (isFr ? 'Envoyer un vocal au senior' : 'إرسال صوت برنين مباشر للمسنّ') + '</span>';
+      voiceRingBtn.innerHTML = vrHtml;
       if (S.attachVoiceRecorder) {
         S.attachVoiceRecorder(voiceRingBtn, async (audioData) => {
-          voiceRingBtn.className = 'tap-btn w-full rounded-2xl border-2 border-violet-300 bg-violet-50 px-3 py-2.5 text-sm font-black text-violet-950 shadow-sm';
-          voiceRingBtn.textContent = vrDefaultTxt;
+          voiceRingBtn.className = vrCls;
+          voiceRingBtn.innerHTML = vrHtml;
           if (!audioData) return;
           voiceRingBtn.disabled = true;
           voiceRingBtn.textContent = isFr ? '⏳ Envoi du signal...' : '⏳ جاري إرسال الرنين والصوت...';
