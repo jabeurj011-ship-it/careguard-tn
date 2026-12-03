@@ -1,0 +1,76 @@
+name: Validate SoinsDar Pages & Scripts
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  qa-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate HTML inline scripts, JS files, DOM IDs & JSON
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          const { execFileSync } = require('child_process');
+
+          // 1. Check standalone JS files
+          for (const jsFile of ['shared.js', 'sw.js']) {
+            if (fs.existsSync(jsFile)) {
+              execFileSync('node', ['--check', jsFile]);
+              console.log('OK JS:', jsFile);
+            }
+          }
+
+          // 2. Check manifest.json
+          if (fs.existsSync('manifest.json')) {
+            JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+            console.log('OK JSON: manifest.json');
+          }
+
+          // 3. Check all HTML pages (syntax of inline scripts + missing DOM IDs)
+          const htmlPages = ['index.html', 'senior.html', 'family.html', 'nurse.html', 'admin.html', 'privacy.html'];
+          let errors = [];
+          for (const page of htmlPages) {
+            if (!fs.existsSync(page)) continue;
+            const html = fs.readFileSync(page, 'utf8');
+            const scripts = [...html.matchAll(/<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi)]
+              .map((m, i) => ({ idx: i, attrs: m[0].slice(0, m[0].indexOf('>')), body: m[1] }))
+              .filter(s => !/src=/i.test(s.attrs) && s.body.trim().length > 0);
+            for (const s of scripts) {
+              try {
+                new vm.Script(s.body, { filename: `${page}#script_${s.idx}` });
+              } catch (e) {
+                errors.push(`${page} script syntax error: ${e.message}`);
+              }
+            }
+            const htmlIds = new Set([...html.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)].map(m => m[1]));
+            const jsCode = scripts.map(s => s.body).join('\n');
+            const refs = new Set([
+              ...[...jsCode.matchAll(/\$\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)/g)].map(m => m[1]),
+              ...[...jsCode.matchAll(/document\.getElementById\(\s*['"]([A-Za-z0-9_-]+)['"]\s*\)/g)].map(m => m[1])
+            ]);
+            const missing = [...refs].filter(id => !htmlIds.has(id));
+            if (missing.length) {
+              errors.push(`${page} missing DOM IDs: ${missing.join(', ')}`);
+            } else {
+              console.log(`OK HTML (${scripts.length} scripts, ${htmlIds.size} IDs): ${page}`);
+            }
+          }
+          if (errors.length) {
+            console.error(errors.join('\n'));
+            process.exit(1);
+          }
+          NODE
