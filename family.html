@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v302)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v304)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -49,7 +49,7 @@
   <!-- TAB 1: MY LINKED SENIORS -->
   <section id="secHome" class="space-y-3.5">
     <div id="tnClockBanner" class="flex items-center justify-between rounded-2xl border border-[#CFE3F5] bg-white px-3.5 py-2 text-xs font-black text-[#0A4D68] shadow-sm">
-      <span>🇹🇳 بتوقيت تونس الآن</span>
+      <span id="tnClockLbl">🇹🇳 بتوقيت تونس الآن</span>
       <span id="tnClockVal" dir="ltr" class="rounded-lg bg-[#E8F4FD] px-2.5 py-0.5 text-sm font-black text-[#0B2538]">--:--</span>
     </div>
     <div class="cg-card p-4 space-y-2.5">
@@ -94,7 +94,7 @@
     <details id="resolvedAlertsDet" class="hidden rounded-2xl border border-[#CFE3F5] bg-white px-3.5 py-2.5 shadow-sm">
       <summary id="resolvedAlertsSum" class="cursor-pointer list-none flex items-center justify-between text-xs font-black text-[#0A4D68]">
         <span>📋 سجل التقارير والتنبيهات السابقة</span>
-        <span class="text-[11px] text-[#4A657A]">اضغط للعرض ▾</span>
+        <span id="histToggleHint" class="text-[11px] text-[#4A657A]">اضغط للعرض ▾</span>
       </summary>
       <div id="resolvedAlertsList" class="mt-2.5 pt-2 border-t border-[#CFE3F5] space-y-2"></div>
     </details>
@@ -169,15 +169,15 @@
     <div class="grid grid-cols-2 gap-2.5">
       <button id="famGuideBtn" type="button" class="tap-btn col-span-2 inline-flex items-center justify-center gap-2 rounded-2xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2.5 text-xs font-black text-[#0A4D68]">
         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <span>طريقة استعمال التطبيق (دليل العائلة)</span>
+        <span id="famGuideLbl">طريقة استعمال التطبيق (دليل العائلة)</span>
       </button>
       <button id="famFeedbackBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0A4D68]">
         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        <span>مراسلة / إبلاغ</span>
+        <span id="famFeedbackLbl">مراسلة / إبلاغ</span>
       </button>
       <a href="./privacy.html" class="tap-btn flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0B2538]">
         <svg class="h-4 w-4 shrink-0 text-[#0A4D68]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>الخصوصية</span>
+        <span id="famPrivacyLbl">الخصوصية</span>
       </a>
     </div>
     <div class="grid grid-cols-2 gap-2.5">
@@ -213,7 +213,7 @@
 <div id="ringtoneModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4">
   <div class="w-full max-w-md rounded-3xl bg-[#FFFFFF] p-5 shadow-2xl border border-[#CFE3F5] space-y-3">
     <div class="flex items-center justify-between">
-      <h3 class="text-lg font-black text-[#0A4D68]">🎵 استوديو نغمات التنبيه</h3>
+      <h3 id="ringModalTitle" class="text-lg font-black text-[#0A4D68]">🎵 استوديو نغمات التنبيه</h3>
       <button id="closeRingModalBtn" type="button" class="rounded-xl px-3 py-1 text-lg font-black text-slate-600">✕</button>
     </div>
     <div id="ringStudioList" class="max-h-60 space-y-2 overflow-y-auto pr-0.5"></div>
@@ -222,7 +222,7 @@
       <option value="piano_melody">4</option><option value="morning_harp">5</option><option value="high_clarity">6</option>
       <option value="custom_file">custom</option>
     </select>
-    <label for="customRingFile" class="tap-btn block w-full cursor-pointer rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-center text-xs font-black text-amber-950">
+    <label id="customRingLbl" for="customRingFile" class="tap-btn block w-full cursor-pointer rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-center text-xs font-black text-amber-950">
       🎵 اختر نغمة صوتية من الهاتف (MP3 / WAV / M4A)
     </label>
     <input id="customRingFile" type="file" accept="audio/*" class="hidden" />
@@ -310,7 +310,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Famille' : 'فضاء العائلة';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v302)' : 'SOINSDAR • رعايتهم تجمعنا (v302)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v304)' : 'SOINSDAR • رعايتهم تجمعنا (v304)';
     $('navHomeLbl').textContent = isFr ? 'Suivi' : 'المتابعة';
     $('navAlertsLbl').textContent = isFr ? 'Alertes' : 'التنبيهات';
     $('navNurseLbl').textContent = isFr ? 'Infirmier' : 'طلب ممرض';
@@ -321,6 +321,52 @@
     if ($('famProfHeading')) $('famProfHeading').textContent = isFr ? '👤 Mes informations personnelles' : '👤 بياناتي الشخصية (العائلة)';
     if ($('famProfSaveBtn')) $('famProfSaveBtn').textContent = isFr ? '✓ Enregistrer mes informations' : '✓ حفظ بياناتي';
     if (typeof syncFamPushUI === 'function') syncFamPushUI(localStorage.getItem('cg_push_muted') !== '1' && localStorage.getItem('cg_v2_family_alerts_on') === '1');
+    if ($('alertsHeading')) $('alertsHeading').textContent = isFr ? '🚨 Alertes actives' : '🚨 التنبيهات النشطة';
+    if ($('histToggleHint')) $('histToggleHint').textContent = isFr ? 'Afficher ▾' : 'اضغط للعرض ▾';
+    if ($('fnHeading')) $('fnHeading').textContent = isFr ? '🩺 Demander un infirmier pour votre proche' : '🩺 طلب ممرض لقريبك';
+    if ($('bcBadge')) $('bcBadge').textContent = isFr ? '⚡ Envoyer' : '⚡ إرسال';
+    const careOpts = $('careReasonSel') && $('careReasonSel').options;
+    if (careOpts && careOpts.length >= 5) {
+      const frC = ['💉 Injection (piqûre)', '🩹 Changement de pansement', '💧 Pose de sérum / perfusion', '🩺 Tension / Glycémie', '🏥 Soins complets / Assistance'];
+      const arC = ['💉 حقنة / إبرة (Injection)', '🩹 تغيير ضمادات (Pansement)', '💧 تركيب سيروم / مصل (Sérum)', '🩺 قياس ضغط / سكري (Tension / Glycémie)', '🏥 رعاية شاملة / مساعدة'];
+      for (let i = 0; i < 5; i++) careOpts[i].textContent = isFr ? frC[i] : arC[i];
+    }
+    if ($('famProfNameIn')) $('famProfNameIn').placeholder = isFr ? 'Nom et prénom *' : 'الاسم واللقب *';
+    if ($('famProfPhoneIn')) $('famProfPhoneIn').placeholder = isFr ? 'Numéro de téléphone (+216...)' : 'رقم الهاتف (+216...)';
+    if ($('famProfAddrIn')) $('famProfAddrIn').placeholder = isFr ? 'Adresse / Ville (ex: Gabès)' : 'العنوان / المدينة (مثلاً: قابس)';
+    const pRelOpts = $('famProfRelSel') && $('famProfRelSel').options;
+    if (pRelOpts && pRelOpts.length >= 7) {
+      const frPR = ['Fils', 'Fille', 'Conjoint(e)', 'Frère', 'Sœur', 'Petit-fils/fille', 'Proche'];
+      const arPR = ['ابن', 'ابنة', 'زوج/ة', 'أخ', 'أخت', 'حفيد/ة', 'قريب'];
+      for (let i = 0; i < 7; i++) pRelOpts[i].textContent = isFr ? frPR[i] : arPR[i];
+    }
+    if ($('famProfGpsBtn')) $('famProfGpsBtn').textContent = isFr ? '📍 Ma position' : '📍 تحديد موقعي';
+    if ($('famProfGpsTxt') && /غير محدد|non définie/.test($('famProfGpsTxt').textContent)) {
+      $('famProfGpsTxt').textContent = isFr ? '📍 Position : non définie' : '📍 الموقع: غير محدد بعد';
+    }
+    if ($('famSetPushHint')) $('famSetPushHint').textContent = isFr ? "ℹ️ Activez les notifications en arrière-plan et désactivez l'optimisation de batterie Android pour recevoir les alertes SOS, médicaments et messages vocaux même écran verrouillé." : 'ℹ️ فعّل إشعارات الخلفية وتجاوز تحسين البطارية في الأندرويد لتصلك تنبيهات الاستغاثة والأدوية والصوت المباشر حتى والهاتف مغلق.';
+    if ($('famGuideLbl')) $('famGuideLbl').textContent = isFr ? "Guide d'utilisation (Famille)" : 'طريقة استعمال التطبيق (دليل العائلة)';
+    if ($('famFeedbackLbl')) $('famFeedbackLbl').textContent = isFr ? 'Contacter / Signaler' : 'مراسلة / إبلاغ';
+    if ($('famPrivacyLbl')) $('famPrivacyLbl').textContent = isFr ? 'Confidentialité' : 'الخصوصية';
+    if ($('tnClockLbl')) $('tnClockLbl').textContent = isFr ? '🇹🇳 Heure en Tunisie' : '🇹🇳 بتوقيت تونس الآن';
+    if ($('famTopRefreshBtn')) $('famTopRefreshBtn').textContent = isFr ? '🔄 Actualiser' : '🔄 تحيين';
+    if ($('refreshBtn')) $('refreshBtn').textContent = isFr ? '🔄 Actualiser' : '🔄 تحيين';
+    if ($('linkTitle')) $('linkTitle').textContent = isFr ? '🔗 Lier un senior par code (CG-...)' : '🔗 ربط المسنّ عبر الرمز (CG-...)';
+    if ($('linkSubmitBtn')) $('linkSubmitBtn').textContent = isFr ? 'Lier' : 'ربط';
+    if ($('famCatSeniorBtn')) $('famCatSeniorBtn').textContent = isFr ? "👴 Famille d'un Senior" : '👴 عائلة كبير سنّ';
+    if ($('famCatPatientBtn')) $('famCatPatientBtn').textContent = isFr ? "🩺 Famille d'un Patient" : '🩺 عائلة مريض';
+    if ($('famPhoneInput')) $('famPhoneInput').placeholder = isFr ? 'Votre N° international obligatoire * (+216 / +33 ...)' : 'رقم هاتفك الدولي إجباري * (+33 / +216 ...)';
+    if ($('famGpsBtn')) $('famGpsBtn').textContent = isFr ? '📍 Votre GPS *' : '📍 موقعك GPS *';
+    if ($('ringModalTitle')) $('ringModalTitle').textContent = isFr ? '🎵 Studio des sonneries' : '🎵 استوديو نغمات التنبيه';
+    if ($('customRingLbl')) $('customRingLbl').textContent = isFr ? '🎵 Choisir une sonnerie locale (MP3 / WAV / M4A)' : '🎵 اختر نغمة صوتية من الهاتف (MP3 / WAV / M4A)';
+    if ($('testRingBtn')) $('testRingBtn').textContent = isFr ? '🔊 Tester la sonnerie' : '🔊 تجربة النغمة';
+    if ($('stopRingBtn')) $('stopRingBtn').textContent = isFr ? '⏹️ Arrêter' : '⏹️ إيقاف';
+    const relOpts = $('linkRelationSel') && $('linkRelationSel').options;
+    if (relOpts && relOpts.length >= 7) {
+      const frRels = ['Fils', 'Fille', 'Frère', 'Sœur', 'Conjoint(e)', 'Petit-fils/fille', 'Autre proche'];
+      const arRels = ['ابن', 'ابنة', 'أخ', 'أخت', 'زوج/ة', 'حفيد/ة', 'قريب آخر'];
+      for (let i = 0; i < 7; i++) relOpts[i].textContent = isFr ? frRels[i] : arRels[i];
+    }
     $('fnSub').textContent = isFr ? 'Demande envoyée au 1er infirmier vérifié à Gabès' : 'يرسل طلبك لأقرب ممرض موثق متاح في ولاية قابس';
     $('bcTitle').textContent = isFr ? '⚡ 1er infirmier disponible' : '⚡ طلب أقرب ممرض متاح الآن';
     $('bcSub').textContent = isFr ? 'Envoyé à tous — le 1er qui accepte vient' : 'يرسل الطلب للجميع — أول ممرض يقبل يحضر';

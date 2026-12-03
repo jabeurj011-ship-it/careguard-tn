@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء الممرض</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v302)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v304)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -54,7 +54,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="refreshReqBtn" type="button" class="tap-btn inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#0A4D68]/30 bg-[#E8F4FD] px-4 py-2 text-sm font-black text-[#0A4D68] shadow-sm"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>تحديث</span></button>
+          <button id="refreshReqBtn" type="button" class="tap-btn inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#0A4D68]/30 bg-[#E8F4FD] px-4 py-2 text-sm font-black text-[#0A4D68] shadow-sm"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="refreshReqLbl">تحديث</span></button>
           <button id="closeReqModalBtn" type="button" aria-label="Close" class="tap-btn flex h-8 w-8 items-center justify-center rounded-xl border border-[#C2DBF0] bg-white text-sm font-black text-[#0B2538]">✕</button>
         </div>
       </div>
@@ -62,15 +62,15 @@
       <div class="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#E3EFFB] p-1">
         <button id="subTabNew" type="button" class="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0A4D68] px-2 py-2 text-xs font-black text-white">
           <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
-          <span>الجديدة (<span id="cntNew">0</span>)</span>
+          <span id="subTabNewLbl">الجديدة (<span id="cntNew">0</span>)</span>
         </button>
         <button id="subTabAcc" type="button" class="inline-flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-black text-[#334E63]">
           <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          <span>المقبولة (<span id="cntAcc">0</span>)</span>
+          <span id="subTabAccLbl">المقبولة (<span id="cntAcc">0</span>)</span>
         </button>
         <button id="subTabHist" type="button" class="inline-flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-black text-[#334E63]">
           <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>السجل</span>
+          <span id="subTabHistLbl">السجل</span>
         </button>
       </div>
 
@@ -78,7 +78,7 @@
         <div class="flex items-center justify-between gap-2">
           <span class="inline-flex items-center gap-1.5 text-xs font-black text-[#0A4D68]">
             <svg class="h-4 w-4 text-[#0EA5E9]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span>نطاق الطلبات:</span>
+            <span id="reqRadiusLbl">نطاق الطلبات:</span>
           </span>
           <select id="radiusFilterSel" class="rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2.5 py-1 text-xs font-black text-[#0B2538]" aria-label="نطاق المسافة">
             <option value="5000">5 كم</option>
@@ -174,11 +174,11 @@
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] p-3">
         <button id="setGpsBtn" type="button" class="tap-btn inline-flex items-center gap-1.5 rounded-xl border border-[#0A4D68] bg-white px-3 py-2 text-xs font-black text-[#0A4D68]">
           <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span>تحديد موقع العمل GPS</span>
+          <span id="setGpsLbl">تحديد موقع العمل GPS</span>
         </button>
         <span id="gpsStatus" class="text-xs font-bold text-[#4A657A]"></span>
         <div class="flex w-full items-center justify-between gap-2 pt-1 border-t border-[#DCEBF8]">
-          <span class="text-[11px] font-black text-[#0A4D68]">📡 نطاق العمل الكيلومتري (للرنين والطلبات):</span>
+          <span id="workRadiusLbl" class="text-[11px] font-black text-[#0A4D68]">📡 نطاق العمل الكيلومتري (للرنين والطلبات):</span>
           <select id="npWorkRadiusSel" class="rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-1 text-xs font-black text-[#0B2538]" aria-label="نطاق العمل بالكيلومتر">
             <option value="5000">5 كم</option>
             <option value="10000">10 كم</option>
@@ -189,8 +189,8 @@
       </div>
 
       <div class="rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] p-3 space-y-2">
-        <p class="text-xs font-black text-[#0A4D68]">📋 وثائق التحقق المهني (يمكن إرفاقها الآن أو لاحقاً لاعتماد الحساب)</p>
-        <p class="text-[11px] font-bold text-[#4A657A]">المطلوب: نسخة من بطاقة التعريف الوطنية + الدبلوم (شهادة التخرج) + شهادة عمل من المؤسسة التي يعمل بها، ولا تُفعّل الطلبات الحقيقية إلا بعد اعتماد الإدارة.</p>
+        <p id="docsTitleLbl" class="text-xs font-black text-[#0A4D68]">📋 وثائق التحقق المهني (يمكن إرفاقها الآن أو لاحقاً لاعتماد الحساب)</p>
+        <p id="docsDescLbl" class="text-[11px] font-bold text-[#4A657A]">المطلوب: نسخة من بطاقة التعريف الوطنية + الدبلوم (شهادة التخرج) + شهادة عمل من المؤسسة التي يعمل بها، ولا تُفعّل الطلبات الحقيقية إلا بعد اعتماد الإدارة.</p>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <button id="docCinBtn" type="button" class="tap-btn rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-2 text-[11px] font-black text-[#0A4D68]">🪪 بطاقة التعريف</button>
           <button id="docDiplomaBtn" type="button" class="tap-btn rounded-xl border border-[#C2DBF0] bg-white px-2.5 py-2 text-[11px] font-black text-[#0A4D68]">🎓 شهادة التخرج</button>
@@ -225,15 +225,15 @@
     <div class="grid grid-cols-2 gap-2.5">
       <button id="nrGuideBtn" type="button" class="tap-btn col-span-2 inline-flex items-center justify-center gap-2 rounded-2xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2.5 text-xs font-black text-[#0A4D68]">
         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <span>طريقة استعمال التطبيق (دليل الممرض)</span>
+        <span id="nrGuideLbl">طريقة استعمال التطبيق (دليل الممرض)</span>
       </button>
       <button id="nrFeedbackBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0A4D68]">
         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        <span>مراسلة / إبلاغ</span>
+        <span id="nrFeedbackLbl">مراسلة / إبلاغ</span>
       </button>
       <a href="./privacy.html" class="tap-btn flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0B2538]">
         <svg class="h-4 w-4 shrink-0 text-[#0A4D68]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>الخصوصية</span>
+        <span id="nrPrivacyLbl">الخصوصية</span>
       </a>
     </div>
     <div class="grid grid-cols-2 gap-2.5">
@@ -486,7 +486,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Infirmier' : 'فضاء الممرض';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v302)' : 'SOINSDAR • رعايتهم تجمعنا (v302)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v304)' : 'SOINSDAR • رعايتهم تجمعنا (v304)';
     $('reqHeading').textContent = isFr ? 'Demandes disponibles' : 'الطلبات المتوفرة';
     $('reqSub').textContent = isFr ? 'GPS requis pour afficher les demandes proches' : 'يتطلب تفعيل GPS لمشاهدة الطلبات القريبة';
     if ($('openReqsCardTitle')) $('openReqsCardTitle').textContent = isFr ? 'Demandes disponibles maintenant' : 'الطلبات المتوفرة الآن';
@@ -501,6 +501,56 @@
     if ($('linkTitle')) $('linkTitle').textContent = isFr ? '🔗 Lier un patient par code (CG-...)' : '🔗 ربط مسنّ عبر الرمز (CG-...)';
     if ($('linkSubmitBtn')) $('linkSubmitBtn').textContent = isFr ? 'Lier' : 'ربط';
     $('navProfLbl').textContent = isFr ? 'Mon profil' : 'ملفي';
+    if ($('refreshReqLbl')) $('refreshReqLbl').textContent = isFr ? 'Actualiser' : 'تحديث';
+    if ($('subTabNewLbl')) $('subTabNewLbl').innerHTML = (isFr ? 'Nouvelles' : 'الجديدة') + ' (<span id="cntNew">' + ($('cntNew') ? $('cntNew').textContent : '0') + '</span>)';
+    if ($('subTabAccLbl')) $('subTabAccLbl').innerHTML = (isFr ? 'Acceptées' : 'المقبولة') + ' (<span id="cntAcc">' + ($('cntAcc') ? $('cntAcc').textContent : '0') + '</span>)';
+    if ($('subTabHistLbl')) $('subTabHistLbl').textContent = isFr ? 'Historique' : 'السجل';
+    if ($('reqRadiusLbl')) $('reqRadiusLbl').textContent = isFr ? 'Rayon des demandes :' : 'نطاق الطلبات:';
+    const rOpts = $('radiusFilterSel') && $('radiusFilterSel').options;
+    if (rOpts && rOpts.length >= 4) {
+      const frR = ['5 km', '10 km', '20 km', 'Tout le gouvernorat'];
+      const arR = ['5 كم', '10 كم', '20 كم', 'كل الولاية'];
+      for (let i = 0; i < 4; i++) rOpts[i].textContent = isFr ? frR[i] : arR[i];
+    }
+    if ($('reqModalGpsBtn')) $('reqModalGpsBtn').textContent = isFr ? '📍 Actualiser GPS' : '📍 تحديث موقعي GPS';
+    if ($('profHeading')) $('profHeading').textContent = isFr ? '🩺 Profil professionnel infirmier' : '🩺 ملف الممرض المهني';
+    if ($('profSub')) $('profSub').textContent = isFr ? 'Vos infos apparaissent dans l\'annuaire « Plus proche infirmier »' : 'بياناتك تظهر في دليل «أقرب ممرض»';
+    if ($('profPhotoLbl')) $('profPhotoLbl').textContent = isFr ? '📷 Photo professionnelle' : '📷 صورة الممرض الشخصية';
+    if ($('profPhotoBtnLbl')) $('profPhotoBtnLbl').textContent = isFr ? 'Changer la photo' : 'تغيير الصورة';
+    if ($('npFullName')) $('npFullName').placeholder = isFr ? 'Nom complet *' : 'الاسم الكامل *';
+    if ($('npCityZip')) $('npCityZip').placeholder = isFr ? 'Délégation / Quartier (optionnel)' : 'المعتمدية / الحي (اختياري — مثال: الحامة، حي الأمل)';
+    if ($('npPhone')) $('npPhone').placeholder = isFr ? 'Téléphone obligatoire * (+216 ...)' : 'رقم الهاتف إجباري * (+216 ...)';
+    if ($('npYearsExp')) $('npYearsExp').placeholder = isFr ? "Années d'expérience" : 'سنوات الخبرة';
+    if ($('npLanguages')) $('npLanguages').placeholder = isFr ? 'Langues (Arabe, Français...)' : 'اللغات (العربية، Français...)';
+    if ($('npSpecialties')) $('npSpecialties').placeholder = isFr ? 'Spécialités (Injections, pansements, diabète...)' : 'التخصصات (حقن، ضمادات، سكري...)';
+    const cOpts = $('npCredential') && $('npCredential').options;
+    if (cOpts && cOpts.length >= 4) {
+      const frCr = ['Infirmier Major', 'Infirmier Principal', 'Infirmier Diplômé (IDE)', 'Aide-soignant'];
+      const arCr = ['ممرض رئيسي (Infirmier Major)', 'ممرض أول (Infirmier Principal)', 'ممرض مجاز (IDE)', 'عون تمريض (Aide-soignant)'];
+      for (let i = 0; i < 4; i++) cOpts[i].textContent = isFr ? frCr[i] : arCr[i];
+    }
+    const gOpts = $('npGender') && $('npGender').options;
+    if (gOpts && gOpts.length >= 2) {
+      gOpts[0].textContent = isFr ? '👨‍⚕️ Homme (Infirmier)' : '👨‍⚕️ ممرض (Homme)';
+      gOpts[1].textContent = isFr ? '👩‍⚕️ Femme (Infirmière)' : '👩‍⚕️ ممرضة (Femme)';
+    }
+    const regOpts = $('npRegion') && $('npRegion').options;
+    if (regOpts && regOpts.length >= 1) regOpts[0].textContent = isFr ? 'Gabès (Phase pilote)' : 'Gabès / قابس (المرحلة التجريبية)';
+    if ($('setGpsLbl')) $('setGpsLbl').textContent = isFr ? 'Définir le GPS de travail' : 'تحديد موقع العمل GPS';
+    if ($('workRadiusLbl')) $('workRadiusLbl').textContent = isFr ? '📡 Rayon d\'intervention :' : '📡 نطاق العمل الكيلومتري (للرنين والطلبات):';
+    const wrOpts = $('npWorkRadiusSel') && $('npWorkRadiusSel').options;
+    if (wrOpts && wrOpts.length >= 4) {
+      const frW = ['5 km', '10 km', '20 km', 'Tout Gabès'];
+      const arW = ['5 كم', '10 كم', '20 كم', 'كل ولاية قابس'];
+      for (let i = 0; i < 4; i++) wrOpts[i].textContent = isFr ? frW[i] : arW[i];
+    }
+    if ($('docsTitleLbl')) $('docsTitleLbl').textContent = isFr ? '📋 Documents de vérification professionnelle' : '📋 وثائق التحقق المهني (يمكن إرفاقها الآن أو لاحقاً لاعتماد الحساب)';
+    if ($('docsDescLbl')) $('docsDescLbl').textContent = isFr ? 'Requis : CIN + Diplôme + Attestation de travail pour activer les demandes réelles.' : 'المطلوب: نسخة من بطاقة التعريف الوطنية + الدبلوم (شهادة التخرج) + شهادة عمل من المؤسسة التي يعمل بها، ولا تُفعّل الطلبات الحقيقية إلا بعد اعتماد الإدارة.';
+    if ($('termsLbl')) $('termsLbl').textContent = isFr ? "J'accepte les conditions et la politique de suspension hebdomadaire après 3 blocages *" : 'أوافق على الشروط وسياسة التعليق الأسبوعي بعد 3 مرات حظر وعدم استرجاع الاشتراك عند المخالفة *';
+    if ($('nrSetPushHint')) $('nrSetPushHint').textContent = isFr ? "ℹ️ Activez les notifications en arrière-plan et désactivez l'optimisation de batterie Android pour recevoir les demandes urgentes même écran verrouillé." : 'ℹ️ فعّل إشعارات الخلفية واستثناء تحسين البطارية في الأندرويد ليصلك رنين طلبات التمريض العاجلة فوراً حتى والتطبيق مغلق.';
+    if ($('nrGuideLbl')) $('nrGuideLbl').textContent = isFr ? "Guide d'utilisation (Infirmier)" : 'طريقة استعمال التطبيق (دليل الممرض)';
+    if ($('nrFeedbackLbl')) $('nrFeedbackLbl').textContent = isFr ? 'Contacter / Signaler' : 'مراسلة / إبلاغ';
+    if ($('nrPrivacyLbl')) $('nrPrivacyLbl').textContent = isFr ? 'Confidentialité' : 'الخصوصية';
     $('saveProfileBtn').textContent = isFr ? 'Enregistrer le profil' : 'حفظ ملف الممرض';
     $('switchRoleBtn').textContent = isFr ? '🔄 Changer de rôle' : '🔄 تغيير الدور';
     $('signOutBtn').textContent = isFr ? '🚪 Déconnexion' : '🚪 تسجيل الخروج';
@@ -1424,7 +1474,7 @@
       $('profVerifyBadge').className = ver
         ? 'rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-[#0A4D68]'
         : 'rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-900';
-      $('profVerifyBadge').textContent = ver ? '🟢 موثّق ومعتمد' : '🟡 قيد التحقق';
+      const _fr = S.getLang() === 'fr'; $('profVerifyBadge').textContent = ver ? (_fr ? '🟢 Vérifié' : '🟢 موثّق ومعتمد') : (_fr ? '🟡 En attente' : '🟡 قيد التحقق');
     }
     syncDocButtons(np);
     $('npCityZip').value = np.city_zip || '';
@@ -1576,9 +1626,9 @@
     const hasCin = !!(docState.cin || (np && np.doc_cin_url));
     const hasDip = !!(docState.diploma || (np && np.doc_diploma_url));
     const hasLic = !!(docState.license || (np && np.doc_license_url));
-    if ($('docCinBtn')) $('docCinBtn').textContent = (hasCin ? '✅ ' : '🪪 ') + 'بطاقة التعريف';
-    if ($('docDiplomaBtn')) $('docDiplomaBtn').textContent = (hasDip ? '✅ ' : '🎓 ') + 'شهادة التخرج';
-    if ($('docLicenseBtn')) $('docLicenseBtn').textContent = (hasLic ? '✅ ' : '📄 ') + 'شهادة عمل';
+    const _frD = S.getLang() === 'fr'; if ($('docCinBtn')) $('docCinBtn').textContent = (hasCin ? '✅ ' : '🪪 ') + (_frD ? 'CIN' : 'بطاقة التعريف');
+    if ($('docDiplomaBtn')) $('docDiplomaBtn').textContent = (hasDip ? '✅ ' : '🎓 ') + (_frD ? 'Diplôme' : 'شهادة التخرج');
+    if ($('docLicenseBtn')) $('docLicenseBtn').textContent = (hasLic ? '✅ ' : '📄 ') + (_frD ? 'Attestation' : 'شهادة عمل');
   }
   S.attachImagePicker($('docCinBtn'), (url) => { docState.cin = url; syncDocButtons(myProfile); if ($('docUploadStatus')) $('docUploadStatus').textContent = '✓ تم تجهيز صورة بطاقة التعريف — اضغط حفظ ملف الممرض.'; });
   S.attachImagePicker($('docDiplomaBtn'), (url) => { docState.diploma = url; syncDocButtons(myProfile); if ($('docUploadStatus')) $('docUploadStatus').textContent = '✓ تم تجهيز صورة شهادة التخرج — اضغط حفظ ملف الممرض.'; });
