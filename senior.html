@@ -36,7 +36,7 @@
 <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-12 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-xl font-extrabold leading-tight tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v294)</p>
+        <p id="hdrSub" class="mt-0.5 text-xs font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v295)</p>
       </div>
     </div>
   </div>
@@ -668,7 +668,7 @@
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     if ($('srSpaceLbl')) $('srSpaceLbl').textContent = isFr ? 'Espace Senior' : 'فضاء المسنّ';
     if ($('srVoiceRingFamilyBtn')) $('srVoiceRingFamilyBtn').textContent = isFr ? '🎙️ Envoyer un vocal avec sonnerie directe à la famille' : '🎙️ أرسل صوتاً برنين مباشر للعائلة';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v294)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v295)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -2007,6 +2007,18 @@
     isMedDuePreview = false;
     activeDueIds = due.map((m) => m.id);
     const names = due.map((m) => m.name).join(' + ');
+    try {
+      const needPhotoIds = due.filter((x) => !x.pill_image_url).map((x) => x.id).filter(Boolean);
+      if (needPhotoIds.length) {
+        const { data: fp } = await S.client.from('medications').select('id, pill_image_url').in('id', needPhotoIds);
+        if (fp && fp.length) {
+          fp.forEach((r) => {
+            const dObj = due.find((x) => x.id === r.id);
+            if (dObj && r.pill_image_url) { dObj.pill_image_url = r.pill_image_url; saveLocalPillImg(r.id, r.pill_image_url); }
+          });
+        }
+      }
+    } catch (_) {}
     showMedDueModalVisuals(due, names, due[0].dosage || '');
     S.playStrongRingtone();
     playMedVoiceOrTts(due, due.some((x) => x && x.voice_note_url) ? '' : (S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${names}` : `حَانَ وَقْتُ الدَّوَاءِ: ${names}`));
@@ -4053,6 +4065,7 @@
       rtCh = S.client.channel('cg-v2-senior-' + user.id)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'nurse_visit_requests', filter: 'requester_user_id=eq.' + user.id }, () => { if (Date.now() >= voiceCallSilenceUntil) S.playStrongRingtone(); loadVisitBanner(); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'care_direct_messages' }, (p) => { if (p.new && p.new.sender_user_id !== user.id && p.new.message_text !== '🎙️ صوت برنين مباشر' && Date.now() >= voiceCallSilenceUntil) S.playStrongRingtone(); if (!p.new || p.new.channel === dmChannel) loadDirectMessages(); refreshUnreadBadge(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'medications' }, () => { loadMeds(); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'med_remote_rings' }, async (p) => {
           await handleRemoteRingRow(p && p.new);
         })
@@ -4080,7 +4093,7 @@
     connectRt();
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && rtCh) { S.client.removeChannel(rtCh); rtCh = null; }
-      else if (!document.hidden) { connectRt(); checkRemoteMedRings(); loadVisitBanner(); refreshUnreadBadge(); }
+      else if (!document.hidden) { connectRt(); loadMeds(); checkRemoteMedRings(); loadVisitBanner(); refreshUnreadBadge(); }
     });
   })();
 })();
