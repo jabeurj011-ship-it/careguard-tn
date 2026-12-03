@@ -666,12 +666,12 @@ let activeAudio = null;
       for (let i = 0; i < bursts; i++) {
         const t = now + i * 0.42;
         const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-        o1.type = mode === 'classic_bell' ? 'triangle' : 'sine';
+        o1.type = 'sine';
         o2.type = 'triangle';
-        o1.frequency.setValueAtTime(mode === 'classic_bell' ? 523.25 : 740, t);
-        o2.frequency.setValueAtTime(mode === 'classic_bell' ? 783.99 : 987.77, t);
-        g.gain.setValueAtTime(0.9, t);
-        g.gain.exponentialRampToValueAtTime(0.02, t + 0.36);
+        o1.frequency.setValueAtTime(mode === 'classic_bell' ? 523.25 : 587.33, t);
+        o2.frequency.setValueAtTime(mode === 'classic_bell' ? 659.25 : 783.99, t);
+        g.gain.setValueAtTime(0.55, t);
+        g.gain.exponentialRampToValueAtTime(0.015, t + 0.36);
         o1.connect(g); o2.connect(g); g.connect(ctx.destination);
         activeSynthOscs.push(o1, o2);
         o1.start(t); o2.start(t); o1.stop(t + 0.38); o2.stop(t + 0.38);
