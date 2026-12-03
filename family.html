@@ -632,8 +632,10 @@
   if ($('famEditPillPhotoInp')) {
     $('famEditPillPhotoInp').addEventListener('change', async (e) => {
       const f = e.target.files && e.target.files[0];
-      const medId = famEditingPillMedId;
+      let medId = famEditingPillMedId;
+      if (!medId) { try { medId = sessionStorage.getItem('cg_v2_fam_edit_pill_med_id'); } catch (_) {} }
       famEditingPillMedId = null;
+      try { sessionStorage.removeItem('cg_v2_fam_edit_pill_med_id'); } catch (_) {}
       if (!f || !medId) return;
       const isFr = S.getLang() === 'fr';
       const url = await compressFamPillImg(f);
@@ -1040,6 +1042,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
             phB.textContent = m.pill_image_url ? '📷✓' : '📷';
             phB.addEventListener('click', () => {
               famEditingPillMedId = m.id;
+              try { sessionStorage.setItem('cg_v2_fam_edit_pill_med_id', m.id); } catch (_) {}
               if ($('famEditPillPhotoInp')) $('famEditPillPhotoInp').click();
             });
             const prevB = document.createElement('button');
