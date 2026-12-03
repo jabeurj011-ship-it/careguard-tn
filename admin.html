@@ -423,6 +423,8 @@
       S.client.from('med_delegation_logs').select('*').order('created_at', { ascending: false }).limit(200),
       S.client.from('med_change_logs').select('*, senior_profiles(display_name)').order('created_at', { ascending: false }).limit(300)
     ]);
+    dataState.emails = {};
+    try { const eRes = await S.client.rpc('get_admin_user_emails'); if (eRes && !eRes.error && Array.isArray(eRes.data)) eRes.data.forEach((x) => { if (x && x.user_id && x.email) dataState.emails[x.user_id] = x.email; }); } catch (_) {}
     dataState.seniors = (!sRes.error && sRes.data) || [];
     dataState.families = (!fRes.error && fRes.data) || [];
     dataState.nurses = (!nRes.error && nRes.data) || [];
@@ -685,6 +687,7 @@
         bDet.textContent = '📋 البيانات';
         bDet.addEventListener('click', () => openSubscriberModal(`🩺 بيانات الممرض: ${n.full_name || ''}`, [
           ['الاسم الكامل', n.full_name],
+          ['البريد الإلكتروني', (dataState.emails && dataState.emails[n.user_id]) || '—'],
           ['رقم الهاتف', n.phone],
           ['الرتبة', n.credential],
           ['الولاية', nrGov],
@@ -804,6 +807,7 @@
         bDet.addEventListener('click', () => openSubscriberModal(`👴 بيانات المسنّ: ${sp.display_name || ''}`, [
           ['الصفة', sp.patient_type === 'patient' ? 'مريض' : 'كبير سنّ'],
           ['الاسم', sp.display_name],
+          ['البريد الإلكتروني', (dataState.emails && dataState.emails[sp.user_id]) || '—'],
           ['الرمز', sp.registration_number],
           ['هاتف المسنّ', sp.senior_phone],
           ['رقم الطوارئ (العائلة)', sp.emergency_phone],
@@ -864,6 +868,7 @@
         bDet.addEventListener('click', () => openSubscriberModal(`👨‍👩‍👧 بيانات العائلة: ${f.requester_name || ''}`, [
           ['تصنيف العائلة', (f.care_category === 'patient' || (f.senior_profiles && f.senior_profiles.patient_type === 'patient')) ? 'عائلة مريض' : 'عائلة كبير سنّ'],
           ['الاسم / القرابة', f.requester_name],
+          ['البريد الإلكتروني', (dataState.emails && dataState.emails[f.requester_user_id]) || '—'],
           ['رقم هاتف العائلة', famPh],
           ['المسنّ المرتبط', f.senior_profiles && f.senior_profiles.display_name],
           ['هاتف المسنّ', f.senior_profiles && f.senior_profiles.senior_phone],
