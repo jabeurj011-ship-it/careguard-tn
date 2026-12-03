@@ -421,7 +421,11 @@ let activeAudio = null;
     { id: 'warm_chime', icon: '🎶', ar: 'أجراس شرقية دافئة', fr: 'Carillon oriental chaleureux', descAr: 'نغمة أجراس دافئة ومميّزة', descFr: 'Carillon chaleureux et distinct' },
     { id: 'gentle_flute', icon: '🪈', ar: 'ناي هادئ ومريح', fr: 'Flûte douce et apaisante', descAr: 'لحن ناي لطيف غير مزعج', descFr: 'Mélodie douce de flûte' },
     { id: 'digital_beep', icon: '⌚', ar: 'منبّه رقمي متدرّج', fr: 'Bip numérique progressif', descAr: 'رنّات رقمية واضحة ومتكرّرة', descFr: 'Bips numériques nets' },
-    { id: 'crystal_pulse', icon: '✨', ar: 'نبض كريستالي واضح', fr: 'Impulsion cristalline claire', descAr: 'نغمة متألّقة سهلة السماع', descFr: 'Accord cristallin facile à entendre' }
+    { id: 'crystal_pulse', icon: '✨', ar: 'نبض كريستالي واضح', fr: 'Impulsion cristalline claire', descAr: 'نغمة متألّقة سهلة السماع', descFr: 'Accord cristallin facile à entendre' },
+    { id: 'nokia_classic', icon: '📲', ar: 'نغمة نوكيا الكلاسيكية', fr: 'Sonnerie Nokia classique', descAr: 'اللحن الكلاسيكي الشهير بوضوح عالٍ', descFr: 'Mélodie classique reconnaissable' },
+    { id: 'retro_poly', icon: '☎️', ar: 'رنّة هاتف قديم مزدوجة', fr: 'Téléphone rétro double son', descAr: 'رنين هاتف منزلي قديم ومحبّب', descFr: 'Sonnerie rétro chaleureuse' },
+    { id: 'soft_oud', icon: '🪕', ar: 'تقسيم عود شرقي هادئ', fr: 'Luth oriental doux', descAr: 'أوتار عود دافئة ومريحة للسمع', descFr: 'Notes de oud douces et calmes' },
+    { id: 'galaxy_chime', icon: '🌟', ar: 'رنّة حديثة مشرقة', fr: 'Carillon moderne lumineux', descAr: 'تدرّج نغمات عصرية لطيفة', descFr: 'Mélodie moderne et claire' }
   ];
 
   function buildPresetWavUrl(mode) {
@@ -449,7 +453,47 @@ let activeAudio = null;
     for (let i = 0; i < numSamples; i++) {
       const t = i / sr;
       let s = 0;
-      if (mode === 'family_call') {
+      if (mode === 'nokia_classic') {
+        const cyc = t % 3.2;
+        const seq = [
+          [1318.51, 0.00, 0.14], [1174.66, 0.14, 0.14], [739.99, 0.28, 0.28], [830.61, 0.56, 0.28],
+          [1108.73, 0.84, 0.14], [987.77, 0.98, 0.14], [587.33, 1.12, 0.28], [659.25, 1.40, 0.28],
+          [987.77, 1.68, 0.14], [880.00, 1.82, 0.14], [554.37, 1.96, 0.28], [659.25, 2.24, 0.28],
+          [880.00, 2.52, 0.50]
+        ];
+        for (let k = 0; k < seq.length; k++) {
+          const [f, st, dur] = seq[k];
+          if (cyc >= st && cyc < st + dur) {
+            const lt = cyc - st;
+            const env = Math.sin(Math.min(1, lt / 0.015) * Math.PI * 0.5) * Math.exp(-lt * 3.8);
+            s = env * (0.68 * Math.sin(2 * Math.PI * f * t) + 0.24 * Math.sin(2 * Math.PI * f * 2 * t) + 0.08 * Math.sin(2 * Math.PI * f * 3 * t));
+            break;
+          }
+        }
+      } else if (mode === 'retro_poly') {
+        const cyc = t % 2.2;
+        const on = (cyc < 0.42) || (cyc >= 0.56 && cyc < 0.98);
+        if (on) {
+          const mod = 0.65 + 0.35 * Math.sin(2 * Math.PI * 22 * t);
+          s = 0.55 * mod * (Math.sin(2 * Math.PI * 440 * t) + Math.sin(2 * Math.PI * 480 * t));
+        }
+      } else if (mode === 'soft_oud') {
+        const cyc = t % 2.8;
+        const notes = [293.66, 311.13, 369.99, 392.0, 440.0, 392.0, 369.99, 293.66];
+        const idx = Math.min(7, Math.floor(cyc / 0.32));
+        const lt = cyc - idx * 0.32;
+        const env = cyc < 2.56 ? Math.exp(-lt * 4.5) : 0;
+        const f = notes[idx];
+        s = env * (0.62 * Math.sin(2 * Math.PI * f * t) + 0.25 * Math.sin(2 * Math.PI * f * 2 * t) + 0.13 * Math.sin(2 * Math.PI * f * 3 * t));
+      } else if (mode === 'galaxy_chime') {
+        const cyc = t % 2.4;
+        const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+        const idx = Math.min(5, Math.floor(cyc / 0.28));
+        const lt = cyc - idx * 0.28;
+        const env = cyc < 2.0 ? (Math.sin(Math.min(1, lt / 0.03) * Math.PI * 0.5) * Math.exp(-lt * 3.6)) : 0;
+        const f = notes[idx];
+        s = env * (0.72 * Math.sin(2 * Math.PI * f * t) + 0.22 * Math.sin(2 * Math.PI * f * 2 * t));
+      } else if (mode === 'family_call') {
         const cyc = t % 2.0;
         const notes = [659.25, 783.99, 987.77, 1318.51];
         const idx = Math.min(3, Math.floor(cyc / 0.24));
