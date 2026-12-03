@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soinsdar-tn-v304';
+const CACHE_NAME = 'soinsdar-tn-v305';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './shared.js'];
 
 self.addEventListener('install', (event) => {

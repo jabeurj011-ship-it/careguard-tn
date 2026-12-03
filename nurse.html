@@ -16,14 +16,14 @@
 <body class="min-h-screen pb-28">
 
 <!-- Top Header -->
-<header class="sticky top-0 z-30 bg-gradient-to-b from-[#DFF3EA] via-[#ECF8F3] to-[#F2F8FF]/95 backdrop-blur border-b border-[#B6D8F2]">
+<header class="relative z-30 bg-gradient-to-b from-[#DFF3EA] via-[#ECF8F3] to-[#F2F8FF]/95 backdrop-blur border-b border-[#B6D8F2]">
   <div class="mx-auto max-w-xl px-4 py-2.5 space-y-2">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء الممرض</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v304)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v305)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -62,11 +62,11 @@
       <div class="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#E3EFFB] p-1">
         <button id="subTabNew" type="button" class="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0A4D68] px-2 py-2 text-xs font-black text-white">
           <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
-          <span id="subTabNewLbl">الجديدة (<span id="cntNew">0</span>)</span>
+          <span><span id="subTabNewTxt">الجديدة</span> (<span id="cntNew">0</span>)</span>
         </button>
         <button id="subTabAcc" type="button" class="inline-flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-black text-[#334E63]">
           <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          <span id="subTabAccLbl">المقبولة (<span id="cntAcc">0</span>)</span>
+          <span><span id="subTabAccTxt">المقبولة</span> (<span id="cntAcc">0</span>)</span>
         </button>
         <button id="subTabHist" type="button" class="inline-flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-black text-[#334E63]">
           <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -486,7 +486,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Infirmier' : 'فضاء الممرض';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v304)' : 'SOINSDAR • رعايتهم تجمعنا (v304)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v305)' : 'SOINSDAR • رعايتهم تجمعنا (v305)';
     $('reqHeading').textContent = isFr ? 'Demandes disponibles' : 'الطلبات المتوفرة';
     $('reqSub').textContent = isFr ? 'GPS requis pour afficher les demandes proches' : 'يتطلب تفعيل GPS لمشاهدة الطلبات القريبة';
     if ($('openReqsCardTitle')) $('openReqsCardTitle').textContent = isFr ? 'Demandes disponibles maintenant' : 'الطلبات المتوفرة الآن';
@@ -502,8 +502,8 @@
     if ($('linkSubmitBtn')) $('linkSubmitBtn').textContent = isFr ? 'Lier' : 'ربط';
     $('navProfLbl').textContent = isFr ? 'Mon profil' : 'ملفي';
     if ($('refreshReqLbl')) $('refreshReqLbl').textContent = isFr ? 'Actualiser' : 'تحديث';
-    if ($('subTabNewLbl')) $('subTabNewLbl').innerHTML = (isFr ? 'Nouvelles' : 'الجديدة') + ' (<span id="cntNew">' + ($('cntNew') ? $('cntNew').textContent : '0') + '</span>)';
-    if ($('subTabAccLbl')) $('subTabAccLbl').innerHTML = (isFr ? 'Acceptées' : 'المقبولة') + ' (<span id="cntAcc">' + ($('cntAcc') ? $('cntAcc').textContent : '0') + '</span>)';
+    if ($('subTabNewTxt')) $('subTabNewTxt').textContent = isFr ? 'Nouvelles' : 'الجديدة';
+    if ($('subTabAccTxt')) $('subTabAccTxt').textContent = isFr ? 'Acceptées' : 'المقبولة';
     if ($('subTabHistLbl')) $('subTabHistLbl').textContent = isFr ? 'Historique' : 'السجل';
     if ($('reqRadiusLbl')) $('reqRadiusLbl').textContent = isFr ? 'Rayon des demandes :' : 'نطاق الطلبات:';
     const rOpts = $('radiusFilterSel') && $('radiusFilterSel').options;
@@ -551,6 +551,8 @@
     if ($('nrGuideLbl')) $('nrGuideLbl').textContent = isFr ? "Guide d'utilisation (Infirmier)" : 'طريقة استعمال التطبيق (دليل الممرض)';
     if ($('nrFeedbackLbl')) $('nrFeedbackLbl').textContent = isFr ? 'Contacter / Signaler' : 'مراسلة / إبلاغ';
     if ($('nrPrivacyLbl')) $('nrPrivacyLbl').textContent = isFr ? 'Confidentialité' : 'الخصوصية';
+    if ($('chatInput')) $('chatInput').placeholder = isFr ? 'Message au patient et à la famille...' : 'اكتب رسالة للمسنّ والعائلة...';
+    if ($('chatSendBtn')) $('chatSendBtn').textContent = isFr ? 'Envoyer' : 'إرسال';
     $('saveProfileBtn').textContent = isFr ? 'Enregistrer le profil' : 'حفظ ملف الممرض';
     $('switchRoleBtn').textContent = isFr ? '🔄 Changer de rôle' : '🔄 تغيير الدور';
     $('signOutBtn').textContent = isFr ? '🚪 Déconnexion' : '🚪 تسجيل الخروج';
@@ -845,7 +847,15 @@
       if (r.care_reason) {
         const rsn = document.createElement('p');
         rsn.className = 'rounded-xl bg-[#E8F4FD] px-3 py-1.5 text-xs font-black text-[#0A4D68]';
-        rsn.textContent = '🩺 ' + r.care_reason;
+        const _cr = String(r.care_reason || '');
+        const _crFr = isFr ? _cr
+          .replace(/حقنة\s*\/\s*إبرة/g, 'Injection (piqûre)')
+          .replace(/تغيير ضمادات/g, 'Changement de pansement')
+          .replace(/تركيب سيروم\s*\/\s*مصل/g, 'Pose de sérum / perfusion')
+          .replace(/قياس ضغط\s*\/\s*سكري/g, 'Tension / Glycémie')
+          .replace(/رعاية شاملة\s*\/\s*مساعدة/g, 'Soins complets / Assistance')
+          .replace(/زيارة تمريض\s*\/\s*مساعدة/g, 'Visite infirmière') : _cr;
+        rsn.textContent = '🩺 ' + _crFr;
         card.appendChild(rsn);
       }
 

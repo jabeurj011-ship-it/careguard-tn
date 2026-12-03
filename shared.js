@@ -410,22 +410,23 @@ let activeAudio = null;
   }
 
   const RINGTONE_STUDIO = [
-    { id: 'loud_phone', icon: '📞', ar: 'رنين هاتف كلاسيكي قوي', fr: 'Sonnerie téléphone classique', descAr: 'رنين واضح ومسموع من بعيد', descFr: 'Sonnerie forte et claire' },
+    { id: 'loud_phone', group: 'alarm', icon: '📞', ar: 'رنين هاتف كلاسيكي قوي', fr: 'Sonnerie téléphone classique', descAr: 'رنين واضح ومسموع من بعيد', descFr: 'Sonnerie forte et claire' },
     { id: 'family_call', icon: '📱', ar: 'رنّة مكالمة عائلية دافئة', fr: 'Appel familial chaleureux', descAr: 'نغمة مكالمة لطيفة وواضحة', descFr: 'Sonnerie d\'appel douce et claire' },
     { id: 'marimba_calm', icon: '🎵', ar: 'نغمة مريمبا عصرية', fr: 'Marimba moderne', descAr: 'نغمات خشبية مريحة للأذن', descFr: 'Notes de marimba agréables' },
     { id: 'classic_bell', icon: '🔔', ar: 'جرس دواء هادئ', fr: 'Carillon médicament doux', descAr: 'نغمة جرس لطيفة ومريحة', descFr: 'Mélodie douce et apaisante' },
     { id: 'piano_melody', icon: '🎹', ar: 'معزوفة بيانو دافئة', fr: 'Mélodie piano chaleureuse', descAr: 'نغمات بيانو واضحة وراقية', descFr: 'Notes de piano harmonieuses' },
     { id: 'morning_harp', icon: '🕊️', ar: 'رنّة صباحية لطيفة', fr: 'Harpe matinale douce', descAr: 'أوتار هادئة لتنبيه الصباح', descFr: 'Accords doux pour le matin' },
     { id: 'morning_breeze', icon: '🌿', ar: 'نسيم الصباح الهادئ', fr: 'Brise matinale douce', descAr: 'تدرّج موسيقي مريح ومبهج', descFr: 'Mélodie douce et apaisante' },
-    { id: 'high_clarity', icon: '📢', ar: 'منبّه عالي الوضوح', fr: 'Alerte haute clarté', descAr: 'مناسب لضعاف السمع دون إزعاج', descFr: 'Idéal pour malentendants' },
+    { id: 'high_clarity', group: 'alarm', icon: '📢', ar: 'منبّه عالي الوضوح', fr: 'Alerte haute clarté', descAr: 'مناسب لضعاف السمع دون إزعاج', descFr: 'Idéal pour malentendants' },
     { id: 'warm_chime', icon: '🎶', ar: 'أجراس شرقية دافئة', fr: 'Carillon oriental chaleureux', descAr: 'نغمة أجراس دافئة ومميّزة', descFr: 'Carillon chaleureux et distinct' },
     { id: 'gentle_flute', icon: '🪈', ar: 'ناي هادئ ومريح', fr: 'Flûte douce et apaisante', descAr: 'لحن ناي لطيف غير مزعج', descFr: 'Mélodie douce de flûte' },
-    { id: 'digital_beep', icon: '⌚', ar: 'منبّه رقمي متدرّج', fr: 'Bip numérique progressif', descAr: 'رنّات رقمية واضحة ومتكرّرة', descFr: 'Bips numériques nets' },
+    { id: 'digital_beep', group: 'alarm', icon: '⌚', ar: 'منبّه رقمي متدرّج', fr: 'Bip numérique progressif', descAr: 'رنّات رقمية واضحة ومتكرّرة', descFr: 'Bips numériques nets' },
     { id: 'crystal_pulse', icon: '✨', ar: 'نبض كريستالي واضح', fr: 'Impulsion cristalline claire', descAr: 'نغمة متألّقة سهلة السماع', descFr: 'Accord cristallin facile à entendre' },
     { id: 'nokia_classic', icon: '📲', ar: 'نغمة نوكيا الكلاسيكية', fr: 'Sonnerie Nokia classique', descAr: 'اللحن الكلاسيكي الشهير بوضوح عالٍ', descFr: 'Mélodie classique reconnaissable' },
     { id: 'retro_poly', icon: '☎️', ar: 'رنّة هاتف قديم مزدوجة', fr: 'Téléphone rétro double son', descAr: 'رنين هاتف منزلي قديم ومحبّب', descFr: 'Sonnerie rétro chaleureuse' },
     { id: 'soft_oud', icon: '🪕', ar: 'تقسيم عود شرقي هادئ', fr: 'Luth oriental doux', descAr: 'أوتار عود دافئة ومريحة للسمع', descFr: 'Notes de oud douces et calmes' },
-    { id: 'galaxy_chime', icon: '🌟', ar: 'رنّة حديثة مشرقة', fr: 'Carillon moderne lumineux', descAr: 'تدرّج نغمات عصرية لطيفة', descFr: 'Mélodie moderne et claire' }
+    { id: 'galaxy_chime', icon: '🌟', ar: 'رنّة حديثة مشرقة', fr: 'Carillon moderne lumineux', descAr: 'تدرّج نغمات عصرية لطيفة', descFr: 'Mélodie moderne et claire' },
+    { id: 'urgent_siren', group: 'alarm', icon: '🚨', ar: 'منبّه طوارئ حاد وقوي', fr: 'Alarme urgente forte', descAr: 'نغمة حادة وعالية للطوارئ والاستغاثة', descFr: 'Alarme puissante pour urgences' }
   ];
 
   function buildPresetWavUrl(mode) {
@@ -453,7 +454,14 @@ let activeAudio = null;
     for (let i = 0; i < numSamples; i++) {
       const t = i / sr;
       let s = 0;
-      if (mode === 'nokia_classic') {
+      if (mode === 'urgent_siren') {
+        const cyc = t % 0.8;
+        const on = cyc < 0.34 || (cyc >= 0.42 && cyc < 0.76);
+        if (on) {
+          const f = cyc < 0.34 ? 960 : 1280;
+          s = 0.88 * (0.7 * Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(2 * Math.PI * f * 2 * t));
+        }
+      } else if (mode === 'nokia_classic') {
         const cyc = t % 3.2;
         const seq = [
           [1318.51, 0.00, 0.14], [1174.66, 0.14, 0.14], [739.99, 0.28, 0.28], [830.61, 0.56, 0.28],
@@ -594,7 +602,18 @@ let activeAudio = null;
     let cur = localStorage.getItem(CONFIG.RINGTONE_KEY) || 'loud_phone';
     if (cur === 'urgent_alarm') { cur = 'loud_phone'; try { localStorage.setItem(CONFIG.RINGTONE_KEY, 'loud_phone'); } catch (_) {} }
     containerEl.replaceChildren();
-    RINGTONE_STUDIO.forEach((r) => {
+    const groups = [
+      { key: 'melody', titleAr: '🎵 نغمات هادئة وكلاسيكية', titleFr: '🎵 Sonneries mélodieuses & classiques' },
+      { key: 'alarm', titleAr: '🚨 منبّهات حادّة وقوية', titleFr: '🚨 Alarmes fortes & urgentes' }
+    ];
+    groups.forEach((grp) => {
+      const items = RINGTONE_STUDIO.filter((r) => (r.group || 'melody') === grp.key);
+      if (!items.length) return;
+      const hdr = document.createElement('p');
+      hdr.className = 'pt-1.5 pb-0.5 text-[11px] font-black text-[#0A4D68]';
+      hdr.textContent = isFr ? grp.titleFr : grp.titleAr;
+      containerEl.appendChild(hdr);
+      items.forEach((r) => {
       const isActive = cur === r.id;
       const row = document.createElement('div');
       row.className = isActive
@@ -633,6 +652,7 @@ let activeAudio = null;
       btns.append(playB, pickB);
       row.append(info, btns);
       containerEl.appendChild(row);
+      });
     });
   }
 

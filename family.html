@@ -16,14 +16,14 @@
 <body class="min-h-screen pb-28">
 
 <!-- Top Header -->
-<header class="sticky top-0 z-30 bg-gradient-to-b from-[#DFF3EA] via-[#ECF8F3] to-[#F2F8FF]/95 backdrop-blur border-b border-[#B6D8F2]">
+<header class="relative z-30 bg-gradient-to-b from-[#DFF3EA] via-[#ECF8F3] to-[#F2F8FF]/95 backdrop-blur border-b border-[#B6D8F2]">
   <div class="mx-auto max-w-xl px-4 py-2.5 space-y-2">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v304)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v305)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -310,7 +310,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Famille' : 'فضاء العائلة';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v304)' : 'SOINSDAR • رعايتهم تجمعنا (v304)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v305)' : 'SOINSDAR • رعايتهم تجمعنا (v305)';
     $('navHomeLbl').textContent = isFr ? 'Suivi' : 'المتابعة';
     $('navAlertsLbl').textContent = isFr ? 'Alertes' : 'التنبيهات';
     $('navNurseLbl').textContent = isFr ? 'Infirmier' : 'طلب ممرض';
@@ -566,6 +566,39 @@
       text = `💊 تنبيه دواء فائت: لم يتم تأكيد تناول الدواء في موعده (${nm})`;
     } else if (/Stock faible|قارب دواء/i.test(clean)) {
       text = clean.includes(nm) ? clean : `${nm} — ${clean}`;
+    }
+    if (isFr) {
+      if (al && al.alert_type === 'daily_report') {
+        text = text
+          .replace(/التقرير اليومي/g, 'Rapport quotidien')
+          .replace(/المواعيد الطبية:/g, 'Rendez-vous médicaux :')
+          .replace(/لا توجد مواعيد اليوم/g, 'Aucun rendez-vous aujourd\'hui')
+          .replace(/الأدوية:/g, 'Médicaments :')
+          .replace(/أدوية لم تُؤخذ:/g, 'Médicaments non pris :')
+          .replace(/لا يوجد ✓/g, 'Aucun ✓')
+          .replace(/شرب الماء:/g, 'Hydratation :')
+          .replace(/أكواب/g, 'verres')
+          .replace(/آخر طمأنة «أنا بخير»:/g, 'Dernière confirmation « Je vais bien » :')
+          .replace(/لا يوجد/g, 'Aucune')
+          .replace(/استدعاء ممرض \(للعائلة\):/g, 'Demande infirmier (Famille) :')
+          .replace(/الاتصال بالطوارئ \(SOS\):/g, 'Appel SOS :')
+          .replace(/الابتعاد عن المنزل المسجّل:/g, 'Sortie du domicile :')
+          .replace(/الخروج من المنزل المسجّل:/g, 'Sortie du domicile :')
+          .replace(/لا \(داخل المنزل\)/g, 'Non (à domicile)')
+          .replace(/نعم ⚠️/g, 'Oui ⚠️')
+          .replace(/نعم 📍⚠️/g, 'Oui 📍⚠️')
+          .replace(/: نعم/g, ': Oui')
+          .replace(/: لا/g, ': Non')
+          .replace(/\bنعم\b/g, 'Oui')
+          .replace(/\bلا\b/g, 'Non');
+      } else {
+        text = text
+          .replace(/تم كشف سقوط محتمل \(SOS تلقائي\)/g, 'Chute potentielle détectée (SOS auto)')
+          .replace(/إرسال استغاثة SOS/g, 'Alerte SOS envoyée')
+          .replace(/— الموقع:/g, '— Position :')
+          .replace(/الموقع:/g, 'Position :')
+          .replace(/\sمن\s/g, ' de ');
+      }
     }
     return { text: text || (isFr ? 'Alerte active' : 'تنبيه نشط'), mapUrl };
   }
@@ -1571,12 +1604,12 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       st.replaceChildren();
       st.classList.remove('hidden');
       const p = document.createElement('p');
-      p.textContent = `⚠️ يوجد طلب نشط حالياً لهذا المريض (من: ${active[0].requester_name || 'المسنّ/العائلة'}).`;
+      p.textContent = isFr ? `⚠️ Une demande active existe déjà (${active[0].requester_name || 'Famille'}).` : `⚠️ يوجد طلب نشط حالياً لهذا المريض (من: ${active[0].requester_name || 'المسنّ/العائلة'}).`;
       st.appendChild(p);
       if (active[0].visit_pin) {
         const pinP = document.createElement('p');
         pinP.className = 'mt-1.5 rounded-xl bg-emerald-50 border border-emerald-300 px-3 py-1.5 text-xs font-black text-[#0A4D68]';
-        pinP.textContent = active[0].status === 'accepted' ? `🔐 رمز تحقق الزيارة للممرض (${active[0].accepted_by_name || 'الممرض'}): ${active[0].visit_pin}` : `🔐 رمز تحقق الزيارة: ${active[0].visit_pin}`;
+        pinP.textContent = active[0].status === 'accepted' ? (isFr ? `🔐 Code visite (${active[0].accepted_by_name || 'Infirmier'}) : ${active[0].visit_pin}` : `🔐 رمز تحقق الزيارة للممرض (${active[0].accepted_by_name || 'الممرض'}): ${active[0].visit_pin}`) : (isFr ? `🔐 Code de visite : ${active[0].visit_pin}` : `🔐 رمز تحقق الزيارة: ${active[0].visit_pin}`);
         st.appendChild(pinP);
       }
       if (active[0].status !== 'accepted') {
