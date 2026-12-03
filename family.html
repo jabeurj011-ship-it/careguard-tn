@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v305)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v306)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -85,6 +85,17 @@
     </div>
 
     <div id="seniorsList" class="space-y-3.5"></div>
+
+    <a id="famTileStories" href="./stories.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 px-4 py-3.5 text-start shadow-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-2xl">📖</span>
+        <div class="min-w-0">
+          <h3 id="famStoriesLbl" class="text-base font-black text-amber-950">حكايات الأمل والشفاء</h3>
+          <p id="famStoriesSub" class="text-xs font-bold text-amber-900/85 break-words">قصص شفاء ونجاح ملهمة لكبار السنّ وعائلاتهم</p>
+        </div>
+      </div>
+      <span id="famStoriesBtn" class="shrink-0 rounded-full bg-amber-700 px-3 py-1.5 text-xs font-black text-white">اقرأ ←</span>
+    </a>
   </section>
 
   <!-- TAB 2: ALERTS -->
@@ -310,7 +321,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Famille' : 'فضاء العائلة';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v305)' : 'SOINSDAR • رعايتهم تجمعنا (v305)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v306)' : 'SOINSDAR • رعايتهم تجمعنا (v306)';
     $('navHomeLbl').textContent = isFr ? 'Suivi' : 'المتابعة';
     $('navAlertsLbl').textContent = isFr ? 'Alertes' : 'التنبيهات';
     $('navNurseLbl').textContent = isFr ? 'Infirmier' : 'طلب ممرض';
@@ -349,6 +360,9 @@
     if ($('famFeedbackLbl')) $('famFeedbackLbl').textContent = isFr ? 'Contacter / Signaler' : 'مراسلة / إبلاغ';
     if ($('famPrivacyLbl')) $('famPrivacyLbl').textContent = isFr ? 'Confidentialité' : 'الخصوصية';
     if ($('tnClockLbl')) $('tnClockLbl').textContent = isFr ? '🇹🇳 Heure en Tunisie' : '🇹🇳 بتوقيت تونس الآن';
+    if ($('famStoriesLbl')) $('famStoriesLbl').textContent = isFr ? "Histoires d'espoir & guérison" : 'حكايات الأمل والشفاء';
+    if ($('famStoriesSub')) $('famStoriesSub').textContent = isFr ? 'Récits inspirants pour seniors, patients et familles' : 'قصص شفاء ونجاح ملهمة لكبار السنّ وعائلاتهم';
+    if ($('famStoriesBtn')) $('famStoriesBtn').textContent = isFr ? 'Lire →' : 'اقرأ ←';
     if ($('famTopRefreshBtn')) $('famTopRefreshBtn').textContent = isFr ? '🔄 Actualiser' : '🔄 تحيين';
     if ($('refreshBtn')) $('refreshBtn').textContent = isFr ? '🔄 Actualiser' : '🔄 تحيين';
     if ($('linkTitle')) $('linkTitle').textContent = isFr ? '🔗 Lier un senior par code (CG-...)' : '🔗 ربط المسنّ عبر الرمز (CG-...)';

@@ -32,7 +32,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-16 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl sm:text-3xl font-extrabold leading-snug tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-sm font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v305)</p>
+        <p id="hdrSub" class="mt-0.5 text-sm font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v306)</p>
       </div>
     </div>
   </div>
@@ -192,6 +192,17 @@
     </button>
 
     <button id="srVoiceRingFamilyBtn" type="button" class="tap-btn w-full rounded-[24px] border-2 border-violet-300 bg-violet-50 px-4 py-3.5 text-base font-black text-violet-950 shadow-sm">🎙️ أرسل صوتاً برنين مباشر للعائلة</button>
+
+    <a id="tileStories" href="./stories.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 px-4 py-3.5 text-start shadow-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-2xl">📖</span>
+        <div class="min-w-0">
+          <h3 id="tileStoriesLbl" class="text-base font-black text-amber-950">حكايات الأمل والشفاء</h3>
+          <p id="tileStoriesSub" class="text-xs font-bold text-amber-900/85 break-words">قصص ملهمة لكبار السنّ والمرضى (قراءة واستماع)</p>
+        </div>
+      </div>
+      <span id="tileStoriesBtn" class="shrink-0 rounded-full bg-amber-700 px-3 py-1.5 text-xs font-black text-white">اقرأ ←</span>
+    </a>
   </section>
 
   <!-- TAB 2: MEDICATIONS -->
@@ -663,6 +674,9 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     if ($('srSpaceLbl')) $('srSpaceLbl').textContent = isFr ? 'Espace Senior' : 'فضاء المسنّ';
+    if ($('tileStoriesLbl')) $('tileStoriesLbl').textContent = isFr ? "Histoires d'espoir & guérison" : 'حكايات الأمل والشفاء';
+    if ($('tileStoriesSub')) $('tileStoriesSub').textContent = isFr ? 'Récits inspirants pour seniors & patients (lire / écouter)' : 'قصص ملهمة لكبار السنّ والمرضى (قراءة واستماع)';
+    if ($('tileStoriesBtn')) $('tileStoriesBtn').textContent = isFr ? 'Lire →' : 'اقرأ ←';
     if ($('srRefreshLbl')) $('srRefreshLbl').textContent = isFr ? 'Actualiser' : 'تحيين';
     if ($('sosModalTitle')) $('sosModalTitle').textContent = isFr ? '🚨 Urgences & SOS' : '🚨 الطوارئ والاستغاثة';
     if ($('sendSosBtn')) $('sendSosBtn').textContent = isFr ? '🚨 Envoyer un SOS avec ma position (Famille & Infirmier)' : '🚨 إرسال استغاثة SOS مع موقعي للعائلة والممرض';
@@ -694,7 +708,7 @@
     if ($('medDelegArchTitle')) $('medDelegArchTitle').textContent = isFr ? '📜 Archives des délégations' : '📜 أرشيف تفويضات الأدوية';
 
     if ($('srVoiceRingFamilyBtn')) $('srVoiceRingFamilyBtn').textContent = isFr ? '🎙️ Envoyer un vocal avec sonnerie directe à la famille' : '🎙️ أرسل صوتاً برنين مباشر للعائلة';
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v305)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v306)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
