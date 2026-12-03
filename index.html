@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SoinsDar — بوابة الدخول</title>
   <meta name="theme-color" content="#0A4D68" />
+  <meta name="description" content="SOINSDAR (سوان دار) — منصة رعاية المسنّين والمرضى في المنزل: التذكير بالأدوية، متابعة العائلة، وطلب ممرض في تونس." />
+  <link rel="preload" as="image" href="./logo-soinsdar.png" fetchpriority="high" />
   <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="min-h-screen flex flex-col">
@@ -18,7 +21,7 @@
 <header class="sticky top-0 z-30 bg-[#F2F8FF]/95 backdrop-blur border-b border-[#CFE3F5]">
   <div class="mx-auto flex max-w-md items-center justify-between px-4 py-3">
     <div class="flex items-center gap-2.5">
-<img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
+<img src="./emblem-soinsdar.png" alt="SOINSDAR" width="160" height="96" decoding="async" class="h-11 w-auto shrink-0 object-contain" />
       <div>
         <h1 class="font-serif-brand text-2xl font-extrabold leading-none text-[#0A4D68]">SOINSDAR</h1>
         <p id="gwSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">رعايتهم تجمعنا • v2.6-TN</p>
@@ -30,7 +33,7 @@
 
 <main class="mx-auto w-full max-w-md flex-1 space-y-4 px-4 py-5">
   <div id="gwSloganCard" class="rounded-3xl bg-white border border-[#B6D8F2] px-4 py-3 text-center shadow-sm">
-    <img src="./logo-soinsdar.png" alt="SOINSDAR — بيت الرعاية والطمأنينة" class="mx-auto max-h-44 w-auto object-contain" />
+    <img src="./logo-soinsdar.png" alt="SOINSDAR — بيت الرعاية والطمأنينة" width="480" height="361" fetchpriority="high" decoding="async" class="mx-auto max-h-44 w-auto object-contain" />
   </div>
 
   <!-- Step 1: Role Chooser -->
