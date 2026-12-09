@@ -204,6 +204,17 @@
       <span id="tileStoriesBtn" class="shrink-0 rounded-full bg-amber-700 px-3 py-1.5 text-xs font-black text-white">اقرأ ←</span>
     </a>
 
+    <a id="tileAdhkar" href="./adhkar.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 to-teal-50 px-4 py-3.5 text-start shadow-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-2xl">🤲</span>
+        <div class="min-w-0">
+          <h3 id="tileAdhkarLbl" class="text-base font-black text-emerald-950">أذكار وراحة البال</h3>
+          <p id="tileAdhkarSub" class="text-xs font-bold text-emerald-900/85 break-words">أذكار الصباح والمساء وأدعية الشفاء ومسبحة لمسية</p>
+        </div>
+      </div>
+      <span id="tileAdhkarBtn" class="shrink-0 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-black text-white">افتح ←</span>
+    </a>
+
     <a id="tileCompanion" href="./companion.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-sky-300 bg-gradient-to-r from-sky-50 to-indigo-50 px-4 py-3.5 text-start shadow-sm">
       <div class="flex items-center gap-3 min-w-0">
         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-2xl">🤖</span>
@@ -688,6 +699,9 @@
     if ($('tileStoriesLbl')) $('tileStoriesLbl').textContent = isFr ? "Histoires d'espoir & guérison" : 'حكايات الأمل والشفاء';
     if ($('tileStoriesSub')) $('tileStoriesSub').textContent = isFr ? 'Récits inspirants pour seniors & patients (lire / écouter)' : 'قصص ملهمة لكبار السنّ والمرضى (قراءة واستماع)';
     if ($('tileStoriesBtn')) $('tileStoriesBtn').textContent = isFr ? 'Lire →' : 'اقرأ ←';
+    if ($('tileAdhkarLbl')) $('tileAdhkarLbl').textContent = isFr ? 'Adhkar & Sérénité' : 'أذكار وراحة البال';
+    if ($('tileAdhkarSub')) $('tileAdhkarSub').textContent = isFr ? 'Invocations du matin, soir, guérison & chapelet' : 'أذكار الصباح والمساء وأدعية الشفاء ومسبحة لمسية';
+    if ($('tileAdhkarBtn')) $('tileAdhkarBtn').textContent = isFr ? 'Ouvrir →' : 'افتح ←';
     if ($('tileCompLbl')) $('tileCompLbl').textContent = isFr ? 'Parler avec SOINSDAR' : 'تحدّث مع سوان دار';
     if ($('tileCompSub')) $('tileCompSub').textContent = isFr ? 'Discussion vocale libre sur tout sujet' : 'حوار صوتي مفتوح بالذكاء الاصطناعي في أي موضوع';
     if ($('tileCompBtn')) $('tileCompBtn').textContent = isFr ? 'Parler →' : 'تكلّم ←';
