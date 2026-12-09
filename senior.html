@@ -799,6 +799,13 @@
     const { data: rows } = await S.client.from('senior_profiles').select('*').eq('user_id', user.id).limit(1);
     if (rows && rows[0]) {
       seniorProfile = rows[0];
+      if (!seniorProfile.registration_number || !/^\d{6}$/.test(String(seniorProfile.registration_number).trim())) {
+        const rndUp = new Uint32Array(1);
+        (window.crypto || window.msCrypto).getRandomValues(rndUp);
+        const newCode = String(100000 + (rndUp[0] % 900000));
+        const { error: upErr } = await S.client.from('senior_profiles').update({ registration_number: newCode }).eq('id', seniorProfile.id);
+        if (!upErr) seniorProfile.registration_number = newCode;
+      }
     } else {
       const rnd = new Uint32Array(1);
       (window.crypto || window.msCrypto).getRandomValues(rnd);
