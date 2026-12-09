@@ -293,7 +293,7 @@ const CONFIG = {
           ['👤 Profil & Données santé', 'Appuyez sur « Profil » pour enregistrer le nom, téléphone, groupe sanguin, allergies et la position GPS du domicile.'],
           ['💊 Médicaments & Délégation', 'Ajoutez vos médicaments (ou scannez toute ordonnance/papier). Dans Paramètres, vous pouvez déléguer un seul proche pour gérer vos médicaments avec archive datée.'],
           ['📅 Rendez-vous', 'Enregistrez vos visites médicales et analyses dans RDV avec le nom du médecin et le lieu.'],
-          ['🚨 Sécurité & Rapport 21h00', 'Appuyez sur « Je vais bien », utilisez SOS en urgence et partagez votre code (CG-...). Un rapport quotidien part à 21h00 à votre famille.'],
+          ['🚨 Sécurité & Rapport 21h00', 'Appuyez sur « Je vais bien », utilisez SOS en urgence et partagez votre code à 6 chiffres. Un rapport quotidien part à 21h00 à votre famille.'],
           ['🩺 Infirmier & Messages', 'Demandez le premier infirmier disponible (Gabès) et échangez des messages texte, photo ou audio (effacés après 24h).']
         ] : [
           ['👤 تسجيل بيانات المسنّ والملف الصحي', 'اضغط «بياناتي» لإدخال الاسم، رقم الهاتف، الطوارئ، فصيلة الدم، الحساسية وموقع المنزل (GPS).'],
@@ -307,12 +307,12 @@ const CONFIG = {
         title: isFr ? '👋 Bienvenue dans l\'Espace Famille !' : '👋 مرحباً بك في فضاء العائلة',
         sub: isFr ? 'Suivez la santé de votre proche facilement :' : 'كيف تتابع قريبك وتطمئن عليه:',
         steps: isFr ? [
-          ['🔗 Lier votre proche', 'Entrez le code du senior (CG-...) en haut et choisissez votre lien de parenté pour suivre ses médicaments, sa batterie et son état.'],
+          ['🔗 Lier votre proche', 'Entrez le code du senior (6 chiffres) en haut et choisissez votre lien de parenté pour suivre ses médicaments, sa batterie et son état.'],
           ['💊 Délégation & Scanner IA', 'Si le senior vous délègue (1 seul proche autorisé), vous pouvez ajouter/modifier ses médicaments et scanner toute ordonnance par caméra IA.'],
           ['🚨 Alertes, Sorties & Rapport 21h00', 'Recevez les alertes nominatives (médicaments manqués, sortie du domicile avec carte Maps) et un rapport quotidien à 21h00 par proche suivi.'],
           ['🩺 Demander un infirmier (Gabès)', 'Envoyez une demande directe au premier infirmier vérifié disponible à Gabès, puis évaluez la visite.']
         ] : [
-          ['🔗 ربط المسنّ بالرمز', 'أدخل رمز قريبك (CG-...) في أعلى الصفحة واختر صلة القرابة لمتابعة أدويته وبطارية هاتفه وتأكيداته اليومية.'],
+          ['🔗 ربط المسنّ بالرمز', 'أدخل رمز قريبك المكوّن من 6 أرقام في أعلى الصفحة واختر صلة القرابة لمتابعة أدويته وبطارية هاتفه وتأكيداته اليومية.'],
           ['💊 تعديل الأدوية وكاميرا الوصفات (للمفوَّض)', 'عند تفويضك من المسنّ (شخص واحد فقط من العائلة)، يمكنك إضافة وتعديل الأدوية وتصوير أي وصفة أو ورقة دواء لاستخراجها بالذكاء الاصطناعي.'],
           ['🚨 التنبيهات بالاسم والتقرير اليومي 21:00', 'يظهر اسم المسنّ أمام تنبيهات الخروج من المنزل (مع خريطة الموقع)، ويصلك تقرير يومي مستقل الساعة 21:00 لكل مسنّ تراقبه.'],
           ['🩺 طلب أقرب ممرض (قابس)', 'أرسل طلب زيارة مباشرة لأقرب ممرض موثّق متاح في ولاية قابس، ثم قيّم الزيارة بعد إتمامها.']
@@ -325,12 +325,12 @@ const CONFIG = {
           ['⚙️ Compléter votre profil', 'Ouvrez « Mon profil », ajoutez votre photo, spécialité, gouvernorat, position GPS et téléphone pour apparaître dans l\'annuaire.'],
           ['🩺 Accepter les demandes', 'Dans « Demandes », vous voyez les visites ouvertes dans votre gouvernorat (rayon 5 km). Acceptez et suivez Google Maps.'],
           ['✅ Clôturer & Évaluer', 'À la fin de la visite, cliquez sur « Réalisée » puis évaluez le patient pour débloquer les nouvelles demandes.'],
-          ['🔗 Suivi régulier', 'Vous pouvez lier un patient régulier via son code (CG-...) depuis l\'Accueil.']
+          ['🔗 Suivi régulier', 'Vous pouvez lier un patient régulier via son code (6 chiffres) depuis l\'Accueil.']
         ] : [
           ['⚙️ إكمال الملف المهني', 'افتح تبويب «ملفي» وأضف صورتك الشخصية، ولايتك، وموقعك (GPS) ورقم هاتفك لتظهر في دليل الممرضين.'],
           ['🩺 استقبال الطلبات القريبة', 'في تبويب «الطلبات» تظهر طلبات ولايتك في محيط 5 كم؛ اقبل الطلب واتبع المسار عبر Google Maps.'],
           ['✅ إنهاء الزيارة والتقييم', 'بعد إتمام الزيارة اضغط «تم التنفيذ» ثم قيّم المستفيد لتُفتح لك الطلبات الجديدة.'],
-          ['🔗 ربط المتابعة الدورية', 'يمكنك ربط مريض دائم عبر رمزه (CG-...) من تبويب «الرئيسية» لمتابعة أدويته وتنبيهاته.']
+          ['🔗 ربط المتابعة الدورية', 'يمكنك ربط مريض دائم عبر رمزه الرقمي من تبويب «الرئيسية» لمتابعة أدويته وتنبيهاته.']
         ]
       }
     };

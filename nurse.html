@@ -114,9 +114,9 @@
     </button>
     <div id="patientsTableWrap" class="hidden cg-card p-3.5 space-y-2 overflow-x-auto"></div>
     <div class="cg-card p-4 space-y-2.5">
-      <p id="linkTitle" class="text-sm font-black text-[#0A4D68]">🔗 ربط مسنّ عبر الرمز (CG-...)</p>
+      <p id="linkTitle" class="text-sm font-black text-[#0A4D68]">🔗 ربط مسنّ عبر الرمز</p>
       <div class="flex gap-2">
-        <input id="linkCodeInput" type="text" dir="ltr" placeholder="CG-123456" class="flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase"  aria-label="CG-123456" />
+        <input id="linkCodeInput" type="text" inputmode="numeric" dir="ltr" placeholder="123456" class="flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase"  aria-label="123456" />
         <button id="linkSubmitBtn" type="button" class="tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-xs font-black text-white">ربط</button>
       </div>
       <p id="linkMsg" class="hidden text-xs font-extrabold"></p>
@@ -498,7 +498,7 @@
     if ($('nrSetRingBtn')) $('nrSetRingBtn').textContent = isFr ? '🔔 Sonnerie d\'alerte' : '🔔 نغمة التنبيه';
     if ($('nrSetTestRingBtn')) $('nrSetTestRingBtn').textContent = isFr ? '🔊 Tester la sonnerie urgente' : '🔊 تجربة رنين طلبات التمريض';
     if (typeof syncNrPushUI === 'function') syncNrPushUI(localStorage.getItem('cg_push_muted') !== '1' && localStorage.getItem('cg_v2_nurse_alerts_on') === '1');
-    if ($('linkTitle')) $('linkTitle').textContent = isFr ? '🔗 Lier un patient par code (CG-...)' : '🔗 ربط مسنّ عبر الرمز (CG-...)';
+    if ($('linkTitle')) $('linkTitle').textContent = isFr ? '🔗 Lier un patient par code' : '🔗 ربط مسنّ عبر الرمز';
     if ($('linkSubmitBtn')) $('linkSubmitBtn').textContent = isFr ? 'Lier' : 'ربط';
     $('navProfLbl').textContent = isFr ? 'Mon profil' : 'ملفي';
     if ($('refreshReqLbl')) $('refreshReqLbl').textContent = isFr ? 'Actualiser' : 'تحديث';
@@ -1154,7 +1154,7 @@
     if (!visibleLinks.length) {
       const p = document.createElement('div');
       p.className = 'cg-card p-6 text-center text-xs font-bold text-[#4A657A]';
-      p.textContent = isFr ? 'Aucun patient lié — entrez un code CG-... ci-dessus.' : 'لا يوجد مرضى مرتبطون بعد — أدخل رمز المسنّ (CG-...) أعلاه.';
+      p.textContent = isFr ? 'Aucun patient lié — entrez le code du patient ci-dessus.' : 'لا يوجد مرضى مرتبطون بعد — أدخل رمز المسنّ أعلاه.';
       box.appendChild(p);
       return;
     }

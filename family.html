@@ -54,11 +54,11 @@
     </div>
     <div class="cg-card p-4 space-y-2.5">
       <div class="flex items-center justify-between">
-        <p id="linkTitle" class="text-sm font-black text-[#0A4D68]">🔗 ربط المسنّ عبر الرمز (CG-...)</p>
+        <p id="linkTitle" class="text-sm font-black text-[#0A4D68]">🔗 ربط المسنّ عبر الرمز</p>
         <button id="refreshBtn" type="button" class="tap-btn rounded-2xl border-2 border-[#0A4D68]/30 bg-[#E8F4FD] px-4 py-2 text-sm font-black text-[#0A4D68] shadow-sm">🔄 تحيين</button>
       </div>
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-        <input id="linkCodeInput" type="text" dir="ltr" placeholder="CG-123456" class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase"  aria-label="CG-123456" />
+        <input id="linkCodeInput" type="text" inputmode="numeric" dir="ltr" placeholder="123456" class="min-w-0 flex-1 rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-black uppercase"  aria-label="123456" />
         <select id="linkRelationSel" class="shrink-0 rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-2.5 py-2 text-xs font-black text-[#0B2538]" aria-label="linkRelationSel">
           <option value="ابن">ابن</option>
           <option value="ابنة">ابنة</option>
@@ -365,7 +365,7 @@
     if ($('famStoriesBtn')) $('famStoriesBtn').textContent = isFr ? 'Lire →' : 'اقرأ ←';
     if ($('famTopRefreshBtn')) $('famTopRefreshBtn').textContent = isFr ? '🔄 Actualiser' : '🔄 تحيين';
     if ($('refreshBtn')) $('refreshBtn').textContent = isFr ? '🔄 Actualiser' : '🔄 تحيين';
-    if ($('linkTitle')) $('linkTitle').textContent = isFr ? '🔗 Lier un senior par code (CG-...)' : '🔗 ربط المسنّ عبر الرمز (CG-...)';
+    if ($('linkTitle')) $('linkTitle').textContent = isFr ? '🔗 Lier un senior par code' : '🔗 ربط المسنّ عبر الرمز';
     if ($('linkSubmitBtn')) $('linkSubmitBtn').textContent = isFr ? 'Lier' : 'ربط';
     if ($('famCatSeniorBtn')) $('famCatSeniorBtn').textContent = isFr ? "👴 Famille d'un Senior" : '👴 عائلة كبير سنّ';
     if ($('famCatPatientBtn')) $('famCatPatientBtn').textContent = isFr ? "🩺 Famille d'un Patient" : '🩺 عائلة مريض';
@@ -879,7 +879,7 @@
     if (!linkedCards.length) {
       const emp = document.createElement('div');
       emp.className = 'cg-card p-6 text-center text-xs font-bold text-[#4A657A]';
-      emp.textContent = isFr ? 'Aucun proche lié — entrez le code CG-... ci-dessus.' : 'لا يوجد قريب مرتبط بعد — أدخل رمز المسنّ (CG-...) أعلاه.';
+      emp.textContent = isFr ? 'Aucun proche lié — entrez le code du senior ci-dessus.' : 'لا يوجد قريب مرتبط بعد — أدخل رمز المسنّ أعلاه.';
       box.appendChild(emp);
     }
 

@@ -100,7 +100,7 @@
 
     <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold">
       <span id="lastCheckInTxt" class="text-[#4A657A]"></span>
-      <button id="copyCodeBtn" type="button" class="rounded-full border border-[#CFE3F5] bg-white px-3 py-1 text-[#0A4D68] shadow-sm" dir="ltr">🔑 <span id="myCodeTxt">CG------</span></button>
+      <button id="copyCodeBtn" type="button" class="rounded-full border border-[#CFE3F5] bg-white px-3 py-1 text-[#0A4D68] shadow-sm" dir="ltr">🔑 <span id="myCodeTxt">------</span></button>
     </div>
     <div id="checkInFeedback" class="hidden rounded-3xl border-2 border-emerald-500 bg-emerald-600 px-5 py-4 text-center text-base font-black text-white shadow-lg"></div>
 
@@ -800,10 +800,9 @@
     if (rows && rows[0]) {
       seniorProfile = rows[0];
     } else {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const rnd = new Uint8Array(6);
+      const rnd = new Uint32Array(1);
       (window.crypto || window.msCrypto).getRandomValues(rnd);
-      const code = 'CG-' + Array.from(rnd, (b) => chars[b % chars.length]).join('');
+      const code = String(100000 + (rnd[0] % 900000));
       const name = (user.user_metadata && user.user_metadata.full_name) || 'المسنّ';
       const { data: ins, error: insErr } = await S.client.from('senior_profiles').insert({ user_id: user.id, display_name: name, registration_number: code }).select('*').single();
       if (insErr || !ins) {
@@ -880,7 +879,7 @@
     if (!seniorProfile) return;
     const isFr = S.getLang() === 'fr';
     $('heroName').textContent = seniorProfile.display_name || (isFr ? 'Senior' : 'المسنّ');
-    $('myCodeTxt').textContent = seniorProfile.registration_number || 'CG------';
+    $('myCodeTxt').textContent = seniorProfile.registration_number || '------';
     const mr = $('heroMedRows');
     if (mr) {
       mr.replaceChildren();
@@ -3364,7 +3363,9 @@
       updErr = res.error || (!res.data ? new Error('لم يُحفظ — تحقق من صلاحيات جدول senior_profiles (RLS)') : null);
       if (!updErr && res.data) seniorProfile = res.data;
     } else if (user) {
-      const reg = 'CG-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const rndReg = new Uint32Array(1);
+      crypto.getRandomValues(rndReg);
+      const reg = String(100000 + (rndReg[0] % 900000));
       const insPayload = Object.assign({ user_id: user.id, registration_number: reg }, patch);
       const res = await S.client.from('senior_profiles').insert(insPayload).select('*').single();
       updErr = res.error;
