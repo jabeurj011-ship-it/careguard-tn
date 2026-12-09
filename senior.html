@@ -32,7 +32,7 @@
       <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-16 w-auto shrink-0 object-contain" />
       <div class="text-start">
         <h1 class="font-serif-brand text-2xl sm:text-3xl font-extrabold leading-snug tracking-wide text-[#0A4D68]">SOINSDAR • <span id="srSpaceLbl">فضاء المسنّ</span></h1>
-        <p id="hdrSub" class="mt-0.5 text-sm font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v308)</p>
+        <p id="hdrSub" class="mt-0.5 text-sm font-extrabold text-[#0A4D68]/85">رعايتهم تجمعنا • v2.6-TN (v311)</p>
       </div>
     </div>
   </div>
@@ -608,7 +608,7 @@
     </div>
   </div>
 </div>
-<script src="./shared.js?v=302"></script>
+<script src="./shared.js?v=311"></script>
 <script>
 (() => {
 'use strict';
@@ -722,7 +722,7 @@
     if ($('medDelegArchTitle')) $('medDelegArchTitle').textContent = isFr ? '📜 Archives des délégations' : '📜 أرشيف تفويضات الأدوية';
 
     if ($('srVoiceRingFamilyBtn')) { $('srVoiceRingFamilyBtn').className = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-[#102A43] px-5 py-3.5 text-base font-black text-white shadow-md'; $('srVoiceRingFamilyBtn').innerHTML = '<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg><span id="srVoiceRingFamilyLbl">' + (isFr ? 'Envoyer un vocal à la famille' : 'أرسل صوتاً برنين مباشر للعائلة') + '</span>'; }
-    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v308)';
+    $('hdrSub').textContent = (isFr ? 'La maison du bien-être • ' : 'رعايتهم تجمعنا • ') + S.CONFIG.VERSION + ' (v311)';
     $('greetPrefix').textContent = isFr ? 'Bonjour,' : 'مرحباً،';
     if ($('statusBarLbl')) $('statusBarLbl').textContent = isFr ? 'État du téléphone & batterie' : 'حالة الهاتف والبطارية';
     $('checkInLbl').textContent = isFr ? 'Je vais bien' : 'أنا بخير';
@@ -1294,12 +1294,15 @@
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
     try { if ($('apptDueModal')) $('apptDueModal').classList.add('hidden'); } catch (_) {}
   }
+  let activeMedRepeatTimer = null;
   function stopMedVoiceAudio() {
     if (activeMedVoiceTimer) { clearTimeout(activeMedVoiceTimer); activeMedVoiceTimer = null; }
+    if (activeMedRepeatTimer) { clearTimeout(activeMedRepeatTimer); activeMedRepeatTimer = null; }
     if (activeMedVoiceAudio) {
       try { activeMedVoiceAudio.pause(); activeMedVoiceAudio.currentTime = 0; } catch (_) {}
       activeMedVoiceAudio = null;
     }
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
   }
   function playMedVoiceOrTts(medList, fallbackTts) {
     stopMedVoiceAudio();
@@ -1330,12 +1333,31 @@
       return;
     }
     if (fallbackTts) {
-      activeMedVoiceTimer = setTimeout(() => {
-        activeMedVoiceTimer = null;
+      let cycle = 0;
+      const maxCycles = 15;
+      const runCycle = () => {
         if ($('medDueModal') && $('medDueModal').classList.contains('hidden')) return;
-        try { S.stopRingtone(); } catch (_) {}
-        setTimeout(() => S.speakText(fallbackTts), 200);
-      }, 2800);
+        cycle++;
+        if (cycle > 1) {
+          try { S.playStrongRingtone(); } catch (_) {}
+        }
+        activeMedVoiceTimer = setTimeout(() => {
+          activeMedVoiceTimer = null;
+          if ($('medDueModal') && $('medDueModal').classList.contains('hidden')) return;
+          try { S.stopRingtone(); } catch (_) {}
+          setTimeout(() => {
+            if ($('medDueModal') && $('medDueModal').classList.contains('hidden')) return;
+            S.speakText(fallbackTts);
+          }, 300);
+          if (cycle < maxCycles) {
+            activeMedRepeatTimer = setTimeout(() => {
+              activeMedRepeatTimer = null;
+              runCycle();
+            }, 6200);
+          }
+        }, cycle === 1 ? 3500 : 4200);
+      };
+      runCycle();
     }
   }
   function isAutoMedRemindersEnabled() { return true; }
@@ -2086,6 +2108,15 @@
     if (isMedDuePreview) { isMedDuePreview = false; activeDueIds = []; return; }
     const ids = activeDueIds.slice();
     activeDueIds = [];
+    try {
+      S.client.functions.invoke('notify-family-fcm', {
+        body: {
+          kind: 'safety_checkin',
+          senior_id: seniorId,
+          senior_name: (seniorProfile && seniorProfile.display_name) || 'المسنّ'
+        }
+      }).catch(() => {});
+    } catch (_) {}
     const nowIso = new Date().toISOString();
     const rows = ids.map((id) => { takenMap.set(id, nowIso); return { medication_id: id, senior_id: seniorId, status: 'taken' }; });
     renderMeds();
@@ -4067,6 +4098,34 @@
       seenRemoteRingIds.add(row.id);
       try { localStorage.setItem('cg_v2_seen_rings', JSON.stringify(Array.from(seenRemoteRingIds).slice(-30))); } catch (_) {}
       if (await isPhoneInCall()) return;
+      if (row.medication_name === '__FAMILY_THINKING_OF_YOU__') {
+        const isFr = S.getLang() === 'fr';
+        const fromNm = row.triggered_by_name || (isFr ? 'Votre famille' : 'عائلتك');
+        silenceAllOtherAlertsForVoiceCall();
+        isMedDuePreview = true;
+        activeDueIds = [];
+        if ($('medDueCallTag')) $('medDueCallTag').textContent = isFr ? '💛 Message affectueux • SoinsDar' : '💛 رسالة محبّة من العائلة • SoinsDar';
+        if ($('medDueHeading')) $('medDueHeading').textContent = isFr ? 'Toujours dans nos pensées !' : 'ديما في البال!';
+        if ($('medDueTakeBtn')) $('medDueTakeBtn').textContent = isFr ? '💚 Merci, bien reçu !' : '💚 شكراً، وصلتني محبتكم';
+        if ($('medDueSnoozeBtn')) $('medDueSnoozeBtn').classList.add('hidden');
+        if ($('medDueName')) $('medDueName').textContent = isFr ? `${fromNm} pense à vous !` : `${fromNm} يقول لك: نفكّر فيك!`;
+        if ($('medDueTime')) $('medDueTime').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const imgEl = $('medDuePillImg'), icEl = $('medDuePillIcon');
+        if (imgEl) { imgEl.removeAttribute('src'); imgEl.style.display = 'none'; imgEl.classList.add('hidden'); }
+        if (icEl) { icEl.textContent = '💛'; icEl.style.display = 'flex'; icEl.classList.remove('hidden'); }
+        $('medDueModal').classList.remove('hidden');
+        try { S.playStrongRingtone(); } catch (_) {}
+        activeMedVoiceTimer = setTimeout(() => {
+          activeMedVoiceTimer = null;
+          if ($('medDueModal') && $('medDueModal').classList.contains('hidden')) return;
+          try { S.stopRingtone(); } catch (_) {}
+          const ttsMsg = isFr
+            ? `Toujours dans nos pensées ! ${fromNm} pense à vous en ce moment.`
+            : `دِيمَا فِي البَالْ! ${fromNm} يُفَكِّرُ فِيكَ الآنَ وَيُرْسِلُ لَكَ تَحِيَّتَهُ.`;
+          setTimeout(() => S.speakText(ttsMsg), 250);
+        }, 3000);
+        return;
+      }
       const foundMed = meds.find((x) => x.id === row.medication_id);
       const localMed = {
         ...(foundMed || {}),

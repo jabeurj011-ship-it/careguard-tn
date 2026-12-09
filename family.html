@@ -23,7 +23,7 @@
         <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-11 w-auto shrink-0 object-contain" />
         <div class="min-w-0">
           <h1 id="hdrTitle" class="font-serif-brand text-xl font-extrabold leading-tight text-[#0A4D68]">فضاء العائلة</h1>
-          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v308)</p>
+          <p id="hdrSub" class="mt-0.5 text-[11px] font-bold text-[#4A657A]">SOINSDAR • رعايتهم تجمعنا (v311)</p>
         </div>
       </div>
       <button id="langBtn" type="button" class="tap-btn shrink-0 rounded-full border border-[#CFE3F5] bg-[#FFFFFF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
@@ -296,7 +296,7 @@
     <button id="famPrevCloseBtn" type="button" class="tap-btn w-full rounded-full bg-emerald-400 py-4 text-xl font-black text-[#082E20] shadow-xl">✓ إغلاق المعاينة</button>
   </div>
 </div>
-<script src="./shared.js?v=302"></script>
+<script src="./shared.js?v=311"></script>
 <script>
 (() => {
 'use strict';
@@ -321,7 +321,7 @@
     const isFr = S.getLang() === 'fr';
     $('langBtn').textContent = isFr ? 'عربي' : 'FR';
     $('hdrTitle').textContent = isFr ? 'Espace Famille' : 'فضاء العائلة';
-    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v308)' : 'SOINSDAR • رعايتهم تجمعنا (v308)';
+    $('hdrSub').textContent = isFr ? 'SOINSDAR • La maison du bien-être (v311)' : 'SOINSDAR • رعايتهم تجمعنا (v311)';
     $('navHomeLbl').textContent = isFr ? 'Suivi' : 'المتابعة';
     $('navAlertsLbl').textContent = isFr ? 'Alertes' : 'التنبيهات';
     $('navNurseLbl').textContent = isFr ? 'Infirmier' : 'طلب ممرض';
@@ -1449,6 +1449,42 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
 
       const voiceRingBtn = document.createElement('button');
       voiceRingBtn.type = 'button';
+      const thinkBtn = document.createElement('button');
+      thinkBtn.type = 'button';
+      thinkBtn.className = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 px-5 py-3.5 text-base font-black text-white shadow-md';
+      thinkBtn.textContent = isFr ? '💛 Toujours dans nos pensées' : '💛 ديما في البال (نفكّر فيك)';
+      thinkBtn.addEventListener('click', async () => {
+        const origTxt = thinkBtn.textContent;
+        thinkBtn.disabled = true;
+        thinkBtn.textContent = isFr ? '⏳ Envoi...' : '⏳ جاري الإرسال...';
+        try {
+          const fromName = getFamActorName();
+          const { data: insRing, error: rErr } = await S.client.from('med_remote_rings').insert({
+            senior_id: sp.id,
+            medication_id: null,
+            medication_name: '__FAMILY_THINKING_OF_YOU__',
+            dosage: '',
+            pill_image_url: null,
+            voice_note_url: null,
+            triggered_by_user_id: user.id,
+            triggered_by_name: fromName
+          }).select('id').single();
+          if (rErr) throw rErr;
+          if (insRing && insRing.id) {
+            S.client.functions.invoke('notify-family-fcm', {
+              body: { kind: 'med_remote_ring', ring_id: insRing.id }
+            }).catch(() => {});
+          }
+          thinkBtn.textContent = isFr ? '💛 Message envoyé avec sonnerie ✓' : '💛 تم إرسال «ديما في البال» برنين ✓';
+          setTimeout(() => { thinkBtn.disabled = false; thinkBtn.textContent = origTxt; }, 3500);
+        } catch (e) {
+          thinkBtn.disabled = false;
+          thinkBtn.textContent = origTxt;
+          alert('⚠️ ' + ((e && e.message) || 'خطأ في الإرسال'));
+        }
+      });
+      card.appendChild(thinkBtn);
+
       const vrCls = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-[#102A43] px-5 py-3.5 text-base font-black text-white shadow-md';
       voiceRingBtn.className = vrCls;
       const vrHtml = '<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a1 1 0 10-2 0 3 3 0 11-6 0 1 1 0 10-2 0 5 5 0 004 4.9V19H9a1 1 0 100 2h6a1 1 0 100-2h-2v-3.1A5 5 0 0017 11z"/></svg><span>' + (isFr ? 'Envoyer un vocal au senior' : 'إرسال صوت برنين مباشر للمسنّ') + '</span>';
@@ -2146,6 +2182,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'alerts' }, () => { if (Date.now() >= famVoiceCallSilenceUntil) S.playStrongRingtone(); loadFamilyData(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'device_status' }, () => { loadFamilyData(); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'safety_checkins' }, () => {
+        if (Date.now() >= famVoiceCallSilenceUntil) { try { S.playStrongRingtone(); } catch (_) {} }
         const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         const toast = $('liveCheckInToast');
         if (toast) {
