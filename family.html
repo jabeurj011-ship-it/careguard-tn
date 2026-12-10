@@ -1220,6 +1220,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
           addBtn.className = 'rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white';
           addBtn.textContent = isFr ? '+ Ajouter' : '+ إضافة';
           addBtn.addEventListener('click', async () => {
+            if (!requireFamilyProfileBeforeAction()) return;
+            if (!requireSeniorCompleteForFamMed(sp)) return;
             const origAddTxt = addBtn.textContent;
             try {
               const nm = nInp.value.trim();
@@ -1341,6 +1343,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
                   saveAll.className = 'tap-btn mt-1 w-full rounded-xl bg-emerald-700 px-3 py-2 text-xs font-black text-white';
                   saveAll.textContent = isFr ? '✓ Ajouter la sélection aux médicaments' : '✓ حفظ الأدوية المحددة في جدول المسنّ';
                   saveAll.addEventListener('click', async () => {
+                    if (!requireFamilyProfileBeforeAction()) return;
+                    if (!requireSeniorCompleteForFamMed(sp)) return;
                     const toAddRaw = picks.filter((p) => p.chk.checked).map((p) => ({ senior_id: sp.id, name: p.name, dosage: p.dosage }));
                     if (!toAddRaw.length) return;
                     const toAdd = filterDuplicateMedRows(toAddRaw, meds, isFr);
@@ -1638,6 +1642,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
   }
 
   async function sendNurseReq(mode, nurseUid, nurseName) {
+    if (!requireFamilyProfileBeforeAction()) return;
     const st = $('fnStatus');
     const isFr = S.getLang() === 'fr';
     st.className = 'rounded-2xl border border-emerald-400 bg-emerald-50 px-3 py-2 text-center text-xs font-black text-[#0A4D68]';
@@ -1799,7 +1804,52 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
   $('navHome').addEventListener('click', () => switchTab('home'));
   $('navAlerts').addEventListener('click', () => switchTab('alerts'));
   $('navNurse').addEventListener('click', () => switchTab('nurse'));
-    let famProfLat = null, famProfLng = null;
+    function getSavedFamProfile() {
+    if (!user) return {};
+    const meta = user.user_metadata || {};
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('cg_v2_fam_prof_' + user.id) || '{}') || {}; } catch (_) {}
+    return {
+      full_name: String(saved.full_name || meta.full_name || '').trim(),
+      phone: String(saved.phone || meta.phone || '').trim(),
+      relation: String(saved.relation || meta.relation || '').trim(),
+      address: String(saved.address || meta.address || '').trim()
+    };
+  }
+  function isFamilyProfileComplete() {
+    const p = getSavedFamProfile();
+    const cleanPh = p.phone.replace(/[^\d+]/g, '');
+    return !!(p.full_name && /^\+?\d{6,15}$/.test(cleanPh) && p.address);
+  }
+  function requireFamilyProfileBeforeAction() {
+    if (isFamilyProfileComplete()) return true;
+    const isFr = S.getLang() === 'fr';
+    alert(isFr
+      ? '⚠️ Veuillez d\'abord compléter et enregistrer vos informations personnelles (nom, téléphone et adresse) dans Paramètres avant d\'ajouter quoi que ce soit.'
+      : '⚠️ لا يمكنك إضافة أي شيء قبل إكمال وحفظ بياناتك الشخصية كاملة (الاسم واللقب، رقم الهاتف، والعنوان) من تبويب الإعدادات.');
+    if (typeof switchTab === 'function') switchTab('settings');
+    setTimeout(() => { if ($('famProfNameIn')) $('famProfNameIn').focus(); }, 150);
+    return false;
+  }
+  function isSeniorProfileCompleteForMed(sp) {
+    if (!sp) return false;
+    const nm = String(sp.display_name || '').trim();
+    const ph = String(sp.senior_phone || '').trim().replace(/[^\d+]/g, '');
+    const al = String(sp.allergies || '').trim();
+    const cd = String(sp.conditions || '').trim();
+    const hasGps = !!(sp.home_lat && sp.home_lng);
+    return !!(nm && nm !== 'المسنّ' && /^\+?\d{6,15}$/.test(ph) && al && cd && hasGps);
+  }
+  function requireSeniorCompleteForFamMed(sp) {
+    if (isSeniorProfileCompleteForMed(sp)) return true;
+    const isFr = S.getLang() === 'fr';
+    alert(isFr
+      ? '⚠️ Impossible d\'ajouter un médicament : les informations du senior (nom, téléphone, allergies, maladies et GPS) doivent d\'abord être complétées sur son espace.'
+      : '⚠️ لا يمكن تسجيل الدواء لأن بيانات المسنّ غير مكتملة (الاسم، الهاتف، الحساسية، الأمراض المزمنة، وموقع المنزل). يجب إكمالها في فضاء المسنّ أولاً.');
+    return false;
+  }
+
+  let famProfLat = null, famProfLng = null;
   function loadFamPersonalProfile() {
     if (!user) return;
     const meta = user.user_metadata || {};
@@ -1849,7 +1899,10 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       const phone = ($('famProfPhoneIn').value || '').trim();
       const relation = ($('famProfRelSel').value || 'ابن').trim();
       const address = ($('famProfAddrIn').value || '').trim();
-      if (!full_name) return alert('⚠️ يرجى كتابة الاسم واللقب أولاً.');
+      const isFrSave = S.getLang() === 'fr';
+      if (!full_name) { alert(isFrSave ? '⚠️ Veuillez saisir votre nom et prénom.' : '⚠️ يرجى كتابة الاسم واللقب أولاً.'); $('famProfNameIn').focus(); return; }
+      if (!/^\+?\d{6,15}$/.test(phone.replace(/[^\d+]/g, ''))) { alert(isFrSave ? '⚠️ Numéro de téléphone obligatoire (6 à 15 chiffres).' : '⚠️ يرجى إدخال رقم هاتف صحيح (6 إلى 15 رقماً).'); $('famProfPhoneIn').focus(); return; }
+      if (!address) { alert(isFrSave ? '⚠️ Veuillez saisir votre adresse ou ville.' : '⚠️ يرجى كتابة العنوان أو المدينة.'); $('famProfAddrIn').focus(); return; }
       const profObj = { full_name, phone, relation, address, lat: famProfLat, lng: famProfLng };
       try { localStorage.setItem('cg_v2_fam_prof_' + user.id, JSON.stringify(profObj)); } catch (_) {}
       try { await S.client.auth.updateUser({ data: profObj }); } catch (_) {}
@@ -1975,6 +2028,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
   }
 
   $('linkSubmitBtn').addEventListener('click', async () => {
+    if (!requireFamilyProfileBeforeAction()) return;
     const isFr = S.getLang() === 'fr';
     const code = ($('linkCodeInput').value || '').trim().toUpperCase();
     const msg = $('linkMsg');

@@ -2942,6 +2942,7 @@
       });
     });
     if (!rows.length) return;
+    if (!requireSeniorProfileBeforeMed()) return;
     const filteredRows = filterDuplicateMedRows(rows, meds, isFr);
     if (!filteredRows || !filteredRows.length) return;
     const { error } = await S.client.from('medications').insert(filteredRows);
@@ -3027,7 +3028,28 @@
     await loadAppts();
   });
 
+  function isSeniorProfileComplete(sp) {
+    if (!sp) return false;
+    const nm = String(sp.display_name || '').trim();
+    const ph = String(sp.senior_phone || '').trim().replace(/[^\d+]/g, '');
+    const em = String(sp.emergency_phone || '').trim().replace(/[^\d+]/g, '');
+    const al = String(sp.allergies || '').trim();
+    const cd = String(sp.conditions || '').trim();
+    const hasGps = !!(sp.home_lat && sp.home_lng);
+    return !!(nm && nm !== 'المسنّ' && /^\+?\d{6,15}$/.test(ph) && /^\+?\d{6,15}$/.test(em) && al && cd && hasGps);
+  }
+  function requireSeniorProfileBeforeMed() {
+    if (isSeniorProfileComplete(seniorProfile)) return true;
+    const isFr = S.getLang() === 'fr';
+    alert(isFr
+      ? '⚠️ Veuillez d\'abord compléter et enregistrer toutes les informations du senior (nom, téléphone, téléphone d\'urgence, allergies, maladies et GPS) avant d\'ajouter un médicament.'
+      : '⚠️ لا يمكن تسجيل الأدوية قبل إكمال وحفظ بيانات المسنّ كاملة (الاسم، الهاتف، هاتف الطوارئ، الحساسية، الأمراض المزمنة، وموقع المنزل).');
+    if ($('editProfBtn')) $('editProfBtn').click();
+    return false;
+  }
+
   $('addMedBtn').addEventListener('click', async () => {
+    if (!requireSeniorProfileBeforeMed()) return;
     const nm = ($('newMedName').value || '').trim();
     if (!nm) { alert(S.getLang() === 'fr' ? 'Écrivez le nom du médicament d\'abord.' : 'يرجى كتابة اسم الدواء أولاً.'); return; }
     if (!seniorId) return;
