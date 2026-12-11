@@ -4212,6 +4212,38 @@
       if (Array.isArray(savedRings)) savedRings.slice(-30).forEach((id) => seenRemoteRingIds.add(id));
     } catch (_) {}
 
+    function triggerBgNativeRing(title, body, ringId) {
+      try {
+        if (!document.hidden) return;
+        const Cap = window.Capacitor;
+        if (!Cap || typeof Cap.isNativePlatform !== 'function' || !Cap.isNativePlatform()) return;
+        const NativeAlarm = Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
+        if (NativeAlarm && typeof NativeAlarm.triggerInstantAlarm === 'function') {
+          NativeAlarm.triggerInstantAlarm({
+            title: title || '💛 ديما في البال — SoinsDar',
+            body: body || '',
+            sound: 'careguard_ringtone',
+            kind: 'med',
+            ringId: ringId || ''
+          }).catch(() => {});
+          return;
+        }
+        const LN = Cap.Plugins && Cap.Plugins.LocalNotifications;
+        if (LN) {
+          LN.schedule({
+            notifications: [{
+              id: 2997,
+              title: title || '💛 ديما في البال — SoinsDar',
+              body: body || '',
+              schedule: { at: new Date(Date.now() + 400), allowWhileIdle: true },
+              channelId: 'careguard_med_call_v3',
+              sound: 'careguard_ringtone'
+            }]
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
     async function handleRemoteRingRow(row) {
       if (!row || !row.id || (seniorId && row.senior_id !== seniorId)) return;
       if (row.medication_name === '__SENIOR_VOICE_CALL__' || (user && row.triggered_by_user_id === user.id)) return;
@@ -4235,6 +4267,7 @@
         if (imgEl) { imgEl.removeAttribute('src'); imgEl.style.display = 'none'; imgEl.classList.add('hidden'); }
         if (icEl) { icEl.textContent = '💛'; icEl.style.display = 'flex'; icEl.classList.remove('hidden'); }
         $('medDueModal').classList.remove('hidden');
+        triggerBgNativeRing(isFr ? `💛 Toujours dans nos pensées — ${fromNm}` : `💛 ديما في البال — ${fromNm}`, isFr ? `${fromNm} pense à vous en ce moment.` : `${fromNm} يفكّر فيك الآن ويبعث لك بتحيته`, row.id);
         try { S.playStrongRingtone(); } catch (_) {}
         activeMedVoiceTimer = setTimeout(() => {
           activeMedVoiceTimer = null;
@@ -4272,6 +4305,7 @@
         ? (row.dosage || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
         : ((row.dosage || '') + (row.triggered_by_name ? (' • 📞 ' + row.triggered_by_name) : ''));
       showMedDueModalVisuals([localMed], dispName, tmTxt, isVoiceCall);
+      triggerBgNativeRing(isVoiceCall ? ('🎙️ ' + dispName) : ('💊 ' + dispName), tmTxt || '', row.id);
       S.playStrongRingtone();
       playMedVoiceOrTts([localMed], (isVoiceCall || localMed.voice_note_url) ? '' : (S.getLang() === 'fr' ? `Il est temps de prendre votre médicament : ${localMed.name}` : `حَانَ وَقْتُ الدَّوَاءِ: ${localMed.name}`));
     }
@@ -4327,7 +4361,7 @@
     S.showActiveAnnouncement('senior', user.id);
     connectRt();
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && rtCh) { S.client.removeChannel(rtCh); rtCh = null; }
+      if (document.hidden && rtCh && !bgGuardRunning) { S.client.removeChannel(rtCh); rtCh = null; }
       else if (!document.hidden) { connectRt(); loadMeds(); checkRemoteMedRings(); loadVisitBanner(); refreshUnreadBadge(); }
     });
   })();
