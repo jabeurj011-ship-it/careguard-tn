@@ -341,6 +341,10 @@
       <button id="pushBtn" type="button" class="tap-btn w-full rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-base font-extrabold text-rose-900">📲 تفعيل إشعارات الخلفية</button>
       <button id="testNativeCallAlarmBtn" type="button" class="tap-btn w-full rounded-2xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-black text-amber-950">📞 تجربة منبّه «مكالمة الدواء» بعد 5 ثوانٍ</button>
       <p id="nativeAlarmStatus" class="hidden text-center text-[11px] font-black text-[#0A4D68]"></p>
+      <button id="bgGuardBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-black text-[#0A4D68]">
+        <span id="bgGuardLbl">🛡️ التشغيل المستمر في الخلفية</span>
+        <span id="bgGuardState" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-black text-[#0A4D68]">جاري الفحص...</span>
+      </button>
       <button id="fallDetectBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-orange-300 bg-orange-50 px-4 py-3 text-sm font-black text-orange-950">
         <span id="fallDetectLbl">🛡️ كشف السقوط التلقائي</span>
         <span id="fallDetectState" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-black text-orange-900">متوقف</span>
@@ -798,6 +802,8 @@
     }
     if ($('setApkLbl')) $('setApkLbl').textContent = isFr ? 'Télécharger l\'application (Android APK)' : 'تحميل التطبيق على الهاتف (APK)';
     if ($('fallDetectLbl')) $('fallDetectLbl').textContent = isFr ? '🛡️ Détection de chute automatique' : '🛡️ كشف السقوط التلقائي';
+    if ($('bgGuardLbl')) $('bgGuardLbl').textContent = isFr ? '🛡️ Exécution continue en arrière-plan' : '🛡️ التشغيل المستمر في الخلفية';
+    if (typeof syncBgGuardUI === 'function') syncBgGuardUI();
     if (typeof syncFallBtnUI === 'function') syncFallBtnUI();
     if ($('testFallBtn')) $('testFallBtn').textContent = isFr ? '⚠️ Tester l\'alerte chute (25s)' : '⚠️ تجربة تنبيه السقوط (عدّ تنازلي 25 ثانية)';
     document.querySelectorAll('.tile-arrow').forEach((el) => { el.textContent = isFr ? '→' : '←'; });
@@ -3751,6 +3757,77 @@
       pb.textContent = isFr ? '📲 Activer les notifications' : '📲 تفعيل إشعارات الخلفية';
     }
   }
+  let bgGuardRunning = false;
+  function syncBgGuardUI() {
+    const btn = $('bgGuardBtn');
+    const st = $('bgGuardState');
+    if (!btn || !st) return;
+    const isFr = S.getLang() === 'fr';
+    const Cap = window.Capacitor;
+    const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+    if (!isNat) {
+      btn.className = 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-slate-300 bg-slate-50 px-4 py-3 text-sm font-black text-slate-700';
+      st.className = 'rounded-full bg-white px-2.5 py-0.5 text-xs font-black text-slate-600';
+      st.textContent = isFr ? 'APK uniquement' : 'نسخة APK';
+      return;
+    }
+    if (bgGuardRunning) {
+      btn.className = 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-950';
+      st.className = 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white';
+      st.textContent = isFr ? 'Actif ✓' : 'مفعّل ✓';
+    } else {
+      btn.className = 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-black text-amber-950';
+      st.className = 'rounded-full bg-white px-2.5 py-0.5 text-xs font-black text-amber-900';
+      st.textContent = isFr ? 'Arrêté' : 'متوقف';
+    }
+  }
+
+  async function initBackgroundGuard() {
+    try {
+      const Cap = window.Capacitor;
+      const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+      const NativeAlarm = isNat && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
+      if (!NativeAlarm || typeof NativeAlarm.startBackgroundGuard !== 'function') {
+        syncBgGuardUI();
+        return;
+      }
+      if (localStorage.getItem('cg_bg_guard_off') !== '1') {
+        const res = await withNativeTimeout(NativeAlarm.startBackgroundGuard(), 2500, 'bgStart');
+        bgGuardRunning = !!(res && res.running);
+      } else if (typeof NativeAlarm.getBackgroundGuardStatus === 'function') {
+        const st = await withNativeTimeout(NativeAlarm.getBackgroundGuardStatus(), 2000, 'bgStatus');
+        bgGuardRunning = !!(st && (st.running || st.enabled));
+      }
+    } catch (_) {}
+    syncBgGuardUI();
+  }
+
+  if ($('bgGuardBtn')) {
+    $('bgGuardBtn').addEventListener('click', async () => {
+      const isFr = S.getLang() === 'fr';
+      const Cap = window.Capacitor;
+      const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+      const NativeAlarm = isNat && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
+      if (!NativeAlarm || typeof NativeAlarm.startBackgroundGuard !== 'function') {
+        alert(isFr ? 'Le service permanent en arrière-plan fonctionne dans la version Android (APK).' : 'خدمة التشغيل الدائم في الخلفية تعمل داخل تطبيق الأندرويد (APK).');
+        return;
+      }
+      try {
+        if (bgGuardRunning) {
+          await withNativeTimeout(NativeAlarm.stopBackgroundGuard(), 2500, 'bgStop');
+          localStorage.setItem('cg_bg_guard_off', '1');
+          bgGuardRunning = false;
+        } else {
+          await withNativeTimeout(NativeAlarm.startBackgroundGuard(), 2500, 'bgStart');
+          localStorage.removeItem('cg_bg_guard_off');
+          bgGuardRunning = true;
+        }
+      } catch (_) {}
+      syncBgGuardUI();
+    });
+  }
+  initBackgroundGuard();
+
   function syncSeniorPushBtnState() {
     try {
       const Cap = window.Capacitor;

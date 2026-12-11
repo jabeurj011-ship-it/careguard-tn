@@ -84,6 +84,8 @@
       <p id="linkMsg" class="hidden text-xs font-extrabold"></p>
     </div>
 
+    <div id="famThinkBar" class="hidden"></div>
+
     <div id="seniorsList" class="space-y-3.5"></div>
 
     <a id="famTileStories" href="./stories.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-emerald-50 px-4 py-3.5 text-start shadow-sm">
@@ -852,6 +854,38 @@
   }
 
 
+  async function sendThinkingOfYou(sp, btn, isFr) {
+    if (!sp || !sp.id || !btn) return;
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = isFr ? '⏳ Envoi...' : '⏳ جاري الإرسال...';
+    try {
+      const fromName = getFamActorName();
+      const { data: insRing, error: rErr } = await S.client.from('med_remote_rings').insert({
+        senior_id: sp.id,
+        medication_id: '00000000-0000-0000-0000-000000000000',
+        medication_name: '__FAMILY_THINKING_OF_YOU__',
+        dosage: '',
+        pill_image_url: null,
+        voice_note_url: null,
+        triggered_by_user_id: user.id,
+        triggered_by_name: fromName
+      }).select('id').single();
+      if (rErr) throw rErr;
+      if (insRing && insRing.id) {
+        S.client.functions.invoke('notify-family-fcm', {
+          body: { kind: 'med_remote_ring', ring_id: insRing.id }
+        }).catch(() => {});
+      }
+      btn.textContent = isFr ? '💛 Envoyé ✓' : '💛 تم الإرسال ✓';
+      setTimeout(() => { btn.disabled = false; btn.innerHTML = origHtml; }, 3500);
+    } catch (e) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+      alert('⚠️ ' + ((e && e.message) || 'خطأ في الإرسال'));
+    }
+  }
+
   function renderFamilyCards() {
     const isFr = S.getLang() === 'fr';
     const box = $('seniorsList');
@@ -866,6 +900,33 @@
       } catch (_) { return ''; }
     };
     box.replaceChildren();
+    const thinkBar = $('famThinkBar');
+    if (thinkBar) {
+      thinkBar.replaceChildren();
+      const approvedList = linkedCards.filter((x) => x && x.kind === 'approved' && x.sp);
+      if (!approvedList.length) {
+        thinkBar.className = 'hidden';
+      } else {
+        thinkBar.className = approvedList.length === 1 ? 'w-full' : 'grid grid-cols-2 gap-2.5';
+        approvedList.forEach((it) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tap-btn flex w-full flex-col items-center justify-center gap-0.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 px-3 py-3 text-center text-white shadow-md';
+          const titleSp = document.createElement('span');
+          titleSp.className = 'text-sm font-black leading-tight';
+          titleSp.textContent = isFr ? '💛 Toujours dans nos pensées' : '💛 ديما في البال';
+          b.appendChild(titleSp);
+          if (approvedList.length > 1) {
+            const nameSp = document.createElement('span');
+            nameSp.className = 'max-w-full truncate text-xs font-extrabold text-white/95';
+            nameSp.textContent = it.sp.display_name || (isFr ? 'Senior' : 'المسنّ');
+            b.appendChild(nameSp);
+          }
+          b.addEventListener('click', () => sendThinkingOfYou(it.sp, b, isFr));
+          thinkBar.appendChild(b);
+        });
+      }
+    }
     alBox.replaceChildren();
     const resList = $('resolvedAlertsList');
     const resDet = $('resolvedAlertsDet');
@@ -1456,37 +1517,8 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       const thinkBtn = document.createElement('button');
       thinkBtn.type = 'button';
       thinkBtn.className = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 px-5 py-3.5 text-base font-black text-white shadow-md';
-      thinkBtn.textContent = isFr ? '💛 Toujours dans nos pensées' : '💛 ديما في البال (نفكّر فيك)';
-      thinkBtn.addEventListener('click', async () => {
-        const origTxt = thinkBtn.textContent;
-        thinkBtn.disabled = true;
-        thinkBtn.textContent = isFr ? '⏳ Envoi...' : '⏳ جاري الإرسال...';
-        try {
-          const fromName = getFamActorName();
-          const { data: insRing, error: rErr } = await S.client.from('med_remote_rings').insert({
-            senior_id: sp.id,
-            medication_id: null,
-            medication_name: '__FAMILY_THINKING_OF_YOU__',
-            dosage: '',
-            pill_image_url: null,
-            voice_note_url: null,
-            triggered_by_user_id: user.id,
-            triggered_by_name: fromName
-          }).select('id').single();
-          if (rErr) throw rErr;
-          if (insRing && insRing.id) {
-            S.client.functions.invoke('notify-family-fcm', {
-              body: { kind: 'med_remote_ring', ring_id: insRing.id }
-            }).catch(() => {});
-          }
-          thinkBtn.textContent = isFr ? '💛 Message envoyé avec sonnerie ✓' : '💛 تم إرسال «ديما في البال» برنين ✓';
-          setTimeout(() => { thinkBtn.disabled = false; thinkBtn.textContent = origTxt; }, 3500);
-        } catch (e) {
-          thinkBtn.disabled = false;
-          thinkBtn.textContent = origTxt;
-          alert('⚠️ ' + ((e && e.message) || 'خطأ في الإرسال'));
-        }
-      });
+      thinkBtn.textContent = isFr ? '💛 Toujours dans nos pensées' : '💛 ديما في البال';
+      thinkBtn.addEventListener('click', () => sendThinkingOfYou(sp, thinkBtn, isFr));
       card.appendChild(thinkBtn);
 
       const vrCls = 'tap-btn flex w-full items-center justify-center gap-2.5 rounded-full bg-[#102A43] px-5 py-3.5 text-base font-black text-white shadow-md';
