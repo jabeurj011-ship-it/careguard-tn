@@ -22,6 +22,7 @@
     user: null,
     mySeniorId: null,
     mySeniorName: '',
+    mySeniorPhone: '',
     listenCh: null,
     callCh: null,
     pc: null,
@@ -354,6 +355,11 @@
       });
       m.rowIncoming.classList.add('hidden');
       m.rowActive.classList.remove('hidden');
+      if (isAdminPage() && state.activeCallId && state.S && state.S.client) {
+        try {
+          state.S.client.from('admin_missed_calls').update({ status: 'answered' }).eq('call_id', state.activeCallId).then(function () {}, function () {});
+        } catch (_) {}
+      }
     } catch (err) {
       m.status.textContent = fr
         ? '⚠️ Autorisez le microphone pour répondre.'
@@ -381,6 +387,7 @@
     m.rowIncoming.classList.add('hidden');
     m.rowActive.classList.remove('hidden');
     m.ov.classList.remove('hidden');
+    startRingtone('outbound');
 
     try {
       state.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
@@ -396,8 +403,19 @@
             event: 'call-offer',
             payload: { callId: callId, sdp: state.pc.localDescription, callerName: callerName }
           });
+          if (channelName === 'cg-live-call-admin' && state.user) {
+            try {
+              state.S.client.from('admin_missed_calls').insert({
+                call_id: callId,
+                senior_id: state.mySeniorId || null,
+                user_id: state.user.id,
+                senior_name: state.mySeniorName || callerName || 'مريض SoinsDar',
+                senior_phone: state.mySeniorPhone || '',
+                status: 'missed'
+              }).then(function () {}, function () {});
+            } catch (_) {}
+          }
           m.status.textContent = fr ? '🔔 Sonnerie...' : '🔔 جاري الرنين... (بانتظار الرد)';
-          startRingtone('outbound');
         } catch (e) {
           endCall(true);
         }
@@ -470,13 +488,14 @@
       try {
         var res = await S.client
           .from('senior_profiles')
-          .select('id, display_name')
+          .select('id, display_name, senior_phone, emergency_phone')
           .eq('user_id', user.id)
           .limit(1)
           .maybeSingle();
         if (res.data && res.data.id) {
           state.mySeniorId = res.data.id;
           state.mySeniorName = res.data.display_name || '';
+          state.mySeniorPhone = res.data.senior_phone || res.data.emergency_phone || '';
           state.listenCh = await subscribeChannel('cg-live-call-' + res.data.id);
         }
       } catch (_) {}

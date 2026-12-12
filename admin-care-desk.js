@@ -77,6 +77,80 @@
 
     try {
       var user = await S.getSessionUser();
+      // -1) المكالمات الفائتة (Missed Calls)
+      var mcRes = await S.client
+        .from('admin_missed_calls')
+        .select('*')
+        .eq('status', 'missed')
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      var mcWrap = document.createElement('div');
+      mcWrap.className = 'cg-card p-3.5 space-y-2 border-2 border-rose-300 bg-rose-50/40';
+      var mcHdr = document.createElement('p');
+      mcHdr.className = 'text-sm font-black text-rose-900';
+      var mcRows = (!mcRes.error && mcRes.data) ? mcRes.data : [];
+      mcHdr.textContent = '📵 المكالمات الفائتة من المرضى (' + mcRows.length + ')';
+      mcWrap.appendChild(mcHdr);
+
+      if (mcRes.error) {
+        var mcErr = document.createElement('p');
+        mcErr.className = 'text-[11px] font-bold text-amber-800';
+        mcErr.textContent = 'لتفعيل سجل المكالمات الفائتة، نفّذ careguard_admin_missed_calls.sql في Supabase.';
+        mcWrap.appendChild(mcErr);
+      } else if (!mcRows.length) {
+        var mcEmpty = document.createElement('p');
+        mcEmpty.className = 'text-[11px] font-bold text-[#4A657A]';
+        mcEmpty.textContent = 'لا توجد مكالمات فائتة غير مجابة حالياً.';
+        mcWrap.appendChild(mcEmpty);
+      } else {
+        mcRows.forEach(function (mc) {
+          var mr = document.createElement('div');
+          mr.className = 'rounded-xl border border-rose-200 bg-white p-2.5 flex flex-wrap items-center justify-between gap-2';
+          var mInfo = document.createElement('div');
+          var mNm = document.createElement('p');
+          mNm.className = 'text-xs font-black text-[#0B2538]';
+          mNm.textContent = '📵 ' + (mc.senior_name || 'مريض') + (mc.senior_phone ? (' • ' + mc.senior_phone) : '');
+          var mDt = document.createElement('p');
+          mDt.className = 'text-[10px] font-bold text-[#4A657A]';
+          mDt.textContent = '🕒 ' + fmtDt(mc.created_at);
+          mInfo.append(mNm, mDt);
+          mr.appendChild(mInfo);
+
+          var mActs = document.createElement('div');
+          mActs.className = 'flex flex-wrap items-center gap-1.5';
+          if (mc.senior_id) {
+            var mNet = document.createElement('button');
+            mNet.type = 'button';
+            mNet.className = 'rounded-lg bg-sky-700 px-2.5 py-1 text-[11px] font-black text-white';
+            mNet.textContent = '🎙️ مكالمة نت';
+            mNet.addEventListener('click', function () {
+              if (window.CgLiveCall) window.CgLiveCall.startCall(mc.senior_id, mc.senior_name || 'المريض');
+            });
+            mActs.appendChild(mNet);
+          }
+          var mPh = cleanPhone(mc.senior_phone);
+          if (mPh) {
+            var mTel = document.createElement('a');
+            mTel.href = 'tel:' + mPh;
+            mTel.className = 'rounded-lg bg-[#0A4D68] px-2.5 py-1 text-[11px] font-black text-white';
+            mTel.textContent = '📞 اتصال';
+            mActs.appendChild(mTel);
+          }
+          var mDone = document.createElement('button');
+          mDone.type = 'button';
+          mDone.className = 'rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-black text-white';
+          mDone.textContent = '✓ تمت المتابعة';
+          mDone.addEventListener('click', async function () {
+            await S.client.from('admin_missed_calls').update({ status: 'resolved' }).eq('id', mc.id);
+            await renderCallDesk();
+          });
+          mActs.appendChild(mDone);
+          mr.appendChild(mActs);
+          mcWrap.appendChild(mr);
+        });
+      }
+
       // 0) الرسائل الصوتية المسجّلة الواردة من المرضى
       var vmRes = await S.client
         .from('admin_voice_messages')
@@ -180,7 +254,8 @@
       var seniors = srRes.data || [];
       if (!seniors.length) {
         box.replaceChildren();
-        box.appendChild(vmWrap);
+        box.appendChild(mcWrap);
+      box.appendChild(vmWrap);
         var empty = document.createElement('div');
         empty.className = 'cg-card p-4 text-center text-xs font-bold text-[#4A657A]';
         empty.textContent = 'لا يوجد مرضى مفعّلون لخدمة التذكير الهاتفي حالياً. يظهر هنا فقط من فعّل الخدمة بعد تسجيل أدويته.';
@@ -223,6 +298,7 @@
       });
 
       box.replaceChildren();
+      box.appendChild(mcWrap);
       box.appendChild(vmWrap);
       if (!filtered.length) {
         var noMatch = document.createElement('div');
