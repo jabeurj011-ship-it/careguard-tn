@@ -46,31 +46,49 @@
     }
   }
 
-  function startRingtone() {
+  function startRingtone(mode) {
     stopRingtone();
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       state.ringCtx = new AC();
+      if (state.ringCtx.state === 'suspended') {
+        state.ringCtx.resume().catch(function () {});
+      }
+      var isOut = mode === 'outbound';
       var playBeep = function () {
         if (!state.ringCtx) return;
         try {
+          if (state.ringCtx.state === 'suspended') state.ringCtx.resume().catch(function () {});
+          var now = state.ringCtx.currentTime;
           var osc = state.ringCtx.createOscillator();
           var gain = state.ringCtx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, state.ringCtx.currentTime);
-          osc.frequency.setValueAtTime(660, state.ringCtx.currentTime + 0.18);
-          gain.gain.setValueAtTime(0.001, state.ringCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.18, state.ringCtx.currentTime + 0.05);
-          gain.gain.exponentialRampToValueAtTime(0.001, state.ringCtx.currentTime + 0.55);
-          osc.connect(gain);
-          gain.connect(state.ringCtx.destination);
-          osc.start();
-          osc.stop(state.ringCtx.currentTime + 0.58);
+          if (isOut) {
+            osc.frequency.setValueAtTime(425, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + 0.75);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+            osc.connect(gain);
+            gain.connect(state.ringCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.88);
+          } else {
+            osc.frequency.setValueAtTime(580, now);
+            osc.frequency.setValueAtTime(760, now + 0.18);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.35, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+            osc.connect(gain);
+            gain.connect(state.ringCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.68);
+          }
         } catch (_) {}
       };
       playBeep();
-      state.ringTimer = setInterval(playBeep, 1800);
+      state.ringTimer = setInterval(playBeep, isOut ? 2600 : 1600);
     } catch (_) {}
   }
 
@@ -379,6 +397,7 @@
             payload: { callId: callId, sdp: state.pc.localDescription, callerName: callerName }
           });
           m.status.textContent = fr ? '🔔 Sonnerie...' : '🔔 جاري الرنين... (بانتظار الرد)';
+          startRingtone('outbound');
         } catch (e) {
           endCall(true);
         }
