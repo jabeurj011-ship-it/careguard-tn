@@ -33,6 +33,7 @@
     localStream: null,
     ringCtx: null,
     ringTimer: null,
+    offerRetryTimer: null,
     durationTimer: null,
     seconds: 0,
     micMuted: false,
@@ -217,6 +218,7 @@
 
   function cleanupCall() {
     stopRingtone();
+    if (state.offerRetryTimer) { clearInterval(state.offerRetryTimer); state.offerRetryTimer = null; }
     if (state.durationTimer) { clearInterval(state.durationTimer); state.durationTimer = null; }
     if (state.pc) { try { state.pc.close(); } catch (_) {} state.pc = null; }
     if (state.localStream) {
@@ -297,6 +299,7 @@
     ch.on('broadcast', { event: 'vcall-answer' }, async function (msg) {
       var p = msg && msg.payload;
       if (!p || p.callId !== state.activeCallId || !state.pc) return;
+      if (state.offerRetryTimer) { clearInterval(state.offerRetryTimer); state.offerRetryTimer = null; }
       try {
         await state.pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
         for (var i = 0; i < state.pendingIce.length; i++) {
@@ -405,16 +408,22 @@
       state.localStream.getTracks().forEach(function (t) { state.pc.addTrack(t, state.localStream); });
       var offer = await state.pc.createOffer();
       await state.pc.setLocalDescription(offer);
-      await state.channel.send({
-        type: 'broadcast',
-        event: 'vcall-offer',
-        payload: {
-          callId: callId,
-          sdp: state.pc.localDescription,
-          callerName: state.actorName || 'SoinsDar',
-          fromRole: state.myRole
+      var offerPayload = {
+        callId: callId,
+        sdp: state.pc.localDescription,
+        callerName: state.actorName || 'SoinsDar',
+        fromRole: state.myRole
+      };
+      await state.channel.send({ type: 'broadcast', event: 'vcall-offer', payload: offerPayload });
+      if (state.offerRetryTimer) clearInterval(state.offerRetryTimer);
+      var retries = 0;
+      state.offerRetryTimer = setInterval(function () {
+        retries += 1;
+        if (!state.activeCallId || state.activeCallId !== callId || !state.channel || retries > 8) {
+          clearInterval(state.offerRetryTimer); state.offerRetryTimer = null; return;
         }
-      });
+        try { state.channel.send({ type: 'broadcast', event: 'vcall-offer', payload: offerPayload }); } catch (_) {}
+      }, 2500);
       m.status.textContent = fr ? '🔔 Sonnerie vidéo...' : '🔔 جاري رنين الفيديو... (بانتظار الرد)';
     } catch (err) {
       m.status.textContent = fr
@@ -496,33 +505,55 @@
 
     if (isFamilyPage()) {
       state.myRole = 'family';
-      var lk = await S.client
+      var lkRes = await S.client
         .from('senior_care_links')
-        .select('senior_id, requester_name, senior_profiles(display_name)')
+        .select('senior_id, requester_name, created_at, senior_profiles(display_name, is_archived)')
         .eq('requester_user_id', user.id)
         .eq('role_type', 'family')
         .eq('status', 'approved')
-        .limit(1)
-        .maybeSingle();
-      if (lk.data && lk.data.senior_id) {
-        state.seniorId = lk.data.senior_id;
-        state.seniorName = (lk.data.senior_profiles && lk.data.senior_profiles.display_name) || '';
-        state.actorName = lk.data.requester_name || (isFrLang() ? 'Famille' : 'العائلة');
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (lkRes.error && /is_archived/i.test(lkRes.error.message || '')) {
+        lkRes = await S.client
+          .from('senior_care_links')
+          .select('senior_id, requester_name, created_at, senior_profiles(display_name)')
+          .eq('requester_user_id', user.id)
+          .eq('role_type', 'family')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false })
+          .limit(10);
+      }
+      var rows = (lkRes.data || []).filter(function (r) { return !(r.senior_profiles && r.senior_profiles.is_archived); });
+      var picked = rows[0] || (lkRes.data && lkRes.data[0]);
+      if (picked && picked.senior_id) {
+        state.seniorId = picked.senior_id;
+        state.seniorName = (picked.senior_profiles && picked.senior_profiles.display_name) || '';
+        state.actorName = picked.requester_name || (isFrLang() ? 'Famille' : 'العائلة');
         await subscribeVideoChannel(state.seniorId);
         injectFamilyVideoBtn();
       }
     } else if (isSeniorPage()) {
       state.myRole = 'senior';
-      var sp = await S.client
+      var spRes = await S.client
         .from('senior_profiles')
-        .select('id, display_name')
+        .select('id, display_name, is_archived, created_at')
         .eq('user_id', user.id)
-        .limit(1)
-        .maybeSingle();
-      if (sp.data && sp.data.id) {
-        state.seniorId = sp.data.id;
-        state.seniorName = sp.data.display_name || '';
-        state.actorName = sp.data.display_name || (isFrLang() ? 'Senior' : 'المسنّ');
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (spRes.error && /is_archived/i.test(spRes.error.message || '')) {
+        spRes = await S.client
+          .from('senior_profiles')
+          .select('id, display_name, created_at')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(5);
+      }
+      var spRows = (spRes.data || []).filter(function (r) { return !r.is_archived; });
+      var spPicked = spRows[0] || (spRes.data && spRes.data[0]);
+      if (spPicked && spPicked.id) {
+        state.seniorId = spPicked.id;
+        state.seniorName = spPicked.display_name || '';
+        state.actorName = spPicked.display_name || (isFrLang() ? 'Senior' : 'المسنّ');
         await subscribeVideoChannel(state.seniorId);
         injectSeniorVideoBtn();
       }
