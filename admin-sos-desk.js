@@ -86,9 +86,9 @@
         box.replaceChildren();
         var err = document.createElement('div');
         err.className = 'cg-card p-4 text-xs font-black text-rose-700';
-        err.textContent = /admin_sos_triage/i.test(res.error.message || '')
-          ? '⚠️ يرجى تنفيذ ملف careguard_admin_sos_triage.sql في Supabase أولاً لتفعيل فرز الاستغاثات.'
-          : ('⚠️ خطأ: ' + res.error.message);
+        err.textContent = /does not exist|schema cache|not found/i.test(res.error.message || '')
+          ? ('⚠️ يرجى تنفيذ ملف careguard_admin_sos_triage.sql في Supabase أولاً (' + res.error.message + ')')
+          : ('⚠️ خطأ Supabase: ' + (res.error.message || JSON.stringify(res.error)));
         box.appendChild(err);
         return;
       }
@@ -271,6 +271,12 @@
     if (searchInp) {
       searchInp.addEventListener('input', function () {
         if (isSosActive) renderSosDesk();
+      });
+    }
+    var refBtn = $('admRefreshBtn');
+    if (refBtn) {
+      refBtn.addEventListener('click', function () {
+        if (isSosActive) setTimeout(renderSosDesk, 350);
       });
     }
   }

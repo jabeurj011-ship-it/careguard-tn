@@ -341,6 +341,12 @@
         if (isDeskActive) renderCallDesk();
       });
     }
+    var refBtn = $('admRefreshBtn');
+    if (refBtn) {
+      refBtn.addEventListener('click', function () {
+        if (isDeskActive) setTimeout(renderCallDesk, 350);
+      });
+    }
   }
 
   if (document.readyState === 'loading') {
