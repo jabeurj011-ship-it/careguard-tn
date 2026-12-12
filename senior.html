@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <style>
-            .sd-sr-header {
+    .sd-sr-header {
       background: linear-gradient(180deg, #fff5f7 0%, #ffeef2 60%, #ffffff 100%);
     }
     .sd-gold-pill {
@@ -411,15 +411,15 @@
       <div class="grid grid-cols-2 gap-2">
         <button id="srGuideBtn" type="button" class="tap-btn col-span-2 inline-flex items-center justify-center gap-2 rounded-2xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-2.5 text-xs font-black text-[#0A4D68]">
           <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>طريقة استعمال التطبيق (دليل المسنّ)</span>
+          <span id="srGuideLbl">طريقة استعمال التطبيق (دليل المسنّ)</span>
         </button>
         <button id="srFeedbackBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0A4D68]">
           <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          <span>مراسلة / إبلاغ</span>
+          <span id="srFeedbackLbl">مراسلة / إبلاغ</span>
         </button>
         <a href="./privacy.html" class="tap-btn flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0B2538]">
           <svg class="h-4 w-4 shrink-0 text-[#0A4D68]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>الخصوصية</span>
+          <span id="srPrivacyLbl">الخصوصية</span>
         </a>
       </div>
       <button id="deleteAccountBtn" type="button" class="tap-btn w-full rounded-2xl border border-rose-300 bg-white px-4 py-2.5 text-xs font-black text-rose-800">🗑️ حذف بياناتي وحسابي نهائياً</button>
@@ -808,7 +808,7 @@
     $('waterLbl').textContent = isFr ? 'Eau bue aujourd\'hui' : 'شرب الماء اليوم';
     $('testVoiceBtn').textContent = isFr ? '🔊 Tester le rappel vocal' : '🔊 تجربة التذكير الصوتي';
     $('ringtoneBtn').textContent = isFr ? '🔔 Sonnerie d\'alerte' : '🔔 نغمة التنبيه';
-    if (!$('pushBtn').textContent.includes('✓')) $('pushBtn').textContent = isFr ? '📲 Activer les notifications' : '📲 تفعيل إشعارات الخلفية';
+    if (typeof syncSeniorPushBtnState === 'function') syncSeniorPushBtnState();
     $('testNativeCallAlarmBtn').textContent = isFr ? '📞 Tester l\'appel médicament (5s)' : '📞 تجربة منبّه «مكالمة الدواء» بعد 5 ثوانٍ';
     $('editProfSetBtn').textContent = isFr ? '👤 Modifier profil & photo' : '👤 تحديث معلومات المسنّ والصورة';
     $('exportReportBtn').textContent = isFr ? '📥 Exporter le bilan santé (PDF)' : '📥 تصدير التقرير الصحي (PDF / HTML)';
@@ -835,6 +835,19 @@
     if ($('bgGuardLbl')) $('bgGuardLbl').textContent = isFr ? '🛡️ Exécution continue en arrière-plan' : '🛡️ التشغيل المستمر في الخلفية';
     if (typeof syncBgGuardUI === 'function') syncBgGuardUI();
     if (typeof syncFallBtnUI === 'function') syncFallBtnUI();
+    if (typeof syncSafeZoneUI === 'function') syncSafeZoneUI();
+    if ($('medDelegHint')) $('medDelegHint').textContent = isFr ? 'Vous pouvez déléguer un seul membre de votre famille pour ajouter ou modifier vos médicaments. L\'historique est enregistré avec date et heure dans votre archive et celle de l\'administration.' : 'يمكنك تفويض فرد واحد فقط من عائلتك لإضافة أو تعديل أدويتك، ويُحفظ سجل التفويض بالتاريخ والتوقيت في أرشيفك وأرشيف الإدارة.';
+    if ($('srGuideLbl')) $('srGuideLbl').textContent = isFr ? 'Mode d\'emploi (Guide senior)' : 'طريقة استعمال التطبيق (دليل المسنّ)';
+    if ($('srFeedbackLbl')) $('srFeedbackLbl').textContent = isFr ? 'Contacter / Signaler' : 'مراسلة / إبلاغ';
+    if ($('srPrivacyLbl')) $('srPrivacyLbl').textContent = isFr ? 'Confidentialité' : 'الخصوصية';
+    try {
+      const _cap = window.Capacitor;
+      const _isNat = !!(_cap && typeof _cap.isNativePlatform === 'function' && _cap.isNativePlatform());
+      if ($('nativeAlarmStatus') && !_isNat && !$('nativeAlarmStatus').classList.contains('hidden')) {
+        $('nativeAlarmStatus').textContent = isFr ? 'ℹ️ Mode navigateur — les alarmes en arrière-plan (application fermée) fonctionnent dans la version Android (APK)' : 'ℹ️ تعمل الآن من المتصفح — منبّهات إغلاق التطبيق تعمل داخل نسخة الأندرويد (APK)';
+      }
+    } catch (_) {}
+    if (typeof loadMedDelegation === 'function' && typeof seniorId !== 'undefined' && seniorId) loadMedDelegation();
     if ($('testFallBtn')) $('testFallBtn').textContent = isFr ? '⚠️ Tester l\'alerte chute (25s)' : '⚠️ تجربة تنبيه السقوط (عدّ تنازلي 25 ثانية)';
     document.querySelectorAll('.tile-arrow').forEach((el) => { el.textContent = isFr ? '→' : '←'; });
     const opts = $('fnGenderSel').options;
@@ -2653,7 +2666,7 @@
         info.className = 'min-w-0 flex-1 space-y-0.5';
         const nm = document.createElement('p');
         nm.className = 'font-black text-[#0B2538]';
-        nm.textContent = `👨‍👩‍👧 ${r.requester_name || 'قريب'}` + (r.requester_phone ? ` (${r.requester_phone})` : '');
+        nm.textContent = `👨‍👩‍👧 ${r.requester_name || (isFr ? 'Proche' : 'قريب')}` + (r.requester_phone ? ` (${r.requester_phone})` : '');
         info.appendChild(nm);
         if (isDel) {
           const st = document.createElement('p');
@@ -2715,8 +2728,8 @@
         logs.forEach((lg) => {
           const row = document.createElement('div');
           row.className = 'border-b border-[#E3EFFB] pb-1 last:border-0';
-          const actTxt = lg.action === 'granted' ? '✅ منح تفويض' : (lg.action === 'transferred' ? `🔄 نقل تفويض (من ${lg.previous_delegate_name || '—'})` : '❌ إلغاء تفويض');
-          row.textContent = `${actTxt} ← ${lg.delegate_name || 'قريب'} • 🕒 ${fmtDt(lg.created_at)}`;
+          const actTxt = lg.action === 'granted' ? (isFr ? '✅ Délégation accordée' : '✅ منح تفويض') : (lg.action === 'transferred' ? (isFr ? `🔄 Délégation transférée (de ${lg.previous_delegate_name || '—'})` : `🔄 نقل تفويض (من ${lg.previous_delegate_name || '—'})`) : (isFr ? '❌ Délégation révoquée' : '❌ إلغاء تفويض'));
+          row.textContent = `${actTxt} ← ${lg.delegate_name || (isFr ? 'Proche' : 'قريب')} • 🕒 ${fmtDt(lg.created_at)}`;
           arch.appendChild(row);
         });
       }
