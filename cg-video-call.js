@@ -125,12 +125,14 @@
     var remoteVideo = document.createElement('video');
     remoteVideo.autoplay = true;
     remoteVideo.playsInline = true;
+    remoteVideo.poster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     remoteVideo.className = 'h-full w-full object-cover';
 
     var localVideo = document.createElement('video');
     localVideo.autoplay = true;
     localVideo.playsInline = true;
     localVideo.muted = true;
+    localVideo.poster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     localVideo.className = 'absolute bottom-4 left-4 h-36 w-24 rounded-2xl border-2 border-white/70 bg-slate-900 object-cover shadow-xl';
 
     videoStage.append(remoteVideo, localVideo);
@@ -354,7 +356,10 @@
     var fr = isFrLang();
     m.status.textContent = fr ? '⏳ Ouverture caméra & audio...' : '⏳ جاري تشغيل الكاميرا والصوت...';
     try {
-      state.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user' } });
+      state.localStream = await Promise.race([
+        navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user' } }),
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('PERMISSION_TIMEOUT')); }, 10000); })
+      ]);
       m.localVideo.srcObject = state.localStream;
       state.pc = createPeer(state.activeCallId);
       state.localStream.getTracks().forEach(function (t) { state.pc.addTrack(t, state.localStream); });
@@ -402,7 +407,10 @@
     startRingtone('outbound');
 
     try {
-      state.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user' } });
+      state.localStream = await Promise.race([
+        navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user' } }),
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('PERMISSION_TIMEOUT')); }, 10000); })
+      ]);
       m.localVideo.srcObject = state.localStream;
       state.pc = createPeer(callId);
       state.localStream.getTracks().forEach(function (t) { state.pc.addTrack(t, state.localStream); });
@@ -428,7 +436,7 @@
     } catch (err) {
       m.status.textContent = fr
         ? '⚠️ Caméra/micro bloqués ou indisponibles.'
-        : '⚠️ تعذر الوصول إلى الكاميرا أو الميكروفون.';
+        : '⚠️ افتح أذونات الكاميرا والميكروفون من إعدادات التطبيق (أو جرّب عبر متصفح Chrome).';
       setTimeout(function () { endVideoCall(false); }, 2500);
     }
   }
