@@ -276,7 +276,7 @@ const CONFIG = {
 
   function showOnboardingModal(role, userId, forceOpen) {
     const uid = userId || 'anon';
-    const key = 'cg_v2_onboarded_' + String(role || 'senior') + '_' + uid;
+    const key = 'cg_v3_onboarded_' + String(role || 'senior') + '_' + uid;
     if (!forceOpen) {
       try {
         if (localStorage.getItem(key) === '1') return;
@@ -288,49 +288,53 @@ const CONFIG = {
     const content = {
       senior: {
         title: isFr ? '👋 Bienvenue sur SoinsDar !' : '👋 مرحباً بك في تطبيق SoinsDar',
-        sub: isFr ? 'Voici comment utiliser votre espace en quelques étapes simples :' : 'دليلك السريع لاستخدام التطبيق خطوة بخطوة:',
+        sub: isFr ? 'Toutes vos fonctionnalités de santé, d\'appel et de sécurité :' : 'دليلك المحدّث لجميع خدمات التطبيق خطوة بخطوة:',
         steps: isFr ? [
-          ['👤 Profil & Données santé', 'Appuyez sur « Profil » pour enregistrer le nom, téléphone, groupe sanguin, allergies et la position GPS du domicile.'],
-          ['💊 Médicaments & Délégation', 'Ajoutez vos médicaments (ou scannez toute ordonnance/papier). Dans Paramètres, vous pouvez déléguer un seul proche pour gérer vos médicaments avec archive datée.'],
-          ['📅 Rendez-vous', 'Enregistrez vos visites médicales et analyses dans RDV avec le nom du médecin et le lieu.'],
-          ['🚨 Sécurité & Rapport 21h00', 'Appuyez sur « Je vais bien », utilisez SOS en urgence et partagez votre code à 6 chiffres. Un rapport quotidien part à 21h00 à votre famille.'],
-          ['🩺 Infirmier & Messages', 'Demandez le premier infirmier disponible (Gabès) et échangez des messages texte, photo ou audio (effacés après 24h).']
+          ['👤 Profil & Santé', 'Appuyez sur « Profil » pour enregistrer nom, téléphone, groupe sanguin, allergies, maladies et position GPS du domicile.'],
+          ['💊 Médicaments, Photo & Délégation', 'Ajoutez vos médicaments (ou scannez une ordonnance IA), affichez la photo du comprimé et déléguez un proche si besoin.'],
+          ['📞 Rappel par l\'administration & Vocal', 'Dans Paramètres, activez en un clic le rappel téléphonique (après ajout d\'au moins 1 médicament), envoyez un message vocal ou appelez l\'administration par Internet.'],
+          ['📹 Appel vidéo avec la famille', 'Passez et recevez des appels vidéo directs avec votre famille, en plus des messages texte, photo et audio.'],
+          ['🚨 SOS intelligent, Chute & Rapport 21h', 'Envoyez une alerte SOS évaluée à l\'administration (urgence médicale ou soutien familial), utilisez 190/198, détection de chute et rapport quotidien à 21h00.'],
+          ['🩺 Infirmier & Rendez-vous', 'Demandez un infirmier disponible (Gabès) et enregistrez vos rendez-vous médicaux dans RDV.']
         ] : [
-          ['👤 تسجيل بيانات المسنّ والملف الصحي', 'اضغط «بياناتي» لإدخال الاسم، رقم الهاتف، الطوارئ، فصيلة الدم، الحساسية وموقع المنزل (GPS).'],
-          ['💊 الأدوية وتفويض فرد واحد من العائلة', 'أضف أدويتك أو صوّر أي وصفة/ورقة بالذكاء الاصطناعي. ومن «الإعدادات» يمكنك تفويض شخص واحد فقط من عائلتك لتعديل أدويتك مع حفظ أرشيف بالتاريخ والتوقيت.'],
-          ['📅 المواعيد الطبية', 'سجّل مواعيد الطبيب والتحاليل في تبويب «المواعيد» لتصلك المنبّهات الصوتية حتى مع إغلاق الهاتف.'],
-          ['💚 الطمأنة والتقرير اليومي (21:00)', 'اضغط «أنا بخير» لطمأنة عائلتك، واستخدم SOS عند الطوارئ. يصدر تقرير يومي ثابت الساعة 21:00 لكل مسنّ.'],
-          ['🩺 طلب ممرض والرسائل الخاصة', 'اطلب أقرب ممرض متاح في ولاية قابس، وتواصل بالرسائل النصية والصوتية والصور (تُحذف تلقائياً بعد 24 ساعة).']
+          ['👤 الملف الصحي وبيانات المسنّ', 'اضغط «بياناتي» لإدخال الاسم، الهاتف، الطوارئ، فصيلة الدم، الحساسية، الأمراض المزمنة وموقع المنزل (GPS).'],
+          ['💊 الأدوية، صورة الحبة وتفويض العائلة', 'أضف أدويتك أو صوّر الوصفة بالذكاء الاصطناعي مع عرض صورة الحبة، ويمكنك تفويض فرد واحد من العائلة لإدارتها.'],
+          ['📞 التذكير الهاتفي والرسالة الصوتية للإدارة', 'من «الإعدادات» فعّل خدمة التذكير الهاتفي من الإدارة (بعد تسجيل دواء واحد على الأقل)، أو أرسل رسالة صوتية مسجّلة، أو أجرِ مكالمة صوتية مباشرة عبر الإنترنت.'],
+          ['📹 مكالمة الفيديو المباشرة والرسائل', 'تواصل مع عائلتك بمكالمة فيديو مباشرة بالصوت والصورة، أو عبر الرسائل النصية والصوتية والصور.'],
+          ['🚨 الطوارئ الذكية، السقوط وتقرير 21:00', 'أرسل استغاثة للإدارة مع فرز أوّلي (تدخل طبي أم عائلي)، واستخدم أزرار 190/198، كشف السقوط، تتبع مغادرة المنزل، والتقرير اليومي الساعة 21:00.'],
+          ['🩺 طلب ممرض والمواعيد الطبية', 'اطلب أقرب ممرض متاح في قابس، وسجّل مواعيد الطبيب والتحاليل في تبويب «المواعيد».']
         ]
       },
       family: {
         title: isFr ? '👋 Bienvenue dans l\'Espace Famille !' : '👋 مرحباً بك في فضاء العائلة',
-        sub: isFr ? 'Suivez la santé de votre proche facilement :' : 'كيف تتابع قريبك وتطمئن عليه:',
+        sub: isFr ? 'Suivez et appelez votre proche facilement :' : 'كيف تتابع قريبك وتتواصل معه:',
         steps: isFr ? [
-          ['🔗 Lier votre proche', 'Entrez le code du senior (6 chiffres) en haut et choisissez votre lien de parenté pour suivre ses médicaments, sa batterie et son état.'],
-          ['💊 Délégation & Scanner IA', 'Si le senior vous délègue (1 seul proche autorisé), vous pouvez ajouter/modifier ses médicaments et scanner toute ordonnance par caméra IA.'],
-          ['🚨 Alertes, Sorties & Rapport 21h00', 'Recevez les alertes nominatives (médicaments manqués, sortie du domicile avec carte Maps) et un rapport quotidien à 21h00 par proche suivi.'],
-          ['🩺 Demander un infirmier (Gabès)', 'Envoyez une demande directe au premier infirmier vérifié disponible à Gabès, puis évaluez la visite.']
+          ['🔗 Lier votre proche', 'Entrez le code à 6 chiffres du senior et votre téléphone international pour suivre ses médicaments, sa batterie et son état.'],
+          ['💛 Toujours là & Appel vidéo', 'Envoyez une notification « Toujours là », déclenchez une sonnerie vocale à distance ou lancez un appel vidéo direct avec le senior.'],
+          ['💊 Délégation & Scanner IA', 'Si le senior vous délègue (1 seul proche), gérez ses médicaments et scannez toute ordonnance par caméra IA avec historique.'],
+          ['🚨 Alertes, Sorties & Rapport 21h00', 'Recevez les alertes SOS, médicaments manqués, sortie du domicile (Google Maps) et le rapport quotidien à 21h00.'],
+          ['🩺 Demander un infirmier (Gabès)', 'Envoyez une demande directe au premier infirmier vérifié disponible à Gabès, suivez le code de visite et évaluez.']
         ] : [
-          ['🔗 ربط المسنّ بالرمز', 'أدخل رمز قريبك المكوّن من 6 أرقام في أعلى الصفحة واختر صلة القرابة لمتابعة أدويته وبطارية هاتفه وتأكيداته اليومية.'],
-          ['💊 تعديل الأدوية وكاميرا الوصفات (للمفوَّض)', 'عند تفويضك من المسنّ (شخص واحد فقط من العائلة)، يمكنك إضافة وتعديل الأدوية وتصوير أي وصفة أو ورقة دواء لاستخراجها بالذكاء الاصطناعي.'],
-          ['🚨 التنبيهات بالاسم والتقرير اليومي 21:00', 'يظهر اسم المسنّ أمام تنبيهات الخروج من المنزل (مع خريطة الموقع)، ويصلك تقرير يومي مستقل الساعة 21:00 لكل مسنّ تراقبه.'],
-          ['🩺 طلب أقرب ممرض (قابس)', 'أرسل طلب زيارة مباشرة لأقرب ممرض موثّق متاح في ولاية قابس، ثم قيّم الزيارة بعد إتمامها.']
+          ['🔗 ربط المسنّ بالرمز', 'أدخل رمز قريبك المكوّن من 6 أرقام ورقم هاتفك لمتابعة أدويته وبطارية هاتفه وتأكيداته اليومية.'],
+          ['💛 ديما في البال ومكالمة الفيديو', 'أرسل نبضة «ديما في البال»، أو رنيناً صوتياً عن بُعد، أو افتح مكالمة فيديو مباشرة بالصوت والصورة مع المسنّ.'],
+          ['💊 تعديل الأدوية وكاميرا الوصفات (للمفوَّض)', 'عند تفويضك من المسنّ (شخص واحد فقط)، أضف وعدّل الأدوية وصوّر الوصفات بالذكاء الاصطناعي مع حفظ السجل.'],
+          ['🚨 التنبيهات، الاستغاثات وتقرير 21:00', 'استلم تنبيهات الدواء والاستغاثة وخروج المنزل على خريطة Maps، مع تقرير يومي الساعة 21:00 لكل مسنّ.'],
+          ['🩺 طلب أقرب ممرض (قابس)', 'أرسل طلب زيارة لممرض موثّق في قابس، وتابع الزيارة برمز التحقق ثم قيّمها.']
         ]
       },
       nurse: {
         title: isFr ? '👋 Bienvenue dans l\'Espace Infirmier !' : '👋 مرحباً بك في فضاء الممرض',
         sub: isFr ? 'Voici comment démarrer sur SoinsDar :' : 'كيف تبدأ العمل واستقبال الطلبات:',
         steps: isFr ? [
-          ['⚙️ Compléter votre profil', 'Ouvrez « Mon profil », ajoutez votre photo, spécialité, gouvernorat, position GPS et téléphone pour apparaître dans l\'annuaire.'],
-          ['🩺 Accepter les demandes', 'Dans « Demandes », vous voyez les visites ouvertes dans votre gouvernorat (rayon 5 km). Acceptez et suivez Google Maps.'],
-          ['✅ Clôturer & Évaluer', 'À la fin de la visite, cliquez sur « Réalisée » puis évaluez le patient pour débloquer les nouvelles demandes.'],
-          ['🔗 Suivi régulier', 'Vous pouvez lier un patient régulier via son code (6 chiffres) depuis l\'Accueil.']
+          ['⚙️ Compléter votre profil', 'Ouvrez « Mon profil », ajoutez photo, diplôme, spécialité, gouvernorat, position GPS et téléphone.'],
+          ['🩺 Accepter les demandes (5 km)', 'Dans « Demandes », recevez les visites de votre gouvernorat avec alerte sonore et itinéraire Google Maps.'],
+          ['🔐 Code visite, Clôturer & Évaluer', 'Confirmez la visite avec le code du patient, cliquez sur « Réalisée » puis évaluez pour débloquer les suivantes.'],
+          ['🔗 Suivi régulier & Alertes SOS', 'Liez un patient régulier via son code à 6 chiffres pour suivre ses médicaments et ses alertes médicales urgentes.']
         ] : [
-          ['⚙️ إكمال الملف المهني', 'افتح تبويب «ملفي» وأضف صورتك الشخصية، ولايتك، وموقعك (GPS) ورقم هاتفك لتظهر في دليل الممرضين.'],
-          ['🩺 استقبال الطلبات القريبة', 'في تبويب «الطلبات» تظهر طلبات ولايتك في محيط 5 كم؛ اقبل الطلب واتبع المسار عبر Google Maps.'],
-          ['✅ إنهاء الزيارة والتقييم', 'بعد إتمام الزيارة اضغط «تم التنفيذ» ثم قيّم المستفيد لتُفتح لك الطلبات الجديدة.'],
-          ['🔗 ربط المتابعة الدورية', 'يمكنك ربط مريض دائم عبر رمزه الرقمي من تبويب «الرئيسية» لمتابعة أدويته وتنبيهاته.']
+          ['⚙️ إكمال الملف المهني والتوثيق', 'افتح «ملفي» وأضف صورتك، شهادتك، ولايتك، موقعك (GPS) ورقم هاتفك للظهور في دليل الممرضين.'],
+          ['🩺 استقبال الطلبات القريبة (5 كم)', 'في «الطلبات» تصلك طلبات ولايتك مع إشعار صوتي فوري؛ اقبل الطلب واتبع المسار عبر Google Maps.'],
+          ['🔐 رمز الزيارة، الإنهاء والتقييم', 'أكّد الوصول برمز الزيارة، وبعد الإتمام اضغط «تم التنفيذ» ثم قيّم المستفيد لتُفتح الطلبات الجديدة.'],
+          ['🔗 المتابعة الدورية والتنبيهات الطبية', 'اربط مريضاً دائماً برمزه الرقمي لمتابعة أدويته وتنبيهات الاستغاثة الطبية العاجلة.']
         ]
       }
     };
