@@ -412,7 +412,7 @@
   async function loadAll() {
     $('admList').textContent = '⏳ جاري تحميل البيانات...';
     const [sRes, fRes, nRes, rRes, revRes, alRes, fbRes, annRes, delRes, maRes] = await Promise.all([
-      S.client.from('senior_profiles').select('id, user_id, display_name, registration_number, senior_phone, emergency_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, patient_type, created_at').order('created_at', { ascending: false }).limit(200),
+      S.client.from('senior_profiles').select('id, user_id, display_name, registration_number, senior_phone, emergency_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, patient_type, is_archived, archived_at, created_at').order('created_at', { ascending: false }).limit(200),
       S.client.from('senior_care_links').select('id, senior_id, requester_user_id, requester_name, requester_phone, care_category, role_type, status, can_edit_meds, med_delegated_at, created_at, senior_profiles(display_name, senior_phone, emergency_phone, home_address, home_lat, home_lng, patient_type)').eq('role_type', 'family').order('created_at', { ascending: false }).limit(200),
       S.client.from('nurse_profiles').select('*').order('created_at', { ascending: false }).limit(200),
       S.client.from('nurse_visit_requests').select('*').order('created_at', { ascending: false }).limit(120),
@@ -425,7 +425,12 @@
     ]);
     dataState.emails = {};
     try { const eRes = await S.client.rpc('get_admin_user_emails'); if (eRes && !eRes.error && Array.isArray(eRes.data)) eRes.data.forEach((x) => { if (x && x.user_id && x.email) dataState.emails[x.user_id] = x.email; }); } catch (_) {}
-    dataState.seniors = (!sRes.error && sRes.data) || [];
+    if (sRes.error && /is_archived/i.test(sRes.error.message || '')) {
+      const sFb = await S.client.from('senior_profiles').select('id, user_id, display_name, registration_number, senior_phone, emergency_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, patient_type, created_at').order('created_at', { ascending: false }).limit(200);
+      dataState.seniors = (!sFb.error && sFb.data) || [];
+    } else {
+      dataState.seniors = (!sRes.error && sRes.data) || [];
+    }
     dataState.families = (!fRes.error && fRes.data) || [];
     dataState.nurses = (!nRes.error && nRes.data) || [];
     dataState.reqs = (!rRes.error && rRes.data) || [];
@@ -436,7 +441,7 @@
     dataState.delegations = (!delRes.error && delRes.data) || [];
     dataState.medAudit = (!maRes.error && maRes.data) || [];
 
-    $('kpiSeniors').textContent = String(dataState.seniors.length);
+    $('kpiSeniors').textContent = String(dataState.seniors.filter((x) => !x.is_archived).length);
     $('kpiNurses').textContent = String(dataState.nurses.length);
     $('kpiReqs').textContent = String(dataState.reqs.length);
     $('kpiAlerts').textContent = String(dataState.alerts.filter((a) => a.status === 'open').length);
@@ -771,8 +776,30 @@
     }
 
     if (activeTab === 'seniors') {
-      if (!dataState.seniors.length) { box.textContent = 'لا يوجد مسنّون مسجّلون بعد.'; return; }
-      dataState.seniors.filter((sp) => matchTimeFilter(sp.created_at) && matchSearch([sp.display_name, sp.senior_phone, sp.emergency_phone, sp.registration_number, sp.home_address, sp.conditions, sp.allergies])).forEach((sp) => {
+      const activeSeniors = dataState.seniors.filter((x) => !x.is_archived);
+      const archivedSeniors = dataState.seniors.filter((x) => !!x.is_archived);
+      const showArch = !!window.__admShowSeniorArchive;
+      const bar = document.createElement('div');
+      bar.className = 'flex items-center justify-between gap-2 pb-1';
+      const lblCnt = document.createElement('span');
+      lblCnt.className = 'text-xs font-black text-[#0A4D68]';
+      lblCnt.textContent = showArch ? `📦 أرشيف المسنّين المحذوفين (${archivedSeniors.length})` : `👴 المسنّون النشطون (${activeSeniors.length})`;
+      const archToggle = document.createElement('button');
+      archToggle.type = 'button';
+      archToggle.className = showArch ? 'rounded-xl bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white' : 'rounded-xl border border-[#B6D8F2] bg-[#E8F4FD] px-3 py-1.5 text-xs font-black text-[#0A4D68]';
+      archToggle.textContent = showArch ? `👴 العودة للنشطين (${activeSeniors.length})` : `📦 الأرشيف (${archivedSeniors.length})`;
+      archToggle.addEventListener('click', () => { window.__admShowSeniorArchive = !showArch; renderTab(); });
+      bar.append(lblCnt, archToggle);
+      box.appendChild(bar);
+      const targetSeniors = showArch ? archivedSeniors : activeSeniors;
+      if (!targetSeniors.length) {
+        const em = document.createElement('div');
+        em.className = 'cg-card p-4 text-center text-xs font-bold text-[#4A657A]';
+        em.textContent = showArch ? 'الأرشيف فارغ حالياً.' : 'لا يوجد مسنّون نشطون حالياً.';
+        box.appendChild(em);
+        return;
+      }
+      targetSeniors.filter((sp) => matchTimeFilter(sp.created_at) && matchSearch([sp.display_name, sp.senior_phone, sp.emergency_phone, sp.registration_number, sp.home_address, sp.conditions, sp.allergies])).forEach((sp) => {
         const c = document.createElement('div');
         c.className = 'cg-card p-3.5 flex items-center justify-between gap-2';
         const d = document.createElement('div');
@@ -789,16 +816,26 @@
         d.append(p1, p2);
         const bDel = document.createElement('button');
         bDel.type = 'button';
-        bDel.className = 'shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-black text-rose-800';
-        bDel.textContent = '🗑️ مسح';
+        bDel.className = showArch ? 'shrink-0 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-black text-emerald-800' : 'shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-black text-rose-800';
+        bDel.textContent = showArch ? '♻️ استرجاع' : '📦 أرشفة / مسح';
         bDel.addEventListener('click', async () => {
-          if (!confirm(`مسح ملف المسنّ «${sp.display_name || ''}» دون حظره؟`)) return;
-          const { error } = await S.client.from('senior_profiles').delete().eq('id', sp.id);
-          if (error) return alert('⚠️ ' + error.message);
-          dataState.seniors = dataState.seniors.filter((x) => x.id !== sp.id);
-          dataState.families = dataState.families.filter((f) => f.senior_id !== sp.id);
-          $('kpiSeniors').textContent = String(dataState.seniors.length);
-          renderTab(); showMsg('🗑️ تم مسح ملف المسنّ');
+          if (showArch) {
+            const { error } = await S.client.from('senior_profiles').update({ is_archived: false, archived_at: null }).eq('id', sp.id);
+            if (error) return alert('⚠️ ' + error.message);
+            sp.is_archived = false; sp.archived_at = null;
+            $('kpiSeniors').textContent = String(dataState.seniors.filter((x) => !x.is_archived).length);
+            renderTab(); showMsg('♻️ تم استرجاع المسنّ للقائمة النشطة');
+            return;
+          }
+          if (!confirm(`نقل ملف المسنّ «${sp.display_name || ''}» إلى الأرشيف؟`)) return;
+          const { error } = await S.client.from('senior_profiles').update({ is_archived: true, archived_at: new Date().toISOString() }).eq('id', sp.id);
+          if (error) {
+            if (/is_archived/i.test(error.message || '')) return alert('⚠️ نفّذ ملف careguard_admin_senior_archive.sql في Supabase أولاً لتفعيل الأرشيف.');
+            return alert('⚠️ ' + error.message);
+          }
+          sp.is_archived = true; sp.archived_at = new Date().toISOString();
+          $('kpiSeniors').textContent = String(dataState.seniors.filter((x) => !x.is_archived).length);
+          renderTab(); showMsg('📦 تم نقل المسنّ إلى الأرشيف');
         });
         const bDet = document.createElement('button');
         bDet.type = 'button';
