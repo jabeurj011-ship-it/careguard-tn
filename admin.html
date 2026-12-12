@@ -1025,18 +1025,44 @@
       return;
     }
     if (activeTab === 'alerts') {
-      if (!dataState.alerts.length) { box.textContent = 'لا توجد تنبيهات حالياً.'; return; }
-      dataState.alerts.filter((al) => matchTimeFilter(al.created_at)).forEach((al) => {
+      const list = dataState.alerts.filter((al) => {
+        if (!matchTimeFilter(al.created_at)) return false;
+        const sen = dataState.seniors.find((s) => (al.senior_id && s.id === al.senior_id) || (al.user_id && s.user_id === al.user_id));
+        const sName = sen ? (sen.display_name || '') : '';
+        const sPhone = sen ? (sen.senior_phone || sen.emergency_phone || '') : '';
+        return matchSearch(sName, sPhone, al.message, al.alert_type, al.status);
+      });
+      if (!list.length) { box.textContent = 'لا توجد تنبيهات مطابقة حالياً.'; return; }
+      list.forEach((al) => {
         const isOpen = al.status === 'open';
+        const sen = dataState.seniors.find((s) => (al.senior_id && s.id === al.senior_id) || (al.user_id && s.user_id === al.user_id));
+        const senName = (sen && sen.display_name) ? sen.display_name : 'مسنّ غير معروف';
+        const senPhone = sen ? (sen.senior_phone || sen.emergency_phone || '') : '';
         const c = document.createElement('div');
-        c.className = 'cg-card p-3.5 space-y-1.5 ' + (isOpen ? 'border-rose-300 bg-rose-50/40' : '');
+        c.className = 'cg-card p-3.5 space-y-2 ' + (isOpen ? 'border-rose-300 bg-rose-50/40' : '');
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex flex-wrap items-center justify-between gap-2';
+        const who = document.createElement('span');
+        who.className = 'inline-flex items-center gap-1 rounded-full bg-[#0A4D68] px-2.5 py-0.5 text-[11px] font-black text-white';
+        who.textContent = `👴 ${senName}`;
+        topRow.appendChild(who);
+        if (senPhone) {
+          const tel = document.createElement('a');
+          tel.href = `tel:${senPhone.replace(/\s+/g, '')}`;
+          tel.className = 'inline-flex items-center gap-1 rounded-full border border-[#B6D8F2] bg-white px-2.5 py-0.5 text-[11px] font-black text-[#0A4D68]';
+          tel.textContent = `📞 ${senPhone}`;
+          topRow.appendChild(tel);
+        }
+
         const p1 = document.createElement('p');
         p1.className = 'text-xs font-black text-rose-900';
         p1.textContent = `🚨 ${al.message || al.alert_type || 'تنبيه'}`;
         const p2 = document.createElement('p');
         p2.className = 'text-[11px] font-bold text-[#4A657A]';
-        p2.textContent = `${al.status} • ${fmtDate(al.created_at)}`;
-        c.append(p1, p2);
+        const stLabel = isOpen ? 'مفتوح' : (al.status === 'resolved' ? 'مغلق' : (al.status || ''));
+        p2.textContent = `${stLabel} • ${fmtDate(al.created_at)}`;
+        c.append(topRow, p1, p2);
         if (isOpen) {
           const b = document.createElement('button');
           b.type = 'button';
