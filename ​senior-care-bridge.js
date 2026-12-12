@@ -58,7 +58,7 @@
   }
 
   async function initBridge() {
-    var S = window.CareGuard;
+    var S = (window.CG_SHARED || window.CareGuard);
     if (!S || !S.client || typeof S.getSessionUser !== 'function') return;
 
     var ui = buildUI();
@@ -219,5 +219,191 @@
     });
   } else {
     try { initBridge(); } catch (_) {}
+  }
+})();
+
+
+/* --- ميزة الرسالة الصوتية المسجّلة للإدارة (معزولة) --- */
+(function () {
+  'use strict';
+
+  function isFr() {
+    return String(document.documentElement.lang || '').toLowerCase().startsWith('fr');
+  }
+
+  function showVMsg(txt) {
+    try {
+      var box = document.getElementById('toastBox') || document.getElementById('srToast');
+      if (box) {
+        box.textContent = txt;
+        box.classList.remove('hidden');
+        setTimeout(function () { try { box.classList.add('hidden'); } catch (_) {} }, 4200);
+        return;
+      }
+    } catch (_) {}
+    try { alert(txt); } catch (_) {}
+  }
+
+  async function initVoiceMsg() {
+    var S = (window.CG_SHARED || window.CareGuard);
+    if (!S || !S.client || typeof S.getSessionUser !== 'function') return;
+    var secSettings = document.getElementById('secSettings');
+    if (!secSettings || document.getElementById('cgAdminVoiceMsgCard')) return;
+
+    var container = secSettings.querySelector('.cg-card') || secSettings;
+    var anchor = document.getElementById('cgSeniorLiveCallBtn') || document.getElementById('medDelegationCard') || document.getElementById('editProfSetBtn');
+
+    var card = document.createElement('div');
+    card.id = 'cgAdminVoiceMsgCard';
+    card.className = 'rounded-2xl border-2 border-[#B6D8F2] bg-[#F2F8FF] p-3.5 space-y-2';
+
+    var btnRow = document.createElement('div');
+    btnRow.className = 'flex items-center gap-2';
+
+    var recBtn = document.createElement('button');
+    recBtn.id = 'cgAdminVoiceRecBtn';
+    recBtn.type = 'button';
+    recBtn.className = 'tap-btn flex-1 rounded-xl bg-[#0A4D68] px-3.5 py-2.5 text-sm font-black text-white';
+
+    var cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'hidden tap-btn rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-xs font-black text-rose-800';
+
+    btnRow.append(recBtn, cancelBtn);
+
+    var hint = document.createElement('p');
+    hint.className = 'text-[11px] font-bold text-[#4A657A]';
+
+    card.append(btnRow, hint);
+    if (anchor && anchor.parentNode === container) container.insertBefore(card, anchor);
+    else container.appendChild(card);
+
+    var user = null;
+    var prof = null;
+    try { user = await S.getSessionUser(); } catch (_) {}
+    if (!user) return;
+    try {
+      var r = await S.client.from('senior_profiles').select('id, display_name, senior_phone, emergency_phone').eq('user_id', user.id).limit(1).maybeSingle();
+      prof = r.data || null;
+    } catch (_) {}
+
+    var recorder = null;
+    var stream = null;
+    var chunks = [];
+    var sec = 0;
+    var timer = null;
+    var cancelled = false;
+
+    function syncTexts() {
+      var fr = isFr();
+      cancelBtn.textContent = fr ? '✖️ Annuler' : '✖️ إلغاء';
+      if (recorder && recorder.state === 'recording') {
+        var mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        var ss = String(sec % 60).padStart(2, '0');
+        recBtn.textContent = (fr ? '⏹️ Envoyer le vocal (' : '⏹️ إيقاف وإرسال الصوت (') + mm + ':' + ss + ')';
+        recBtn.className = 'tap-btn flex-1 rounded-xl bg-rose-600 px-3.5 py-2.5 text-sm font-black text-white animate-pulse';
+        cancelBtn.classList.remove('hidden');
+      } else {
+        recBtn.textContent = fr ? '🎙️ Envoyer un message vocal à l\'administration' : '🎙️ إرسال رسالة صوتية مسجّلة للإدارة';
+        recBtn.className = 'tap-btn flex-1 rounded-xl bg-[#0A4D68] px-3.5 py-2.5 text-sm font-black text-white';
+        cancelBtn.classList.add('hidden');
+      }
+      hint.textContent = fr
+        ? 'Enregistrez votre message vocal (max 45s) : l\'administration l\'écoutera même si elle est hors ligne.'
+        : 'سجّل رسالتك الصوتية (حتى 45 ثانية) وستصل لإدارة التطبيق للاستماع إليها في أي وقت.';
+    }
+
+    function cleanupRec() {
+      if (timer) { clearInterval(timer); timer = null; }
+      if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} stream = null; }
+      recorder = null;
+      sec = 0;
+      syncTexts();
+    }
+
+    cancelBtn.addEventListener('click', function () {
+      cancelled = true;
+      if (recorder && recorder.state === 'recording') {
+        try { recorder.stop(); } catch (_) { cleanupRec(); }
+      } else {
+        cleanupRec();
+      }
+    });
+
+    recBtn.addEventListener('click', async function () {
+      var fr = isFr();
+      if (recorder && recorder.state === 'recording') {
+        cancelled = false;
+        try { recorder.stop(); } catch (_) {}
+        return;
+      }
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+          showVMsg(fr ? 'Enregistrement vocal non supporté sur ce navigateur.' : 'التسجيل الصوتي غير مدعوم على هذا المتصفح.');
+          return;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        sec = 0;
+        cancelled = false;
+        var mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+        recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        recorder.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = function () {
+          var dur = sec;
+          var blob = new Blob(chunks, { type: (recorder && recorder.mimeType) || 'audio/webm' });
+          var wasCancelled = cancelled;
+          cleanupRec();
+          if (wasCancelled || !blob.size) return;
+          var reader = new FileReader();
+          reader.onloadend = async function () {
+            try {
+              recBtn.disabled = true;
+              var dataUrl = String(reader.result || '');
+              var ins = await S.client.from('admin_voice_messages').insert({
+                senior_id: prof ? prof.id : null,
+                user_id: user.id,
+                senior_name: (prof && prof.display_name) || (fr ? 'Senior' : 'المسنّ'),
+                senior_phone: (prof && (prof.senior_phone || prof.emergency_phone)) || '',
+                audio_data: dataUrl,
+                duration_sec: dur,
+                status: 'unread'
+              });
+              if (ins.error) throw ins.error;
+              showVMsg(fr ? '✓ Message vocal envoyé à l\'administration !' : '✓ تم إرسال رسالتك الصوتية إلى الإدارة بنجاح!');
+            } catch (err) {
+              showVMsg((fr ? '⚠️ Erreur: ' : '⚠️ تعذر الإرسال: ') + ((err && err.message) || ''));
+            } finally {
+              recBtn.disabled = false;
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+        recorder.start();
+        syncTexts();
+        timer = setInterval(function () {
+          sec += 1;
+          syncTexts();
+          if (sec >= 45 && recorder && recorder.state === 'recording') {
+            try { recorder.stop(); } catch (_) {}
+          }
+        }, 1000);
+      } catch (err) {
+        cleanupRec();
+        showVMsg(fr ? '⚠️ Autorisez le microphone pour enregistrer.' : '⚠️ يرجى السماح بصلاحية الميكروفون للتسجيل.');
+      }
+    });
+
+    try {
+      var obs = new MutationObserver(syncTexts);
+      obs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    } catch (_) {}
+    syncTexts();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { try { initVoiceMsg(); } catch (_) {} });
+  } else {
+    try { initVoiceMsg(); } catch (_) {}
   }
 })();

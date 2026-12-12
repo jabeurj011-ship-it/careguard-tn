@@ -77,6 +77,88 @@
 
     try {
       var user = await S.getSessionUser();
+      // 0) الرسائل الصوتية المسجّلة الواردة من المرضى
+      var vmRes = await S.client
+        .from('admin_voice_messages')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      var vmWrap = document.createElement('div');
+      vmWrap.className = 'cg-card p-3.5 space-y-2.5 border-2 border-[#0A4D68]/30 bg-[#F4FAFF]';
+      var vmHdr = document.createElement('p');
+      vmHdr.className = 'text-sm font-black text-[#0A4D68]';
+      var vmRows = (!vmRes.error && vmRes.data) ? vmRes.data : [];
+      vmHdr.textContent = '🎙️ الرسائل الصوتية الواردة من المرضى (' + vmRows.length + ')';
+      vmWrap.appendChild(vmHdr);
+
+      if (vmRes.error) {
+        var vmErr = document.createElement('p');
+        vmErr.className = 'text-[11px] font-bold text-amber-800';
+        vmErr.textContent = 'لتفعيل صندوق الرسائل الصوتية، نفّذ careguard_admin_voice_messages.sql في Supabase.';
+        vmWrap.appendChild(vmErr);
+      } else if (!vmRows.length) {
+        var vmEmpty = document.createElement('p');
+        vmEmpty.className = 'text-[11px] font-bold text-[#4A657A]';
+        vmEmpty.textContent = 'لا توجد رسائل صوتية واردة حالياً.';
+        vmWrap.appendChild(vmEmpty);
+      } else {
+        vmRows.forEach(function (vm) {
+          var vc = document.createElement('div');
+          vc.className = 'rounded-xl border p-2.5 space-y-2 ' + (vm.status === 'unread' ? 'border-rose-300 bg-white' : 'border-[#D8E9F8] bg-white/80');
+          var vt = document.createElement('div');
+          vt.className = 'flex items-center justify-between gap-2 text-xs';
+          var vn = document.createElement('span');
+          vn.className = 'font-black text-[#0B2538]';
+          vn.textContent = (vm.status === 'unread' ? '🔴 ' : '✓ ') + (vm.senior_name || 'مريض') + ' • ' + fmtDt(vm.created_at);
+          var vb = document.createElement('span');
+          vb.className = vm.status === 'unread' ? 'rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-black text-rose-800' : 'rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800';
+          vb.textContent = vm.status === 'unread' ? 'جديدة' : 'تم الاستماع';
+          vt.append(vn, vb);
+          vc.appendChild(vt);
+
+          var audio = document.createElement('audio');
+          audio.controls = true;
+          audio.preload = 'none';
+          audio.src = vm.audio_data;
+          audio.className = 'w-full h-9';
+          vc.appendChild(audio);
+
+          var vActs = document.createElement('div');
+          vActs.className = 'flex flex-wrap items-center gap-2';
+          var vPh = cleanPhone(vm.senior_phone);
+          if (vPh) {
+            var vCall = document.createElement('a');
+            vCall.href = 'tel:' + vPh;
+            vCall.className = 'rounded-lg bg-[#0A4D68] px-2.5 py-1 text-[11px] font-black text-white';
+            vCall.textContent = '📞 اتصال';
+            vActs.appendChild(vCall);
+          }
+          if (vm.status === 'unread') {
+            var markBtn = document.createElement('button');
+            markBtn.type = 'button';
+            markBtn.className = 'rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-black text-white';
+            markBtn.textContent = '✓ تم الاستماع';
+            markBtn.addEventListener('click', async function () {
+              await S.client.from('admin_voice_messages').update({ status: 'listened' }).eq('id', vm.id);
+              await renderCallDesk();
+            });
+            vActs.appendChild(markBtn);
+          }
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-black text-rose-800';
+          delBtn.textContent = '🗑️ حذف';
+          delBtn.addEventListener('click', async function () {
+            await S.client.from('admin_voice_messages').delete().eq('id', vm.id);
+            await renderCallDesk();
+          });
+          vActs.appendChild(delBtn);
+          vc.appendChild(vActs);
+          vmWrap.appendChild(vc);
+        });
+      }
+
       var srRes = await S.client
         .from('senior_profiles')
         .select('id, display_name, senior_phone, emergency_phone, home_address, conditions, call_reminder_enabled, call_reminder_enabled_at, call_reminder_last_by_admin_at')
@@ -98,6 +180,7 @@
       var seniors = srRes.data || [];
       if (!seniors.length) {
         box.replaceChildren();
+        box.appendChild(vmWrap);
         var empty = document.createElement('div');
         empty.className = 'cg-card p-4 text-center text-xs font-bold text-[#4A657A]';
         empty.textContent = 'لا يوجد مرضى مفعّلون لخدمة التذكير الهاتفي حالياً. يظهر هنا فقط من فعّل الخدمة بعد تسجيل أدويته.';
@@ -140,6 +223,7 @@
       });
 
       box.replaceChildren();
+      box.appendChild(vmWrap);
       if (!filtered.length) {
         var noMatch = document.createElement('div');
         noMatch.className = 'cg-card p-4 text-center text-xs font-bold text-[#4A657A]';
