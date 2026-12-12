@@ -44,21 +44,43 @@
     modal: null
   };
 
+  function getUnlockedAudioCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!window._cgSharedAudioCtx || window._cgSharedAudioCtx.state === 'closed') {
+      try { window._cgSharedAudioCtx = new AC(); } catch (_) { return null; }
+    }
+    if (window._cgSharedAudioCtx.state === 'suspended') {
+      try { window._cgSharedAudioCtx.resume().catch(function () {}); } catch (_) {}
+    }
+    return window._cgSharedAudioCtx;
+  }
+
+  function installAudioUnlock() {
+    if (window._cgAudioUnlockInstalled) return;
+    window._cgAudioUnlockInstalled = true;
+    var unlock = function () {
+      var ctx = getUnlockedAudioCtx();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(function () {});
+      }
+    };
+    ['touchstart', 'pointerdown', 'click'].forEach(function (ev) {
+      document.addEventListener(ev, unlock, { passive: true });
+    });
+  }
+  installAudioUnlock();
+
   function stopRingtone() {
     if (state.ringTimer) { clearInterval(state.ringTimer); state.ringTimer = null; }
-    if (state.ringCtx) {
-      try { state.ringCtx.close(); } catch (_) {}
-      state.ringCtx = null;
-    }
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (_) {}
   }
 
   function startRingtone(mode) {
     stopRingtone();
     try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      state.ringCtx = new AC();
-      if (state.ringCtx.state === 'suspended') state.ringCtx.resume().catch(function () {});
+      var ctx = getUnlockedAudioCtx();
+      state.ringCtx = ctx;
       var isOut = mode === 'outbound';
       var playBeep = function () {
         if (!state.ringCtx) return;
@@ -91,8 +113,14 @@
           }
         } catch (_) {}
       };
-      playBeep();
-      state.ringTimer = setInterval(playBeep, isOut ? 2500 : 1600);
+      var ringTick = function () {
+        if (!isOut) {
+          try { if (navigator.vibrate) navigator.vibrate([450, 200, 450]); } catch (_) {}
+        }
+        playBeep();
+      };
+      ringTick();
+      state.ringTimer = setInterval(ringTick, isOut ? 2500 : 1600);
     } catch (_) {}
   }
 
@@ -139,7 +167,7 @@
 
     // Bottom controls
     var ctrlBar = document.createElement('div');
-    ctrlBar.className = 'relative z-10 bg-gradient-to-t from-black/85 to-transparent px-4 py-4';
+    ctrlBar.className = 'relative z-30 pointer-events-auto bg-gradient-to-t from-black/90 to-transparent px-4 pt-4 pb-8';
 
     var rowIncoming = document.createElement('div');
     rowIncoming.className = 'hidden grid grid-cols-2 gap-3';
@@ -235,6 +263,8 @@
     state.activeCallId = null;
     state.micMuted = false;
     state.camOff = false;
+    state.answering = false;
+    if (state.discTimer) { clearTimeout(state.discTimer); state.discTimer = null; }
   }
 
   function endVideoCall(notifyPeer) {
@@ -273,12 +303,19 @@
       var m = ensureModal();
       var fr = isFrLang();
       if (st === 'connected') {
+        if (state.discTimer) { clearTimeout(state.discTimer); state.discTimer = null; }
         stopRingtone();
         m.status.textContent = fr ? '🟢 Appel vidéo en cours' : '🟢 مكالمة فيديو جارية';
         m.rowIncoming.classList.add('hidden');
         m.rowActive.classList.remove('hidden');
         startTimer();
-      } else if (st === 'failed' || st === 'disconnected' || st === 'closed') {
+      } else if (st === 'disconnected') {
+        if (!state.discTimer) {
+          state.discTimer = setTimeout(function () {
+            if (state.pc && state.pc.connectionState === 'disconnected') endVideoCall(false);
+          }, 6000);
+        }
+      } else if (st === 'failed' || st === 'closed') {
         endVideoCall(false);
       }
     };
@@ -338,6 +375,7 @@
     m.title.textContent = '📹 ' + callerName;
     m.status.textContent = fr ? 'Appel vidéo entrant...' : 'مكالمة فيديو واردة...';
     m.timer.classList.add('hidden');
+    m.acceptBtn.disabled = false;
     m.acceptBtn.textContent = fr ? '📹 Répondre' : '📹 رد بالفيديو';
     m.rejectBtn.textContent = fr ? '✖️ Refuser' : '✖️ رفض';
     m.muteBtn.textContent = fr ? '🎤 Micro' : '🎤 المايك';
@@ -349,17 +387,38 @@
     startRingtone('inbound');
   }
 
+  async function acquireMediaStream() {
+    var attempts = [
+      { audio: true, video: { facingMode: 'user' } },
+      { audio: true, video: true },
+      { audio: true, video: false }
+    ];
+    var lastErr = null;
+    for (var i = 0; i < attempts.length; i++) {
+      try {
+        return await Promise.race([
+          navigator.mediaDevices.getUserMedia(attempts[i]),
+          new Promise(function (_, rej) { setTimeout(function () { rej(new Error('PERMISSION_TIMEOUT')); }, 10000); })
+        ]);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('MEDIA_FAILED');
+  }
+
   async function answerIncomingVideo() {
+    if (state.answering) return;
     if (!state.pendingOffer || !state.channel) return;
+    state.answering = true;
     stopRingtone();
     var m = ensureModal();
     var fr = isFrLang();
+    m.acceptBtn.disabled = true;
+    m.acceptBtn.textContent = fr ? '⏳ Connexion...' : '⏳ جاري الرد...';
     m.status.textContent = fr ? '⏳ Ouverture caméra & audio...' : '⏳ جاري تشغيل الكاميرا والصوت...';
     try {
-      state.localStream = await Promise.race([
-        navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user' } }),
-        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('PERMISSION_TIMEOUT')); }, 10000); })
-      ]);
+      state.localStream = await acquireMediaStream();
       m.localVideo.srcObject = state.localStream;
       state.pc = createPeer(state.activeCallId);
       state.localStream.getTracks().forEach(function (t) { state.pc.addTrack(t, state.localStream); });
@@ -378,10 +437,14 @@
       m.rowIncoming.classList.add('hidden');
       m.rowActive.classList.remove('hidden');
     } catch (err) {
-      m.status.textContent = fr
-        ? '⚠️ Autorisez la caméra et le microphone.'
-        : '⚠️ يرجى السماح بصلاحية الكاميرا والميكروفون.';
-      setTimeout(function () { endVideoCall(true); }, 2500);
+      state.answering = false;
+      m.acceptBtn.disabled = false;
+      m.acceptBtn.textContent = fr ? '📹 Répondre' : '📹 رد بالفيديو';
+      var code = (err && (err.name || err.message)) ? (' (' + (err.name || err.message) + ')') : '';
+      m.status.textContent = (fr
+        ? '⚠️ Autorisez la caméra et le microphone'
+        : '⚠️ تعذر تشغيل الكاميرا/الميكروفون؛ تأكد من الأذونات') + code;
+      setTimeout(function () { endVideoCall(true); }, 4500);
     }
   }
 
