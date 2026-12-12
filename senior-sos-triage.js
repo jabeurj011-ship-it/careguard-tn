@@ -153,7 +153,7 @@
   }
 
   async function initSosTriage() {
-    var S = window.CareGuard;
+    var S = (window.CG_SHARED || window.CareGuard);
     if (!S || !S.client || typeof S.getSessionUser !== 'function') return;
 
     var ui = buildSosTriageUI();

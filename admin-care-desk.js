@@ -66,7 +66,7 @@
 
   async function renderCallDesk() {
     var box = $('admList');
-    var S = window.CareGuard;
+    var S = (window.CG_SHARED || window.CareGuard);
     if (!box || !S || !S.client) return;
 
     box.replaceChildren();
