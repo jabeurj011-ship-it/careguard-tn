@@ -55,11 +55,20 @@
     var ctx = { seniorId: null, seniorName: '', phone: '', address: '', role: isFamilyPage() ? 'family' : 'senior', actorName: '' };
     if (isFamilyPage()) {
       try {
-        var fRes = await S.client.from('family_links')
-          .select('senior_id, family_name, senior_profiles(id, display_name, senior_phone, emergency_phone, home_address, is_archived)')
-          .eq('family_user_id', user.id)
-          .eq('status', 'accepted')
+        var fRes = await S.client.from('senior_care_links')
+          .select('senior_id, requester_name, senior_profiles(id, display_name, senior_phone, emergency_phone, home_address, is_archived)')
+          .eq('requester_user_id', user.id)
+          .eq('role_type', 'family')
+          .eq('status', 'approved')
           .order('created_at', { ascending: false });
+        if (fRes.error && /is_archived/i.test(fRes.error.message || '')) {
+          fRes = await S.client.from('senior_care_links')
+            .select('senior_id, requester_name, senior_profiles(id, display_name, senior_phone, emergency_phone, home_address)')
+            .eq('requester_user_id', user.id)
+            .eq('role_type', 'family')
+            .eq('status', 'approved')
+            .order('created_at', { ascending: false });
+        }
         var rows = (fRes.data || []).filter(function (r) { return r.senior_profiles && !r.senior_profiles.is_archived; });
         var link = rows[0] || (fRes.data || [])[0];
         if (link && link.senior_profiles) {
@@ -67,7 +76,7 @@
           ctx.seniorName = link.senior_profiles.display_name || '';
           ctx.phone = link.senior_profiles.senior_phone || link.senior_profiles.emergency_phone || '';
           ctx.address = link.senior_profiles.home_address || '';
-          ctx.actorName = link.family_name || '';
+          ctx.actorName = link.requester_name || '';
         }
       } catch (_) {}
     } else {
