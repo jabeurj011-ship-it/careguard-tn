@@ -45,6 +45,12 @@
   };
 
   function getUnlockedAudioCtx() {
+    if (window.__cgAudioCtx && window.__cgAudioCtx.state !== 'closed') {
+      if (window.__cgAudioCtx.state === 'suspended') {
+        try { window.__cgAudioCtx.resume().catch(function () {}); } catch (_) {}
+      }
+      return window.__cgAudioCtx;
+    }
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!window._cgSharedAudioCtx || window._cgSharedAudioCtx.state === 'closed') {
@@ -73,11 +79,30 @@
 
   function stopRingtone() {
     if (state.ringTimer) { clearInterval(state.ringTimer); state.ringTimer = null; }
+    try {
+      var S = (window.CG_SHARED || window.CareGuard);
+      if (S && typeof S.stopRingtone === 'function') S.stopRingtone();
+    } catch (_) {}
     try { if (navigator.vibrate) navigator.vibrate(0); } catch (_) {}
   }
 
   function startRingtone(mode) {
     stopRingtone();
+    var isOut = mode === 'outbound';
+    if (!isOut) {
+      try { if (navigator.vibrate) navigator.vibrate([500, 200, 500]); } catch (_) {}
+      try {
+        var S = (window.CG_SHARED || window.CareGuard);
+        if (S && typeof S.playStrongRingtone === 'function') {
+          S.playStrongRingtone('loud_phone');
+          state.ringTimer = setInterval(function () {
+            try { if (navigator.vibrate) navigator.vibrate([500, 200, 500]); } catch (_) {}
+            try { S.playStrongRingtone('loud_phone'); } catch (_) {}
+          }, 6500);
+          return;
+        }
+      } catch (_) {}
+    }
     try {
       var ctx = getUnlockedAudioCtx();
       state.ringCtx = ctx;
@@ -101,10 +126,11 @@
             osc.start(now);
             osc.stop(now + 0.86);
           } else {
-            osc.frequency.setValueAtTime(600, now);
-            osc.frequency.setValueAtTime(780, now + 0.18);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.setValueAtTime(1175, now + 0.18);
             gain.gain.setValueAtTime(0.001, now);
-            gain.gain.exponentialRampToValueAtTime(0.35, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.85, now + 0.04);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
             osc.connect(gain);
             gain.connect(state.ringCtx.destination);
