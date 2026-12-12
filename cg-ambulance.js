@@ -280,6 +280,12 @@
           meta.className = 'text-[11px] font-bold text-[#4A657A]';
           meta.textContent = transportLabel(r.transport_type) + ' • ' + fmtDate(r.created_at);
           row.append(top, meta);
+          if (r.provider_name) {
+            var prov = document.createElement('p');
+            prov.className = 'text-[11px] font-black text-emerald-800';
+            prov.textContent = (fr ? '🚑 Chauffeur / Société : ' : '🚑 المستجيب: ') + r.provider_name + (r.provider_phone ? (' (' + r.provider_phone + ')') : '');
+            row.appendChild(prov);
+          }
           box.appendChild(row);
         });
       } catch (_) {}
@@ -382,21 +388,33 @@
         try { new MutationObserver(syncF).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
       }
     } else if (isSeniorPage()) {
-      var secSettings = document.getElementById('secSettings');
-      if (secSettings && !document.getElementById('cgAmbLaunchBtn')) {
-        var container = secSettings.querySelector('.cg-card') || secSettings;
-        var anchor = document.getElementById('medDelegationCard') || document.getElementById('editProfSetBtn');
+      var tileNurse = document.getElementById('tileFindNurse');
+      if (tileNurse && !document.getElementById('cgAmbLaunchBtn')) {
+        var grid = tileNurse.parentNode;
         var sBtn = document.createElement('button');
         sBtn.id = 'cgAmbLaunchBtn';
         sBtn.type = 'button';
-        sBtn.className = 'tap-btn w-full rounded-2xl border-2 border-rose-400 bg-rose-50 px-4 py-3 text-sm font-black text-rose-950';
+        sBtn.className = 'tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-rose-300 bg-rose-50 px-4 py-3.5 text-start shadow-sm';
+        var txtWrap = document.createElement('div');
+        var h3 = document.createElement('h3');
+        h3.className = 'text-base font-black text-rose-950';
+        var sub = document.createElement('p');
+        sub.className = 'text-xs font-extrabold text-rose-800';
+        txtWrap.append(h3, sub);
+        var arr = document.createElement('span');
+        arr.className = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-200 text-sm font-black text-rose-950';
+        arr.textContent = '🚑';
+        sBtn.append(txtWrap, arr);
         var syncS = function () {
-          sBtn.textContent = isFr() ? '🚑 Demander une ambulance privée' : '🚑 طلب سيارة إسعاف خاصة (نقل مريض)';
+          var fr = isFr();
+          h3.textContent = fr ? 'Demander une ambulance privée' : 'طلب سيارة إسعاف خاصة';
+          sub.textContent = fr ? 'Transfert patient (ou urgence 190 / 198)' : 'نقل مريض من المنزل للمصحة أو المستشفى';
         };
         syncS();
         sBtn.addEventListener('click', openModal);
-        if (anchor && anchor.parentNode === container) container.insertBefore(sBtn, anchor);
-        else container.appendChild(sBtn);
+        if (grid && grid.parentNode) {
+          grid.parentNode.insertBefore(sBtn, grid.nextSibling);
+        }
         try { new MutationObserver(syncS).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
       }
     }

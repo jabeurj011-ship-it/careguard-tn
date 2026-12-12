@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SOINSDAR — فضاء سيارات الإسعاف الخاصة</title>
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { background: #F2F8FF; color: #0B2538; font-family: system-ui, -apple-system, sans-serif; }
+    .cg-card { background: #FFFFFF; border: 1px solid #CFE3F5; border-radius: 22px; box-shadow: 0 6px 20px rgba(10, 77, 104, 0.06); }
+    .tap-btn:active { transform: scale(0.98); }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+  <header class="sticky top-0 z-30 border-b border-[#CFE3F5] bg-white/95 backdrop-blur px-4 py-3">
+    <div class="mx-auto flex max-w-xl items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-600 text-xl text-white">🚑</span>
+        <div>
+          <h1 class="text-base font-black text-[#0A4D68]">SOINSDAR — فضاء سيارات الإسعاف</h1>
+          <p class="text-[11px] font-bold text-[#4A657A]">استقبال طلبات النقل الطبي غير الحرج مجاناً</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="ambRefreshBtn" type="button" class="hidden tap-btn rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">🔄 تحديث</button>
+        <button id="ambLogoutBtn" type="button" class="hidden tap-btn rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-900">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-xl p-4 space-y-4">
+    <div id="ambToast" class="hidden rounded-2xl border border-[#0A4D68] bg-[#E8F4FD] px-4 py-2.5 text-xs font-black text-[#0A4D68]"></div>
+
+    <!-- شاشة تسجيل الدخول / إنشاء حساب مجاني -->
+    <section id="ambAuthSec" class="cg-card p-5 space-y-3">
+      <div class="flex rounded-2xl bg-[#F2F8FF] p-1 border border-[#CFE3F5]">
+        <button id="tabLogin" type="button" class="flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white">تسجيل الدخول</button>
+        <button id="tabSignup" type="button" class="flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]">إنشاء حساب مجاني</button>
+      </div>
+
+      <div id="signupFields" class="hidden space-y-2.5">
+        <input id="provName" type="text" placeholder="🚑 اسم السائق أو شركة الإسعاف (مثال: إسعاف قابس)" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+        <input id="provPhone" type="tel" placeholder="📞 رقم الهاتف للتنسيق المباشر" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+        <input id="provCity" type="text" value="قابس" placeholder="📍 الولاية / المدينة" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+      </div>
+
+      <input id="authEmail" type="email" placeholder="📧 البريد الإلكتروني" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+      <input id="authPass" type="password" placeholder="🔒 كلمة المرور (6 أحرف على الأقل)" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+
+      <button id="authSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">دخول إلى فضاء الإسعاف</button>
+      <p class="text-center text-[11px] font-bold text-[#4A657A]">حساب مجاني 100% لشركات وسائقي سيارات الإسعاف الخاصة في تونس.</p>
+    </section>
+
+    <!-- لوحة الطلبات -->
+    <section id="ambDashSec" class="hidden space-y-3">
+      <div class="cg-card p-3.5 flex items-center justify-between gap-2 bg-emerald-50/60 border-emerald-200">
+        <div>
+          <p id="provWelcome" class="text-sm font-black text-[#0A4D68]"></p>
+          <p id="provMeta" class="text-[11px] font-bold text-[#4A657A]"></p>
+        </div>
+        <span class="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-black text-white">متاح ✓</span>
+      </div>
+
+      <div class="flex gap-2 rounded-2xl bg-white p-1.5 border border-[#CFE3F5]">
+        <button id="btnTabPending" type="button" class="flex-1 rounded-xl bg-rose-600 py-2 text-xs font-black text-white">🚨 طلبات جديدة (0)</button>
+        <button id="btnTabMine" type="button" class="flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]">📋 طلباتي (0)</button>
+      </div>
+
+      <div id="ambList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script src="./shared.js?v=311"></script>
+  <script>
+  (function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var S = (window.CG_SHARED || window.CareGuard);
+    var mode = 'login';
+    var activeView = 'pending';
+    var currentUser = null;
+    var provider = null;
+    var requests = [];
+
+    function toast(msg) {
+      var el = $('ambToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(function () { el.classList.add('hidden'); }, 4500);
+    }
+
+    function fmtDate(iso) {
+      try {
+        return new Date(iso).toLocaleString('ar-TN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      } catch (_) { return String(iso || ''); }
+    }
+
+    function trType(t) {
+      if (t === 'wheelchair') return '♿ كرسي متحرك';
+      if (t === 'oxygen') return '🫧 مجهز بأكسجين';
+      return '🛏️ مريض مستقر';
+    }
+
+    function setAuthMode(m) {
+      mode = m;
+      var isSig = m === 'signup';
+      $('signupFields').classList.toggle('hidden', !isSig);
+      $('tabLogin').className = !isSig ? 'flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
+      $('tabSignup').className = isSig ? 'flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
+      $('authSubmitBtn').textContent = isSig ? 'إنشاء حساب مجاني والدخول' : 'دخول إلى فضاء الإسعاف';
+    }
+
+    $('tabLogin').addEventListener('click', function () { setAuthMode('login'); });
+    $('tabSignup').addEventListener('click', function () { setAuthMode('signup'); });
+
+    async function ensureProviderProfile() {
+      var res = await S.client.from('ambulance_providers').select('*').eq('user_id', currentUser.id).limit(1).maybeSingle();
+      if (res.data) { provider = res.data; return provider; }
+      var cName = String($('provName').value || '').trim() || (currentUser.email ? currentUser.email.split('@')[0] : 'سيارة إسعاف');
+      var cPhone = String($('provPhone').value || '').trim() || '—';
+      var cCity = String($('provCity').value || '').trim() || 'قابس';
+      var ins = await S.client.from('ambulance_providers').insert({
+        user_id: currentUser.id, company_name: cName, phone: cPhone, city: cCity, is_active: true
+      }).select().single();
+      if (ins.error) throw ins.error;
+      provider = ins.data;
+      return provider;
+    }
+
+    function renderRequests() {
+      var pending = requests.filter(function (r) { return r.status === 'pending'; });
+      var mine = requests.filter(function (r) { return r.provider_user_id === currentUser.id; });
+      $('btnTabPending').textContent = '🚨 طلبات جديدة (' + pending.length + ')';
+      $('btnTabMine').textContent = '📋 طلباتي (' + mine.length + ')';
+
+      var isPend = activeView === 'pending';
+      $('btnTabPending').className = isPend ? 'flex-1 rounded-xl bg-rose-600 py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
+      $('btnTabMine').className = !isPend ? 'flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
+
+      var list = isPend ? pending : mine;
+      var box = $('ambList');
+      box.innerHTML = '';
+      if (!list.length) {
+        box.innerHTML = '<div class="cg-card p-5 text-center text-xs font-bold text-[#4A657A]">لا توجد طلبات في هذا القسم حالياً.</div>';
+        return;
+      }
+
+      list.forEach(function (r) {
+        var c = document.createElement('div');
+        c.className = 'cg-card p-4 space-y-2 ' + (r.status === 'pending' ? 'border-rose-300 bg-rose-50/30' : '');
+
+        var top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2';
+        var who = document.createElement('span');
+        who.className = 'text-sm font-black text-[#0A4D68]';
+        who.textContent = '👴 ' + (r.senior_name || r.requester_name || 'مريض');
+        var st = document.createElement('span');
+        st.className = 'rounded-full px-2.5 py-0.5 text-[11px] font-black ' +
+          (r.status === 'completed' ? 'bg-emerald-100 text-emerald-900' : r.status === 'dispatched' ? 'bg-sky-100 text-sky-900' : 'bg-amber-100 text-amber-950');
+        st.textContent = r.status === 'completed' ? '✓ تم النقل' : r.status === 'dispatched' ? '🚑 جاري التوجيه' : '⏳ جديد';
+        top.append(who, st);
+
+        var d1 = document.createElement('p');
+        d1.className = 'text-xs font-black text-[#0B2538]';
+        d1.textContent = trType(r.transport_type) + ' • 🏥 الوجهة: ' + (r.destination || '');
+
+        var d2 = document.createElement('p');
+        d2.className = 'text-[11px] font-bold text-[#4A657A]';
+        d2.textContent = '📍 الانطلاق: ' + (r.pickup_address || 'غير محدد') + (r.notes ? (' • 📝 ' + r.notes) : '') + ' • ' + fmtDate(r.created_at);
+
+        var row = document.createElement('div');
+        row.className = 'flex flex-wrap gap-2 pt-1';
+
+        if (r.phone) {
+          var tel = document.createElement('a');
+          tel.href = 'tel:' + String(r.phone).replace(/\s+/g, '');
+          tel.className = 'tap-btn rounded-xl border border-[#B6D8F2] bg-white px-3 py-2 text-xs font-black text-[#0A4D68]';
+          tel.textContent = '📞 ' + r.phone;
+          row.appendChild(tel);
+        }
+        if (r.pickup_lat && r.pickup_lng) {
+          var map = document.createElement('a');
+          map.href = 'https://maps.google.com/?q=' + r.pickup_lat + ',' + r.pickup_lng;
+          map.target = '_blank';
+          map.rel = 'noopener';
+          map.className = 'tap-btn rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-900';
+          map.textContent = '🗺️ الخريطة';
+          row.appendChild(map);
+        }
+
+        if (r.status === 'pending') {
+          var acceptBtn = document.createElement('button');
+          acceptBtn.type = 'button';
+          acceptBtn.className = 'tap-btn flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-black text-white';
+          acceptBtn.textContent = '🚑 قبول وتوجيه السيارة';
+          acceptBtn.addEventListener('click', async function () {
+            acceptBtn.disabled = true;
+            var up = await S.client.from('ambulance_requests').update({
+              status: 'dispatched',
+              provider_user_id: currentUser.id,
+              provider_name: provider.company_name,
+              provider_phone: provider.phone,
+              updated_at: new Date().toISOString()
+            }).eq('id', r.id).eq('status', 'pending');
+            if (up.error) { toast('⚠️ تعذر القبول: ' + up.error.message); acceptBtn.disabled = false; return; }
+            toast('✓ تم قبول الطلب وإشعار المريض بتوجيه السيارة!');
+            activeView = 'mine';
+            loadRequests();
+          });
+          row.appendChild(acceptBtn);
+        } else if (r.status === 'dispatched') {
+          var doneBtn = document.createElement('button');
+          doneBtn.type = 'button';
+          doneBtn.className = 'tap-btn flex-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white';
+          doneBtn.textContent = '✓ تأكيد إتمام النقل';
+          doneBtn.addEventListener('click', async function () {
+            doneBtn.disabled = true;
+            await S.client.from('ambulance_requests').update({ status: 'completed', updated_at: new Date().toISOString() }).eq('id', r.id);
+            toast('✓ تم توثيق إتمام النقل.');
+            loadRequests();
+          });
+          row.appendChild(doneBtn);
+        }
+
+        c.append(top, d1, d2, row);
+        box.appendChild(c);
+      });
+    }
+
+    async function loadRequests() {
+      var res = await S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(80);
+      if (res.error) { toast('⚠️ نفّذ ملف careguard_ambulance.sql في Supabase أولاً.'); return; }
+      requests = res.data || [];
+      renderRequests();
+    }
+
+    async function enterDashboard() {
+      await ensureProviderProfile();
+      $('ambAuthSec').classList.add('hidden');
+      $('ambDashSec').classList.remove('hidden');
+      $('ambRefreshBtn').classList.remove('hidden');
+      $('ambLogoutBtn').classList.remove('hidden');
+      $('provWelcome').textContent = '🚑 ' + (provider.company_name || '');
+      $('provMeta').textContent = '📞 ' + (provider.phone || '') + ' • 📍 ' + (provider.city || 'قابس');
+      await loadRequests();
+    }
+
+    $('authSubmitBtn').addEventListener('click', async function () {
+      var email = String($('authEmail').value || '').trim();
+      var pass = String($('authPass').value || '');
+      if (!email || pass.length < 6) { toast('⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.'); return; }
+      $('authSubmitBtn').disabled = true;
+      try {
+        if (mode === 'signup') {
+          if (!String($('provName').value || '').trim() || !String($('provPhone').value || '').trim()) {
+            toast('⚠️ أدخل اسم الشركة/السائق ورقم الهاتف.');
+            $('authSubmitBtn').disabled = false;
+            return;
+          }
+          var sRes = await S.client.auth.signUp({ email: email, password: pass });
+          if (sRes.error) throw sRes.error;
+          if (!sRes.data.session) {
+            toast('✓ تم إنشاء الحساب! تأكد من بريدك أو سجّل الدخول.');
+            setAuthMode('login');
+            $('authSubmitBtn').disabled = false;
+            return;
+          }
+          currentUser = sRes.data.user;
+        } else {
+          var lRes = await S.client.auth.signInWithPassword({ email: email, password: pass });
+          if (lRes.error) throw lRes.error;
+          currentUser = lRes.data.user;
+        }
+        await enterDashboard();
+      } catch (err) {
+        toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول'));
+      } finally {
+        $('authSubmitBtn').disabled = false;
+      }
+    });
+
+    $('btnTabPending').addEventListener('click', function () { activeView = 'pending'; renderRequests(); });
+    $('btnTabMine').addEventListener('click', function () { activeView = 'mine'; renderRequests(); });
+    $('ambRefreshBtn').addEventListener('click', loadRequests);
+    $('ambLogoutBtn').addEventListener('click', async function () {
+      await S.client.auth.signOut();
+      location.reload();
+    });
+
+    (async function boot() {
+      if (!S || !S.client) return;
+      try {
+        currentUser = await S.getSessionUser();
+        if (currentUser) await enterDashboard();
+      } catch (_) {}
+      setInterval(function () { if (currentUser && provider) loadRequests(); }, 15000);
+    })();
+  })();
+  </script>
+</body>
+</html>
