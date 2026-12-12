@@ -361,8 +361,8 @@
         await loadHistory();
       } catch (err) {
         var msg = (err && err.message) || '';
-        if (/ambulance_requests/i.test(msg)) {
-          showMsg(fr ? 'Exécutez careguard_ambulance.sql dans Supabase.' : 'يرجى تنفيذ ملف careguard_ambulance.sql في Supabase أولاً.');
+        if (/does not exist|schema cache|42P01/i.test(msg)) {
+          showMsg(fr ? 'Exécutez careguard_ambulance.sql dans Supabase : ' + msg : 'يرجى تنفيذ ملف careguard_ambulance.sql في Supabase أولاً: ' + msg);
         } else {
           showMsg((fr ? '⚠️ Erreur: ' : '⚠️ تعذر الإرسال: ') + msg);
         }
