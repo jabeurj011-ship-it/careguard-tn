@@ -245,16 +245,6 @@
       <span id="tileAdhkarBtn" class="shrink-0 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-black text-white">افتح ←</span>
     </a>
 
-    <a id="tileCompanion" href="./companion.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-sky-300 bg-gradient-to-r from-sky-50 to-indigo-50 px-4 py-3.5 text-start shadow-sm">
-      <div class="flex items-center gap-3 min-w-0">
-        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-2xl">🤖</span>
-        <div class="min-w-0">
-          <h3 id="tileCompLbl" class="text-base font-black text-[#0A4D68]">تحدّث مع سوان دار</h3>
-          <p id="tileCompSub" class="text-xs font-bold text-sky-900/85 break-words">حوار صوتي مفتوح بالذكاء الاصطناعي في أي موضوع</p>
-        </div>
-      </div>
-      <span id="tileCompBtn" class="shrink-0 rounded-full bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white">تكلّم ←</span>
-    </a>
   </section>
 
   <!-- TAB 2: MEDICATIONS -->
@@ -736,9 +726,6 @@
     if ($('tileAdhkarLbl')) $('tileAdhkarLbl').textContent = isFr ? 'Adhkar & Sérénité' : 'أذكار وراحة البال';
     if ($('tileAdhkarSub')) $('tileAdhkarSub').textContent = isFr ? 'Invocations du matin, soir, guérison & chapelet' : 'أذكار الصباح والمساء وأدعية الشفاء ومسبحة لمسية';
     if ($('tileAdhkarBtn')) $('tileAdhkarBtn').textContent = isFr ? 'Ouvrir →' : 'افتح ←';
-    if ($('tileCompLbl')) $('tileCompLbl').textContent = isFr ? 'Parler avec SOINSDAR' : 'تحدّث مع سوان دار';
-    if ($('tileCompSub')) $('tileCompSub').textContent = isFr ? 'Discussion vocale libre sur tout sujet' : 'حوار صوتي مفتوح بالذكاء الاصطناعي في أي موضوع';
-    if ($('tileCompBtn')) $('tileCompBtn').textContent = isFr ? 'Parler →' : 'تكلّم ←';
     if ($('srRefreshLbl')) $('srRefreshLbl').textContent = isFr ? 'Actualiser' : 'تحديث';
     if ($('sosModalTitle')) $('sosModalTitle').textContent = isFr ? '🚨 Urgences & SOS' : '🚨 الطوارئ والاستغاثة';
     if ($('sendSosBtn')) $('sendSosBtn').textContent = isFr ? '🚨 Envoyer un SOS avec ma position (Famille & Infirmier)' : '🚨 إرسال استغاثة SOS مع موقعي للعائلة والممرض';
@@ -2741,7 +2728,8 @@
   $('exportReportBtn').addEventListener('click', () => {
     const p = seniorProfile || {};
     const rows = meds.map((m) => `<tr><td>${m.name}</td><td>${m.dosage || ''}</td><td>${takenMap.has(m.id) ? '✓ تم التناول' : '⏳ لم يُؤخذ'}</td></tr>`).join('');
-    const htmlDoc = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>التقرير الصحي — SoinsDar</title><style>body{font-family:sans-serif;background:#F2F8FF;padding:20px;color:#0B2538}.s{max-width:700px;margin:auto;background:#FFFFFF;padding:24px;border-radius:18px;border:1px solid #CFE3F5}table{width:100%;border-collapse:collapse}th,td{border:1px solid #CFE3F5;padding:8px;text-align:right}th{background:#E8F4FD}</style></head><body><div class="s"><button onclick="window.print()">🖨️ طباعة / PDF</button><h1>التقرير الصحي — ${p.display_name || 'المسنّ'}</h1><p>فصيلة الدم: ${p.blood_type || '-'} | الحساسية: ${p.allergies || '-'} | الأمراض: ${p.conditions || '-'}</p><h3>الأدوية</h3><table><tr><th>الدواء</th><th>الموعد</th><th>الحالة</th></tr>${rows}</table></div></body></html>`;
+    const htmlDoc = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>التقرير الصحي — SoinsDar</title><style>body{font-family:sans-serif;background:#F2F8FF;padding:20px;color:#0B2538}.s{max-width:700px;margin:auto;background:#FFFFFF;padding:24px;border-radius:18px;border:1px solid #CFE3F5}table{width:100%;border-collapse:collapse}th,td{border:1px solid #CFE3F5;padding:8px;text-align:right}th{background:#E8F4FD}</style></head><body><div class="s"><button onclick="window.print()">🖨️ طباعة / PDF</button><h1>التقرير الصحي — ${p.display_name || 'المسنّ'}</h1><p>فصيلة الدم: ${p.blood_type || '-'} | الحساسية: ${p.allergies || '-'} | الأمراض: ${p.conditions || '-'}</p><h3>الأدوية</h3><table><tr><th>الدواء</th><th>الموعد</th><th>الحالة</th></tr>${rows}</table></div><script src="./cg-kine.js?v=1"></script>
+</body></html>`;
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([htmlDoc], { type: 'text/html;charset=utf-8' })); a.download = 'careguard-report.html'; a.click();
   });
 
@@ -4415,8 +4403,8 @@
 <script src="./senior-care-bridge.js?v=3"></script>
 <script src="./senior-sos-triage.js?v=2"></script>
 <script src="./cg-live-call.js?v=2"></script>
-<script src="./cg-video-call.js?v=4"></script>
+<script src="./cg-video-call.js?v=5"></script>
 <script src="./cg-ambulance.js?v=3"></script>
-<script src="./cg-equipment.js?v=1"></script>
+<script src="./cg-equipment.js?v=2"></script>
 </body>
 </html>

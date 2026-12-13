@@ -29,7 +29,7 @@
     { val: 'anti_bedsore_mattress', ar: '🛌 مرتبة طبية مضادة للتقرّحات', fr: '🛌 Matelas anti-escarres' },
     { val: 'walker_crutches', ar: '🦯 مشّاية أو عكازات طبية', fr: '🦯 Déambulateur / Béquilles' },
     { val: 'nebulizer', ar: '💨 جهاز استنشاق / ترويض تنفسي', fr: '💨 Nébuliseur / Aérosol' },
-    { val: 'other', ar: '🧰 جهاز طبي آخر', fr: '🧰 Autre équipement médical' }
+    { val: 'other', ar: '🧰 أخرى (اكتب اسم الجهاز)', fr: '🧰 Autre (préciser)' }
   ];
 
   var DURATIONS = [
@@ -85,6 +85,15 @@
     var typeSel = document.createElement('select');
     typeSel.className = 'w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold text-[#0B2538]';
 
+    var otherTypeInp = document.createElement('input');
+    otherTypeInp.type = 'text';
+    otherTypeInp.className = 'hidden w-full rounded-xl border-2 border-sky-300 bg-sky-50/40 px-3 py-2.5 text-sm font-bold text-[#0B2538]';
+    function toggleOtherInp() {
+      if (typeSel.value === 'other') otherTypeInp.classList.remove('hidden');
+      else otherTypeInp.classList.add('hidden');
+    }
+    typeSel.addEventListener('change', toggleOtherInp);
+
     var durSel = document.createElement('select');
     durSel.className = 'w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold text-[#0B2538]';
 
@@ -113,7 +122,7 @@
     var statusBox = document.createElement('div');
     statusBox.className = 'space-y-2 pt-2 border-t border-slate-200';
 
-    box.append(hdr, warn, typeSel, durSel, phoneInp, addrRow, notesInp, submitBtn, statusBox);
+    box.append(hdr, warn, typeSel, otherTypeInp, durSel, phoneInp, addrRow, notesInp, submitBtn, statusBox);
     ov.appendChild(box);
     document.body.appendChild(ov);
 
@@ -142,6 +151,7 @@
       phoneInp.placeholder = fr ? '📞 Téléphone de contact' : '📞 رقم الهاتف للتواصل';
       addrInp.placeholder = fr ? '📍 Adresse de livraison (Gabès...)' : '📍 عنوان التوصيل (قابس...)';
       gpsBtn.textContent = state.coords.lat ? '✓ GPS' : '📍 GPS';
+      otherTypeInp.placeholder = fr ? '🧰 Nom de l’équipement médical souhaité *' : '🧰 اكتب اسم الجهاز الطبي المطلوب *';
       notesInp.placeholder = fr ? '📝 Détails (débit O2, taille, étage...)' : '📝 ملاحظات (قوة الأكسجين، الطابق، تفاصيل...)';
       submitBtn.textContent = fr ? '🛏️ Envoyer la demande' : '🛏️ إرسال طلب الكراء';
 
@@ -154,6 +164,7 @@
         typeSel.appendChild(o);
       });
       typeSel.value = curType;
+      toggleOtherInp();
 
       var curDur = durSel.value || 'week';
       durSel.innerHTML = '';
@@ -176,7 +187,7 @@
       var rows = res.data || [];
       var blocker = findReqBlocker(rows);
 
-      var fields = [typeSel, durSel, phoneInp, addrInp, gpsBtn, notesInp, submitBtn];
+      var fields = [typeSel, otherTypeInp, durSel, phoneInp, addrInp, gpsBtn, notesInp, submitBtn];
       if (blocker) {
         fields.forEach(function (el) { el.disabled = true; });
         submitBtn.classList.add('opacity-50');
@@ -315,6 +326,12 @@
       var fr = isFr();
       var ph = String(phoneInp.value || '').trim();
       var addr = String(addrInp.value || '').trim();
+      var eqType = typeSel.value || 'oxygen_concentrator';
+      if (eqType === 'other') {
+        var customEq = String(otherTypeInp.value || '').trim();
+        if (!customEq) { alert(fr ? 'Précisez le nom de l’équipement.' : 'يرجى كتابة اسم الجهاز الطبي المطلوب.'); otherTypeInp.focus(); return; }
+        eqType = '🧰 ' + customEq;
+      }
       if (!ph) { alert(fr ? 'Entrez le téléphone.' : 'أدخل رقم الهاتف.'); return; }
       submitBtn.disabled = true;
       try {
@@ -325,7 +342,7 @@
           requester_name: state.requesterName || null,
           senior_name: state.seniorName || null,
           phone: ph,
-          equipment_type: typeSel.value || 'oxygen_concentrator',
+          equipment_type: eqType,
           rental_duration: durSel.value || 'week',
           city: 'قابس',
           pickup_address: addr || null,
@@ -337,6 +354,7 @@
         });
         if (ins.error) throw ins.error;
         notesInp.value = '';
+        otherTypeInp.value = '';
         await loadMyEqRequests();
       } catch (err) {
         alert('⚠️ ' + ((err && err.message) || 'Erreur'));
@@ -371,20 +389,33 @@
       anchor.parentNode.insertBefore(btn, anchor.nextSibling);
       try { new MutationObserver(syncF).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
     } else if (isSeniorPage()) {
-      var sec = document.getElementById('secSettings');
-      if (!sec || document.getElementById('cgSeniorEqBtn')) return;
-      var cont = sec.querySelector('.cg-card') || sec;
-      var sAnchor = document.getElementById('cgSeniorAmbBtn') || document.getElementById('cgSeniorVideoCallBtn');
-      var sBtn = document.createElement('button');
-      sBtn.id = 'cgSeniorEqBtn';
-      sBtn.type = 'button';
-      sBtn.className = 'tap-btn w-full rounded-2xl border-2 border-[#0A4D68] bg-sky-50 px-4 py-3 text-sm font-black text-[#0A4D68]';
-      function syncS() { sBtn.textContent = isFr() ? '🛏️ Louer un équipement médical' : '🛏️ كراء أجهزة طبية (أكسجين، أسرّة...)'; }
-      syncS();
-      sBtn.addEventListener('click', openEqModal);
-      if (sAnchor && sAnchor.parentNode === cont) cont.insertBefore(sBtn, sAnchor.nextSibling);
-      else cont.appendChild(sBtn);
-      try { new MutationObserver(syncS).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
+      var tileNurse = document.getElementById('tileFindNurse');
+      if (tileNurse && !document.getElementById('cgSeniorEqBtn')) {
+        var grid = tileNurse.parentNode;
+        var sBtn = document.createElement('button');
+        sBtn.id = 'cgSeniorEqBtn';
+        sBtn.type = 'button';
+        sBtn.className = 'tap-btn flex flex-col justify-between rounded-3xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 to-cyan-50 p-4 text-start shadow-sm';
+        sBtn.innerHTML =
+          '<div class="text-sky-700 text-3xl leading-none">🛏️</div>' +
+          '<div class="flex items-end justify-between gap-1.5 pt-2">' +
+            '<div class="min-w-0">' +
+              '<h3 id="cgSeniorEqTitle" class="text-base font-black text-[#0A4D68]">كراء أجهزة طبية</h3>' +
+              '<p id="cgSeniorEqSub" class="text-xs font-extrabold text-[#334E63]">أكسجين، أسرّة، كراسي...</p>' +
+            '</div>' +
+            '<span class="tile-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-200/80 text-xs font-black text-sky-900">←</span>' +
+          '</div>';
+        function syncS() {
+          var t = document.getElementById('cgSeniorEqTitle');
+          var sub = document.getElementById('cgSeniorEqSub');
+          if (t) t.textContent = isFr() ? 'Équipement médical' : 'كراء أجهزة طبية';
+          if (sub) sub.textContent = isFr() ? 'Oxygène, lits, fauteuils...' : 'أكسجين، أسرّة، كراسي...';
+        }
+        syncS();
+        sBtn.addEventListener('click', openEqModal);
+        grid.appendChild(sBtn);
+        try { new MutationObserver(syncS).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
+      }
     }
   }
 

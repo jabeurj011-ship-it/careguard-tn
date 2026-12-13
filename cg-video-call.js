@@ -631,20 +631,31 @@
   }
 
   function injectSeniorVideoBtn() {
-    var secSettings = document.getElementById('secSettings');
-    if (!secSettings || document.getElementById('cgSeniorVideoCallBtn')) return;
-    var container = secSettings.querySelector('.cg-card') || secSettings;
-    var anchor = document.getElementById('medDelegationCard') || document.getElementById('editProfSetBtn');
+    var secHome = document.getElementById('secHome');
+    if (!secHome || document.getElementById('cgSeniorVideoCallBtn')) return;
 
     var btn = document.createElement('button');
     btn.id = 'cgSeniorVideoCallBtn';
     btn.type = 'button';
-    btn.className = 'tap-btn w-full rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-950';
+    btn.className = 'tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-emerald-400 bg-gradient-to-r from-emerald-50 to-teal-50 px-4 py-3.5 text-start shadow-sm';
+    btn.innerHTML =
+      '<div class="flex items-center gap-3 min-w-0">' +
+        '<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-2xl">📹</span>' +
+        '<div class="min-w-0">' +
+          '<h3 id="cgSrVidTitle" class="text-base font-black text-emerald-950">مكالمة فيديو مع العائلة</h3>' +
+          '<p id="cgSrVidSub" class="text-xs font-bold text-emerald-900/85 break-words">اتصال مرئي وصوتي مباشر بأبنائك وعائلتك</p>' +
+        '</div>' +
+      '</div>' +
+      '<span id="cgSrVidPill" class="shrink-0 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-black text-white">اتصل ←</span>';
 
     function syncTxt() {
-      btn.textContent = isFrLang()
-        ? '📹 Appel vidéo avec la famille (Internet)'
-        : '📹 مكالمة فيديو مباشرة مع العائلة';
+      var fr = isFrLang();
+      var t = document.getElementById('cgSrVidTitle');
+      var s = document.getElementById('cgSrVidSub');
+      var p = document.getElementById('cgSrVidPill');
+      if (t) t.textContent = fr ? 'Appel vidéo avec la famille' : 'مكالمة فيديو مع العائلة';
+      if (s) s.textContent = fr ? 'Appel vidéo direct avec vos proches' : 'اتصال مرئي وصوتي مباشر بأبنائك وعائلتك';
+      if (p) p.textContent = fr ? 'Appeler →' : 'اتصل ←';
     }
     syncTxt();
 
@@ -653,8 +664,9 @@
       startOutgoingVideo(fr ? 'Famille' : 'العائلة');
     });
 
-    if (anchor && anchor.parentNode === container) container.insertBefore(btn, anchor);
-    else container.appendChild(btn);
+    var adhkar = document.getElementById('tileAdhkar');
+    if (adhkar && adhkar.parentNode === secHome) secHome.insertBefore(btn, adhkar.nextSibling);
+    else secHome.appendChild(btn);
 
     try {
       var obs = new MutationObserver(syncTxt);

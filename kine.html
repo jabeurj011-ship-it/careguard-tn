@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self';" />
+  <meta name="theme-color" content="#0A4D68" />
+  <title>SOINSDAR — فضاء العلاج الطبيعي (Kinésithérapie)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./shared.js?v=5"></script>
+  <style>
+    body { font-family: 'Cairo', system-ui, sans-serif; background: #F0F6FB; color: #0F293D; }
+    .font-serif-brand { font-family: 'Amiri', Georgia, serif; }
+    .cg-card { background: #FFFFFF; border: 1px solid #CFE3F5; border-radius: 22px; box-shadow: 0 8px 22px -12px rgba(10,77,104,.16); }
+    .tap-btn { transition: transform .12s ease; }
+    .tap-btn:active { transform: scale(.97); }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+<header class="sticky top-0 z-30 border-b border-[#CFE3F5] bg-[#FFFFFF]/95 backdrop-blur">
+  <div class="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
+    <a href="./index.html" class="flex items-center gap-2 min-w-0">
+      <img src="./emblem-soinsdar.webp" alt="SOINSDAR" class="h-10 w-10 rounded-xl border border-[#CFE3F5] object-contain bg-white p-0.5 shrink-0" />
+      <div class="min-w-0">
+        <h1 id="kineHdrTitle" class="truncate text-base font-black text-[#0A4D68]">🦵 فضاء العلاج الطبيعي</h1>
+        <p id="kineHdrSub" class="truncate text-[11px] font-bold text-[#4A657A]">عروض حصص العلاج الطبيعي في المنزل • قابس</p>
+      </div>
+    </a>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="langBtn" type="button" class="tap-btn rounded-xl border border-[#CFE3F5] bg-[#F2F8FF] px-3 py-1.5 text-xs font-black text-[#0A4D68]">FR</button>
+      <button id="signOutBtn" type="button" class="hidden tap-btn rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-800">خروج</button>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+  <div id="kineToast" class="hidden rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs font-black text-[#0A4D68]"></div>
+
+  <!-- Auth Section -->
+  <section id="kineAuthSec" class="cg-card p-5 space-y-4">
+    <div class="text-center space-y-1">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-3xl border border-teal-200">🦵</div>
+      <h2 id="authTitle" class="text-lg font-black text-[#0A4D68]">تسجيل دخول أخصائي العلاج الطبيعي</h2>
+      <p id="authSub" class="text-xs font-bold text-[#4A657A]">اطّلع على طلبات العلاج الطبيعي المنزلي وقدّم عرض سعرك بأمان</p>
+    </div>
+
+    <button id="googleBtn" type="button" class="tap-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#CFE3F5] bg-white px-4 py-3 text-sm font-black text-[#0A4D68] shadow-sm">
+      <span>🔐</span><span id="googleBtnLbl">الدخول بحساب Google</span>
+    </button>
+
+    <div class="relative flex items-center py-1">
+      <div class="flex-grow border-t border-slate-200"></div>
+      <span id="orLbl" class="mx-3 text-[11px] font-bold text-slate-400">أو بالبريد الإلكتروني</span>
+      <div class="flex-grow border-t border-slate-200"></div>
+    </div>
+
+    <form id="emailForm" class="space-y-2.5">
+      <input id="emailInp" type="email" dir="ltr" required placeholder="email@exemple.tn" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <input id="passInp" type="password" dir="ltr" required placeholder="••••••••" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <button id="emailBtn" type="submit" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">دخول / إنشاء حساب</button>
+    </form>
+  </section>
+
+  <!-- App Section -->
+  <section id="kineAppSec" class="hidden space-y-4">
+    <!-- Status Banner -->
+    <div id="provBanner" class="cg-card p-4 space-y-2"></div>
+
+    <!-- Navigation Tabs -->
+    <div id="kineTabs" class="grid grid-cols-3 gap-2">
+      <button id="tabReq" type="button" class="tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white shadow">📋 الطلبات المتاحة</button>
+      <button id="tabMy" type="button" class="tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-xs font-black text-[#0A4D68]">✅ حصصي الجارية</button>
+      <button id="tabProf" type="button" class="tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-xs font-black text-[#0A4D68]">🪪 ملفي المهني</button>
+    </div>
+
+    <!-- Available Requests -->
+    <div id="paneReq" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-black text-[#4A657A]">🛡️ تُخفى هوية المريض وهاتفه حتى يختار عرضك</p>
+        <button id="refreshReqBtn" type="button" class="tap-btn rounded-xl border border-[#CFE3F5] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">🔄 تحديث</button>
+      </div>
+      <div id="openReqList" class="space-y-3"></div>
+    </div>
+
+    <!-- My Accepted Requests -->
+    <div id="paneMy" class="hidden space-y-3">
+      <div id="myReqList" class="space-y-3"></div>
+    </div>
+
+    <!-- Profile Form -->
+    <form id="profForm" class="hidden cg-card p-5 space-y-3">
+      <h3 id="profTitle" class="text-base font-black text-[#0A4D68]">🪪 الملف المهني لأخصائي العلاج الطبيعي</h3>
+      <input id="pName" type="text" required placeholder="الاسم الكامل *" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <select id="pGender" class="w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold">
+        <option value="male">👨 أخصائي علاج طبيعي (رجل)</option>
+        <option value="female">👩 أخصائية علاج طبيعي (امرأة)</option>
+      </select>
+      <input id="pSpecialty" type="text" placeholder="التخصص (مثال: علاج طبيعي حركي، تنفسي، بعد الجلطات...)" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <input id="pPhone" type="tel" dir="ltr" required placeholder="رقم الهاتف * (+216 ...)" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <input id="pCity" type="text" value="قابس" placeholder="المدينة / المعتمدية" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <input id="pLicense" type="text" placeholder="رقم الشهادة / الترخيص المهني (اختياري)" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <div class="space-y-1">
+        <label class="block text-xs font-black text-[#0A4D68]">📸 صورة الشهادة أو البطاقة المهنية (للتحقق)</label>
+        <input id="pPhotoInp" type="file" accept="image/*" class="w-full text-xs font-bold" />
+        <img id="pPhotoPreview" alt="" class="hidden h-28 rounded-xl border object-cover mt-1" />
+      </div>
+      <button id="saveProfBtn" type="submit" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">💾 حفظ وإرسال للاعتماد</button>
+    </form>
+  </section>
+</main>
+
+<!-- Quote Modal -->
+<div id="kineQuoteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4">
+  <div class="w-full max-w-md rounded-3xl bg-white p-5 space-y-3 shadow-2xl border border-[#CFE3F5]">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-black text-[#0A4D68]">💰 تقديم عرض سعر العلاج الطبيعي</h3>
+      <button id="closeQuoteBtn" type="button" class="rounded-xl bg-slate-100 px-3 py-1 text-xs font-black">✕</button>
+    </div>
+    <p id="qReqSummary" class="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-xs font-bold text-[#0A4D68]"></p>
+    <input id="qPriceInp" type="text" placeholder="السعر بالدينار (مثال: 35 د/حصة أو 300 د لـ 10 حصص) *" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+    <input id="qEtaInp" type="text" placeholder="موعد البدء المتاح (مثال: اليوم 16:00 أو غداً صباحاً) *" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+    <textarea id="qNotesInp" rows="2" placeholder="ملاحظات إضافية (معدات محمولة، تقييم أولي مجاني...)" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold"></textarea>
+    <button id="sendQuoteBtn" type="button" class="tap-btn w-full rounded-2xl bg-emerald-600 py-3 text-sm font-black text-white shadow">📨 إرسال العرض للمريض</button>
+  </div>
+</div>
+
+<!-- PIN Completion Modal -->
+<div id="kinePinModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4">
+  <div class="w-full max-w-sm rounded-3xl bg-white p-5 space-y-3 shadow-2xl border border-[#CFE3F5]">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-black text-[#0A4D68]">🔐 تأكيد بدء / إتمام الحصة</h3>
+      <button id="closePinBtn" type="button" class="rounded-xl bg-slate-100 px-3 py-1 text-xs font-black">✕</button>
+    </div>
+    <p class="text-xs font-bold text-slate-600">اطلب رمز التأكيد المكون من 4 أرقام من المريض أو العائلة:</p>
+    <input id="kinePinInp" type="tel" inputmode="numeric" dir="ltr" maxlength="6" placeholder="1234" class="w-full rounded-xl border-2 border-[#0A4D68] px-3 py-3 text-center text-xl font-black tracking-widest" />
+    <button id="confirmPinBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">✓ تأكيد الإتمام</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var S = window.CG_SHARED || window.CareGuard;
+  var state = { user: null, profile: null, photoData: '', activeReqForQuote: null, activeReqForPin: null, lang: 'ar' };
+
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) {
+    var b = $('kineToast');
+    if (!b) return;
+    b.textContent = msg;
+    b.classList.remove('hidden');
+    setTimeout(function () { b.classList.add('hidden'); }, 4500);
+  }
+  function normalizePin(v) {
+    return String(v || '')
+      .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); })
+      .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 1776); })
+      .replace(/\D+/g, '')
+      .trim();
+  }
+  function kineLabel(t) {
+    var m = {
+      motor_rehab: '🦵 علاج طبيعي حركي ومفاصل',
+      stroke_avc: '🧠 تأهيل بعد جلطة (AVC)',
+      respiratory: '🫁 علاج طبيعي تنفسي',
+      post_op: '🦴 علاج طبيعي بعد كسر أو عملية',
+      massage: '💆 تدليك طبي وإرخاء عضلي'
+    };
+    return m[t] || t || '🦵 علاج طبيعي';
+  }
+  function genderLabel(g) {
+    if (g === 'male') return '👨 أخصائي (رجل)';
+    if (g === 'female') return '👩 أخصائية (امرأة)';
+    return '👥 لا يهم الجنس';
+  }
+
+  function applyLang() {
+    var fr = state.lang === 'fr';
+    document.documentElement.lang = fr ? 'fr' : 'ar';
+    document.documentElement.dir = fr ? 'ltr' : 'rtl';
+    $('langBtn').textContent = fr ? 'AR' : 'FR';
+    $('kineHdrTitle').textContent = fr ? '🦵 Espace Kinésithérapie' : '🦵 فضاء العلاج الطبيعي';
+    $('kineHdrSub').textContent = fr ? 'Rééducation à domicile • Gabès' : 'عروض حصص العلاج الطبيعي في المنزل • قابس';
+    $('signOutBtn').textContent = fr ? 'Déconnexion' : 'خروج';
+  }
+
+  $('langBtn').addEventListener('click', function () {
+    state.lang = state.lang === 'ar' ? 'fr' : 'ar';
+    applyLang();
+  });
+
+  $('googleBtn').addEventListener('click', async function () {
+    if (!S || !S.client) return;
+    await S.client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href } });
+  });
+
+  $('emailForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!S || !S.client) return;
+    var email = $('emailInp').value.trim();
+    var password = $('passInp').value;
+    var res = await S.client.auth.signInWithPassword({ email: email, password: password });
+    if (res.error) {
+      var up = await S.client.auth.signUp({ email: email, password: password });
+      if (up.error) { toast('⚠️ ' + up.error.message); return; }
+      toast('✓ تم إنشاء الحساب، أدخل بياناتك المهنية.');
+    }
+    boot();
+  });
+
+  $('signOutBtn').addEventListener('click', async function () {
+    if (S && S.client) await S.client.auth.signOut();
+    location.reload();
+  });
+
+  function switchTab(name) {
+    ['paneReq', 'paneMy', 'profForm'].forEach(function (id) { $(id).classList.add('hidden'); });
+    ['tabReq', 'tabMy', 'tabProf'].forEach(function (id) {
+      $(id).className = 'tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-xs font-black text-[#0A4D68]';
+    });
+    if (name === 'req') {
+      $('paneReq').classList.remove('hidden');
+      $('tabReq').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white shadow';
+      loadOpenRequests();
+    } else if (name === 'my') {
+      $('paneMy').classList.remove('hidden');
+      $('tabMy').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white shadow';
+      loadMyRequests();
+    } else {
+      $('profForm').classList.remove('hidden');
+      $('tabProf').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white shadow';
+    }
+  }
+  $('tabReq').addEventListener('click', function () { switchTab('req'); });
+  $('tabMy').addEventListener('click', function () { switchTab('my'); });
+  $('tabProf').addEventListener('click', function () { switchTab('prof'); });
+  $('refreshReqBtn').addEventListener('click', loadOpenRequests);
+
+  $('pPhotoInp').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      state.photoData = String(r.result || '');
+      $('pPhotoPreview').src = state.photoData;
+      $('pPhotoPreview').classList.remove('hidden');
+    };
+    r.readAsDataURL(f);
+  });
+
+  $('profForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!state.user) return;
+    var payload = {
+      user_id: state.user.id,
+      full_name: $('pName').value.trim(),
+      gender: $('pGender').value,
+      specialty: $('pSpecialty').value.trim() || 'علاج طبيعي حركي وعصبي',
+      phone: $('pPhone').value.trim(),
+      city: $('pCity').value.trim() || 'قابس',
+      license_number: $('pLicense').value.trim(),
+      license_photo: state.photoData || (state.profile && state.profile.license_photo) || '',
+      verification_status: (state.profile && state.profile.verification_status === 'approved') ? 'approved' : 'pending',
+      is_active: (state.profile && state.profile.is_active) || false,
+      updated_at: new Date().toISOString()
+    };
+    var res = await S.client.from('kine_providers').upsert(payload, { onConflict: 'user_id' }).select().single();
+    if (res.error) { toast('⚠️ ' + res.error.message); return; }
+    state.profile = res.data;
+    renderBanner();
+    toast('✓ تم حفظ الملف المهني وإرساله للاعتماد.');
+  });
+
+  function renderBanner() {
+    var b = $('provBanner');
+    var p = state.profile;
+    if (!p) {
+      b.innerHTML = '<p class="text-xs font-black text-amber-900">⚠️ يرجى إكمال ملفك المهني في تبويب «ملفي المهني» لتفعيل حسابك.</p>';
+      return;
+    }
+    if (p.verification_status === 'approved' && p.is_active) {
+      b.innerHTML = '<p class="text-xs font-black text-emerald-800">✅ حسابك معتمد ونشط — ' + p.full_name + ' (' + (p.specialty || 'علاج طبيعي') + ')</p>';
+    } else if (p.verification_status === 'rejected') {
+      b.innerHTML = '<p class="text-xs font-black text-rose-800">❌ تم رفض الطلب، يرجى مراجعة البيانات وإعادة الإرسال.</p>';
+    } else {
+      b.innerHTML = '<p class="text-xs font-black text-amber-800">⏳ حسابك قيد المراجعة من الإدارة. ستتمكن من تقديم العروض فور الاعتماد.</p>';
+    }
+  }
+
+  async function loadOpenRequests() {
+    var box = $('openReqList');
+    if (!state.profile || state.profile.verification_status !== 'approved' || !state.profile.is_active) {
+      box.innerHTML = '<div class="cg-card p-4 text-xs font-bold text-slate-600">تظهر الطلبات المتاحة هنا بعد اعتماد حسابك من الإدارة.</div>';
+      return;
+    }
+    var [reqRes, qRes] = await Promise.all([
+      S.client.from('kine_requests').select('id, kine_type, sessions_count, preferred_gender, city, pickup_address, notes, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(30),
+      S.client.from('kine_quotes').select('request_id, price_dt, eta_note, status').eq('provider_user_id', state.user.id)
+    ]);
+    var qMap = {};
+    (qRes.data || []).forEach(function (q) { qMap[q.request_id] = q; });
+    box.innerHTML = '';
+    var rows = reqRes.data || [];
+    if (!rows.length) {
+      box.innerHTML = '<div class="cg-card p-4 text-xs font-bold text-slate-500">لا توجد طلبات علاج طبيعي مفتوحة حالياً.</div>';
+      return;
+    }
+    rows.forEach(function (r) {
+      var myQ = qMap[r.id];
+      var card = document.createElement('div');
+      card.className = 'cg-card p-4 space-y-2';
+      var t = document.createElement('p');
+      t.className = 'text-sm font-black text-[#0A4D68]';
+      t.textContent = kineLabel(r.kine_type) + ' • ' + (r.sessions_count || '1') + ' حصة';
+      var meta = document.createElement('p');
+      meta.className = 'text-xs font-bold text-[#4A657A]';
+      meta.textContent = genderLabel(r.preferred_gender) + ' • 📍 ' + (r.pickup_address || r.city || 'قابس');
+      card.append(t, meta);
+      if (r.notes) {
+        var n = document.createElement('p');
+        n.className = 'text-xs font-bold text-slate-700 bg-slate-50 rounded-xl p-2';
+        n.textContent = '📝 ' + r.notes;
+        card.appendChild(n);
+      }
+      if (myQ) {
+        var b = document.createElement('p');
+        b.className = 'rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-black text-emerald-900';
+        b.textContent = '✓ تم إرسال عرضك: ' + myQ.price_dt + ' (' + myQ.eta_note + ')';
+        card.appendChild(b);
+      } else {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tap-btn w-full rounded-xl bg-[#0A4D68] py-2.5 text-xs font-black text-white';
+        btn.textContent = '💰 تقديم عرض سعر وموعد';
+        btn.addEventListener('click', function () {
+          state.activeReqForQuote = r;
+          $('qReqSummary').textContent = kineLabel(r.kine_type) + ' • ' + (r.sessions_count || '1') + ' حصة • ' + (r.pickup_address || r.city || 'قابس');
+          $('qPriceInp').value = '';
+          $('qEtaInp').value = '';
+          $('qNotesInp').value = '';
+          $('kineQuoteModal').classList.remove('hidden');
+        });
+        card.appendChild(btn);
+      }
+      box.appendChild(card);
+    });
+  }
+
+  $('closeQuoteBtn').addEventListener('click', function () { $('kineQuoteModal').classList.add('hidden'); });
+  $('sendQuoteBtn').addEventListener('click', async function () {
+    var r = state.activeReqForQuote;
+    if (!r || !state.profile) return;
+    var price = $('qPriceInp').value.trim();
+    var eta = $('qEtaInp').value.trim();
+    if (!price || !eta) { toast('⚠️ أدخل السعر وموعد البدء المتاح.'); return; }
+    var res = await S.client.from('kine_quotes').upsert({
+      request_id: r.id,
+      provider_user_id: state.user.id,
+      provider_name: state.profile.full_name,
+      provider_phone: state.profile.phone,
+      price_dt: price,
+      eta_note: eta,
+      notes: $('qNotesInp').value.trim(),
+      status: 'pending'
+    }, { onConflict: 'request_id,provider_user_id' });
+    if (res.error) { toast('⚠️ ' + res.error.message); return; }
+    $('kineQuoteModal').classList.add('hidden');
+    toast('✓ تم إرسال عرضك بنجاح.');
+    loadOpenRequests();
+  });
+
+  async function loadMyRequests() {
+    var box = $('myReqList');
+    var res = await S.client.from('kine_requests').select('*').eq('provider_user_id', state.user.id).order('created_at', { ascending: false }).limit(30);
+    box.innerHTML = '';
+    var rows = res.data || [];
+    if (!rows.length) {
+      box.innerHTML = '<div class="cg-card p-4 text-xs font-bold text-slate-500">لا توجد حصص مسندة إليك حالياً.</div>';
+      return;
+    }
+    rows.forEach(function (r) {
+      var card = document.createElement('div');
+      card.className = 'cg-card p-4 space-y-2';
+      card.innerHTML =
+        '<p class="text-sm font-black text-[#0A4D68]">' + kineLabel(r.kine_type) + ' • ' + (r.sessions_count || '1') + ' حصة</p>' +
+        '<p class="text-xs font-bold text-slate-700">👤 ' + (r.senior_name || r.requester_name || 'المريض') + ' • 📞 <a dir="ltr" class="underline text-[#0A4D68]" href="tel:' + (r.phone || '') + '">' + (r.phone || '') + '</a></p>' +
+        '<p class="text-xs font-bold text-slate-600">📍 ' + (r.pickup_address || r.city || '') + ' • 💰 ' + (r.chosen_price || '') + '</p>';
+      if (r.pickup_lat && r.pickup_lng) {
+        var mapA = document.createElement('a');
+        mapA.href = 'https://www.google.com/maps?q=' + r.pickup_lat + ',' + r.pickup_lng;
+        mapA.target = '_blank';
+        mapA.rel = 'noopener noreferrer';
+        mapA.className = 'inline-block rounded-xl bg-sky-50 border border-sky-200 px-3 py-1.5 text-xs font-black text-[#0A4D68]';
+        mapA.textContent = '🗺️ فتح الموقع في الخرائط';
+        card.appendChild(mapA);
+      }
+      if (r.status === 'accepted') {
+        var pinBtn = document.createElement('button');
+        pinBtn.type = 'button';
+        pinBtn.className = 'tap-btn w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white';
+        pinBtn.textContent = '🔐 إدخال رمز التأكيد (PIN) لإتمام الطلب';
+        pinBtn.addEventListener('click', function () {
+          state.activeReqForPin = r;
+          $('kinePinInp').value = '';
+          $('kinePinModal').classList.remove('hidden');
+        });
+        card.appendChild(pinBtn);
+      } else if (r.status === 'completed') {
+        var done = document.createElement('p');
+        done.className = 'text-xs font-black text-emerald-700';
+        done.textContent = '✅ مكتمل';
+        card.appendChild(done);
+      }
+      box.appendChild(card);
+    });
+  }
+
+  $('closePinBtn').addEventListener('click', function () { $('kinePinModal').classList.add('hidden'); });
+  $('confirmPinBtn').addEventListener('click', async function () {
+    var r = state.activeReqForPin;
+    if (!r) return;
+    var entered = normalizePin($('kinePinInp').value);
+    var expected = normalizePin(r.trip_pin);
+    if (!entered || entered !== expected) {
+      toast('⚠️ رمز PIN غير صحيح. تأكد من الأرقام الـ 4 من المريض.');
+      return;
+    }
+    var upd = await S.client.from('kine_requests').update({
+      status: 'completed',
+      completed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }).eq('id', r.id);
+    if (upd.error) { toast('⚠️ ' + upd.error.message); return; }
+    $('kinePinModal').classList.add('hidden');
+    toast('✅ تم تأكيد إتمام الحصة بنجاح.');
+    loadMyRequests();
+  });
+
+  async function boot() {
+    applyLang();
+    if (!S || !S.client) return;
+    var user = await S.getSessionUser();
+    if (!user) {
+      $('kineAuthSec').classList.remove('hidden');
+      $('kineAppSec').classList.add('hidden');
+      $('signOutBtn').classList.add('hidden');
+      return;
+    }
+    state.user = user;
+    $('kineAuthSec').classList.add('hidden');
+    $('kineAppSec').classList.remove('hidden');
+    $('signOutBtn').classList.remove('hidden');
+
+    var pRes = await S.client.from('kine_providers').select('*').eq('user_id', user.id).maybeSingle();
+    state.profile = pRes.data || null;
+    if (state.profile) {
+      $('pName').value = state.profile.full_name || '';
+      $('pGender').value = state.profile.gender || 'male';
+      $('pSpecialty').value = state.profile.specialty || '';
+      $('pPhone').value = state.profile.phone || '';
+      $('pCity').value = state.profile.city || 'قابس';
+      $('pLicense').value = state.profile.license_number || '';
+      if (state.profile.license_photo) {
+        $('pPhotoPreview').src = state.profile.license_photo;
+        $('pPhotoPreview').classList.remove('hidden');
+      }
+    }
+    renderBanner();
+    if (!state.profile) switchTab('prof');
+    else loadOpenRequests();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
