@@ -348,32 +348,33 @@
   }
 
   function injectAdminTab() {
-    var tabs = document.getElementById('adminTabs');
-    var root = document.querySelector('main');
-    if (!tabs || !root || document.getElementById('tabKineAdmin')) return;
+    var nav = document.querySelector('[data-adm-tab="alerts"]');
+    var box = document.getElementById('admList');
+    if (!nav || !box || document.getElementById('tabKineAdmin')) return;
+    var tabBar = nav.parentNode;
 
     var tabBtn = document.createElement('button');
     tabBtn.id = 'tabKineAdmin';
     tabBtn.type = 'button';
-    tabBtn.className = 'rounded-xl px-3 py-2 text-xs font-black text-[#334E63]';
+    tabBtn.className = 'rounded-xl text-[#334E63] py-2 text-xs font-extrabold';
     tabBtn.textContent = '🦵 العلاج الطبيعي';
-    tabs.appendChild(tabBtn);
-
-    var sec = document.createElement('section');
-    sec.id = 'secKineAdmin';
-    sec.className = 'hidden space-y-3';
-    sec.innerHTML = '<div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">🦵 أخصائيو العلاج الطبيعي</h2><div id="kineAdmProvList" class="space-y-2"></div></div><div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">📋 طلبات العلاج الطبيعي</h2><div id="kineAdmReqList" class="space-y-2"></div></div>';
-    root.appendChild(sec);
+    tabBar.appendChild(tabBtn);
 
     async function loadAdminKine() {
+      document.querySelectorAll('[data-adm-tab], #admCallDeskTabBtn, #admSosDeskTabBtn, #cgAdmAmbTabBtn, #tabEqAdmin').forEach(function (b) {
+        b.className = 'rounded-xl text-[#334E63] py-2 text-xs font-extrabold';
+      });
+      tabBtn.className = 'rounded-xl bg-[#0A4D68] text-white py-2 text-xs font-black';
+      box.innerHTML = '<p class="text-xs font-bold text-[#4A657A]">⏳ جاري تحميل العلاج الطبيعي...</p>';
+
       var [pRes, rRes] = await Promise.all([
         state.S.client.from('kine_providers').select('*').order('created_at', { ascending: false }).limit(50),
         state.S.client.from('kine_requests').select('*').order('created_at', { ascending: false }).limit(50)
       ]);
+      box.innerHTML = '<div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">🦵 أخصائيو العلاج الطبيعي</h2><div id="kineAdmProvList" class="space-y-2"></div></div><div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">📋 طلبات العلاج الطبيعي</h2><div id="kineAdmReqList" class="space-y-2"></div></div>';
       var pBox = document.getElementById('kineAdmProvList');
       var rBox = document.getElementById('kineAdmReqList');
-      pBox.innerHTML = '';
-      rBox.innerHTML = '';
+
       (pRes.data || []).forEach(function (p) {
         var d = document.createElement('div');
         d.className = 'rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2';
@@ -428,13 +429,7 @@
       if (!(rRes.data || []).length) rBox.innerHTML = '<p class="text-xs font-bold text-slate-500">لا توجد طلبات علاج طبيعي بعد.</p>';
     }
 
-    tabBtn.addEventListener('click', function () {
-      root.querySelectorAll('section').forEach(function (s) { if (s.id) s.classList.add('hidden'); });
-      tabs.querySelectorAll('button').forEach(function (b) { b.className = 'rounded-xl px-3 py-2 text-xs font-black text-[#334E63]'; });
-      tabBtn.className = 'rounded-xl bg-[#0A4D68] px-3 py-2 text-xs font-black text-white';
-      sec.classList.remove('hidden');
-      loadAdminKine();
-    });
+    tabBtn.addEventListener('click', loadAdminKine);
   }
 
   async function initKine() {
