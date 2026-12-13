@@ -215,10 +215,15 @@
 
     $('ambGoogleBtn').addEventListener('click', async function () {
       try {
-        await S.client.auth.signInWithOAuth({
+        var redirectUrl = window.location.origin + window.location.pathname;
+        var res = await S.client.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: window.location.href.split('#')[0] }
+          options: {
+            redirectTo: redirectUrl,
+            queryParams: { prompt: 'select_account' }
+          }
         });
+        if (res && res.error) toast('⚠️ ' + res.error.message);
       } catch (err) {
         toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول عبر Google'));
       }
@@ -261,12 +266,13 @@
       var plate = String($('vPlate').value || '').trim();
       var licNum = String($('vLicenseNum').value || '').trim();
 
-      if (!fullName) { toast('⚠️ الاسم واللقب إجباري.'); return; }
-      if (!phone) { toast('⚠️ رقم الهاتف إجباري.'); return; }
-      if (!plate) { toast('⚠️ رقم سيارة الإسعاف إجباري.'); return; }
-      if (!licNum) { toast('⚠️ رقم رخصة شركة الإسعاف إجباري.'); return; }
-      if (!photos.v1 || !photos.v2 || !photos.v3) { toast('⚠️ يجب أخذ 3 صور مختلفة لسيارة الإسعاف.'); return; }
-      if (!photos.lic) { toast('⚠️ يجب إرفاق صورة/نسخة من رخصة شركة الإسعاف.'); return; }
+      if (!fullName || !phone) {
+        toast('⚠️ أدخل الاسم واللقب ورقم الهاتف على الأقل لحفظ البيانات.');
+        return;
+      }
+
+      var isComplete = !!(plate && licNum && photos.v1 && photos.v2 && photos.v3 && photos.lic);
+      var targetStatus = isComplete ? 'pending' : 'incomplete';
 
       $('saveVerifyBtn').disabled = true;
       try {
@@ -276,23 +282,27 @@
           company_name: company,
           phone: phone,
           city: city,
-          plate_number: plate,
-          license_number: licNum,
-          vehicle_photo_1: photos.v1,
-          vehicle_photo_2: photos.v2,
-          vehicle_photo_3: photos.v3,
-          license_photo: photos.lic,
-          verification_status: 'pending',
+          plate_number: plate || null,
+          license_number: licNum || null,
+          vehicle_photo_1: photos.v1 || null,
+          vehicle_photo_2: photos.v2 || null,
+          vehicle_photo_3: photos.v3 || null,
+          license_photo: photos.lic || null,
+          verification_status: targetStatus,
           is_active: false,
           updated_at: new Date().toISOString()
         };
         var res = await S.client.from('ambulance_providers').upsert(payload, { onConflict: 'user_id' }).select().single();
         if (res.error) throw res.error;
         provider = res.data;
-        toast('✓ تم إرسال ملف التوثيق بنجاح! سيتم تفعيل حسابك فور مراجعته من إدارة التطبيق.');
+        if (isComplete) {
+          toast('✓ تم حفظ بياناتك وإرسال ملف التوثيق! حسابك الآن بانتظار التفعيل من الإدارة.');
+        } else {
+          toast('✓ تم قبول وحفظ بياناتك كـ «حساب غير موثق». لا يمكنك رؤية أو استقبال الطلبات حتى إكمال الصور الثلاث والرخصة.');
+        }
         await routeSession();
       } catch (err) {
-        toast('⚠️ ' + ((err && err.message) || 'تعذر حفظ ملف التوثيق'));
+        toast('⚠️ ' + ((err && err.message) || 'تعذر حفظ البيانات'));
       } finally {
         $('saveVerifyBtn').disabled = false;
       }
@@ -438,10 +448,13 @@
 
         if (provider.verification_status === 'pending') {
           $('verifyBanner').className = 'text-xs font-black text-sky-900 bg-sky-50 border border-sky-200 rounded-xl p-3';
-          $('verifyBanner').textContent = '⏳ ملفك قيد المراجعة من إدارة التطبيق. سيتم تفعيل حسابك فور التثبت من اللوحة والصور والرخصة.';
+          $('verifyBanner').textContent = '🔒 حساب غير موثق (قيد المراجعة): تم قبول بياناتك، ولا يمكنك رؤية أو استقبال طلبات المرضى حتى تفعيل الحساب من إدارة التطبيق.';
         } else if (provider.verification_status === 'rejected') {
           $('verifyBanner').className = 'text-xs font-black text-rose-900 bg-rose-50 border border-rose-200 rounded-xl p-3';
-          $('verifyBanner').textContent = '❌ تم رفض التوثيق السابق. يرجى التأكد من وضوح الصور الثلاث ورخصة الشركة وإعادة الإرسال.';
+          $('verifyBanner').textContent = '❌ حساب غير موثق (مرفوض): لا يمكنك رؤية أو استقبال الطلبات. يرجى تصحيح الصور الثلاث والرخصة وإعادة الإرسال.';
+        } else {
+          $('verifyBanner').className = 'text-xs font-black text-amber-900 bg-amber-50 border border-amber-300 rounded-xl p-3';
+          $('verifyBanner').textContent = '🔒 حسابك مسجّل كـ «غير موثق»: لا يمكنك رؤية أو استقبال طلبات المرضى حالياً. أكمل رقم السيارة و3 صور ورخصة الشركة للتوثيق.';
         }
       }
     }
