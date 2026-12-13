@@ -6,7 +6,7 @@
     return String(document.documentElement.lang || '').toLowerCase().startsWith('fr');
   }
   function isAdminPage() {
-    return !!document.getElementById('admTabContent') || !!document.getElementById('kpiAlerts');
+    return !!document.getElementById('admList') || !!document.getElementById('kpiAlerts');
   }
   function isFamilyPage() {
     return !!document.getElementById('famThinkBar');
@@ -432,11 +432,11 @@
     tabBtn.textContent = '🚑 الإسعاف';
     tabBar.appendChild(tabBtn);
 
-    var box = document.getElementById('admTabContent');
+    var box = document.getElementById('admList');
     if (!box) return;
 
     async function renderAmbulanceTab() {
-      document.querySelectorAll('[data-adm-tab]').forEach(function (b) {
+      document.querySelectorAll('[data-adm-tab], #admCallDeskTabBtn, #admSosDeskTabBtn').forEach(function (b) {
         b.className = 'rounded-xl text-[#334E63] py-2 text-xs font-extrabold';
       });
       tabBtn.className = 'rounded-xl bg-[#0A4D68] text-white py-2 text-xs font-black';
@@ -607,7 +607,7 @@
 
     tabBtn.addEventListener('click', renderAmbulanceTab);
     document.addEventListener('click', function (e) {
-      if (e.target.closest('[data-adm-tab]')) {
+      if (e.target.closest('[data-adm-tab]') || e.target.closest('#admCallDeskTabBtn') || e.target.closest('#admSosDeskTabBtn')) {
         tabBtn.className = 'rounded-xl text-[#334E63] py-2 text-xs font-extrabold';
       }
     });
