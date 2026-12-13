@@ -443,15 +443,92 @@
       box.innerHTML = '<p class="text-xs font-bold text-[#4A657A]">⏳ جاري تحميل طلبات سيارات الإسعاف...</p>';
 
       try {
+        var provRes = await S.client.from('ambulance_providers').select('*').order('created_at', { ascending: false }).limit(50);
+        var provs = (!provRes.error && provRes.data) ? provRes.data : [];
         var res = await S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(100);
         if (res.error) throw res.error;
         var list = res.data || [];
-        var pendingCnt = list.filter(function (x) { return x.status === 'pending'; }).length;
+        var pendingProv = provs.filter(function (p) { return p.verification_status === 'pending'; }).length;
+        var pendingCnt = list.filter(function (x) { return x.status === 'pending'; }).length + pendingProv;
         tabBtn.textContent = pendingCnt > 0 ? ('🚑 الإسعاف (' + pendingCnt + ')') : '🚑 الإسعاف';
 
         box.innerHTML = '';
+        if (provs.length) {
+          var pHead = document.createElement('p');
+          pHead.className = 'text-xs font-black text-[#0A4D68]';
+          pHead.textContent = '🪪 ملفات توثيق شركات وسائقي الإسعاف (' + provs.length + ')';
+          box.appendChild(pHead);
+          provs.forEach(function (pr) {
+            var pc = document.createElement('div');
+            pc.className = 'cg-card p-3.5 space-y-2 ' + (pr.verification_status === 'pending' ? 'border-amber-300 bg-amber-50/40' : '');
+            var pt = document.createElement('div');
+            pt.className = 'flex items-center justify-between gap-2';
+            var pn = document.createElement('span');
+            pn.className = 'text-xs font-black text-[#0A4D68]';
+            pn.textContent = '🚑 ' + (pr.full_name || pr.company_name || '') + ' (' + (pr.company_name || '') + ')';
+            var ps = document.createElement('span');
+            ps.className = 'rounded-full px-2 py-0.5 text-[10px] font-black ' + (pr.verification_status === 'approved' ? 'bg-emerald-100 text-emerald-900' : pr.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
+            ps.textContent = pr.verification_status === 'approved' ? '✓ مفعّل' : pr.verification_status === 'rejected' ? '✖️ مرفوض' : '⏳ بانتظار المراجعة';
+            pt.append(pn, ps);
+
+            var pm = document.createElement('p');
+            pm.className = 'text-[11px] font-bold text-[#334E63]';
+            pm.textContent = '📞 ' + (pr.phone || '') + ' • 🚘 لوحة: ' + (pr.plate_number || '—') + ' • 🪪 رخصة: ' + (pr.license_number || '—') + ' • 📍 ' + (pr.city || '');
+
+            var imgs = document.createElement('div');
+            imgs.className = 'grid grid-cols-4 gap-1.5';
+            [pr.vehicle_photo_1, pr.vehicle_photo_2, pr.vehicle_photo_3, pr.license_photo].forEach(function (src) {
+              if (!src) return;
+              var im = document.createElement('img');
+              im.src = src;
+              im.className = 'h-14 w-full rounded-lg object-cover border border-slate-200 cursor-pointer';
+              im.addEventListener('click', function () {
+                var w = window.open('', '_blank');
+                if (w) { w.document.write('<img src="' + src + '" style="max-width:100%;height:auto;" />'); }
+              });
+              imgs.appendChild(im);
+            });
+
+            var pActs = document.createElement('div');
+            pActs.className = 'flex gap-2';
+            if (pr.verification_status !== 'approved') {
+              var okB = document.createElement('button');
+              okB.type = 'button';
+              okB.className = 'rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white';
+              okB.textContent = '✓ تفعيل الحساب';
+              okB.addEventListener('click', async function () {
+                await S.client.from('ambulance_providers').update({ verification_status: 'approved', is_active: true, updated_at: new Date().toISOString() }).eq('id', pr.id);
+                renderAmbulanceTab();
+              });
+              pActs.appendChild(okB);
+            }
+            if (pr.verification_status !== 'rejected') {
+              var rejB = document.createElement('button');
+              rejB.type = 'button';
+              rejB.className = 'rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-black text-white';
+              rejB.textContent = '✖️ رفض / إيقاف';
+              rejB.addEventListener('click', async function () {
+                await S.client.from('ambulance_providers').update({ verification_status: 'rejected', is_active: false, updated_at: new Date().toISOString() }).eq('id', pr.id);
+                renderAmbulanceTab();
+              });
+              pActs.appendChild(rejB);
+            }
+
+            pc.append(pt, pm, imgs, pActs);
+            box.appendChild(pc);
+          });
+        }
+
+        var rHead = document.createElement('p');
+        rHead.className = 'text-xs font-black text-[#0A4D68] pt-2';
+        rHead.textContent = '🚨 طلبات النقل الواردة (' + list.length + ')';
+        box.appendChild(rHead);
+
         if (!list.length) {
-          box.innerHTML = '<div class="cg-card p-4 text-xs font-bold text-[#4A657A]">لا توجد طلبات سيارات إسعاف حالياً.</div>';
+          var empty = document.createElement('div');
+          empty.className = 'cg-card p-4 text-xs font-bold text-[#4A657A]';
+          empty.textContent = 'لا توجد طلبات سيارات إسعاف حالياً.';
+          box.appendChild(empty);
           return;
         }
         list.forEach(function (r) {

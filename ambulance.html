@@ -20,7 +20,7 @@
         <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-600 text-xl text-white">🚑</span>
         <div>
           <h1 class="text-base font-black text-[#0A4D68]">SOINSDAR — فضاء سيارات الإسعاف</h1>
-          <p class="text-[11px] font-bold text-[#4A657A]">استقبال طلبات النقل الطبي غير الحرج مجاناً</p>
+          <p class="text-[11px] font-bold text-[#4A657A]">تسجيل موثق لاستقبال طلبات النقل الطبي</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
@@ -33,34 +33,91 @@
   <main class="mx-auto max-w-xl p-4 space-y-4">
     <div id="ambToast" class="hidden rounded-2xl border border-[#0A4D68] bg-[#E8F4FD] px-4 py-2.5 text-xs font-black text-[#0A4D68]"></div>
 
-    <!-- شاشة تسجيل الدخول / إنشاء حساب مجاني -->
-    <section id="ambAuthSec" class="cg-card p-5 space-y-3">
-      <div class="flex rounded-2xl bg-[#F2F8FF] p-1 border border-[#CFE3F5]">
-        <button id="tabLogin" type="button" class="flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white">تسجيل الدخول</button>
-        <button id="tabSignup" type="button" class="flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]">إنشاء حساب مجاني</button>
+    <!-- 1) شاشة الدخول (Google أو الإيميل مثل المسن والممرض) -->
+    <section id="ambAuthSec" class="cg-card p-5 space-y-4">
+      <div class="text-center space-y-1">
+        <h2 class="text-lg font-black text-[#0A4D68]">تسجيل دخول شركة / سائق الإسعاف</h2>
+        <p class="text-xs font-bold text-[#4A657A]">سجّل مباشرة عبر الإيميل، ثم أكمل رقم السيارة و3 صور ورخصة الشركة لتفعيل الحساب</p>
       </div>
 
-      <div id="signupFields" class="hidden space-y-2.5">
-        <input id="provName" type="text" placeholder="🚑 اسم السائق أو شركة الإسعاف (مثال: إسعاف قابس)" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
-        <input id="provPhone" type="tel" placeholder="📞 رقم الهاتف للتنسيق المباشر" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
-        <input id="provCity" type="text" value="قابس" placeholder="📍 الولاية / المدينة" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+      <button id="ambGoogleBtn" type="button" class="tap-btn flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#C2DBF0] bg-white px-4 py-3 text-sm font-black text-[#0B2538] shadow-sm">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+        <span>المتابعة باستخدام Google (الإيميل)</span>
+      </button>
+
+      <div class="border-t border-[#E3EFFB] pt-3 space-y-3">
+        <div class="flex rounded-2xl bg-[#F2F8FF] p-1 border border-[#CFE3F5]">
+          <button id="tabLogin" type="button" class="flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white">تسجيل الدخول</button>
+          <button id="tabSignup" type="button" class="flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]">حساب جديد بالإيميل</button>
+        </div>
+        <input id="authEmail" type="email" placeholder="📧 البريد الإلكتروني" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+        <input id="authPass" type="password" placeholder="🔒 كلمة المرور (6 أحرف على الأقل)" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+        <button id="authSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">دخول إلى فضاء الإسعاف</button>
       </div>
-
-      <input id="authEmail" type="email" placeholder="📧 البريد الإلكتروني" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
-      <input id="authPass" type="password" placeholder="🔒 كلمة المرور (6 أحرف على الأقل)" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
-
-      <button id="authSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">دخول إلى فضاء الإسعاف</button>
-      <p class="text-center text-[11px] font-bold text-[#4A657A]">حساب مجاني 100% لشركات وسائقي سيارات الإسعاف الخاصة في تونس.</p>
     </section>
 
-    <!-- لوحة الطلبات -->
+    <!-- 2) شاشة استكمال التوثيق الإلزامية (الاسم واللقب + رقم السيارة + 3 صور + رقم ونسخة الرخصة) -->
+    <section id="ambVerifySec" class="hidden cg-card p-5 space-y-3.5">
+      <div class="space-y-1">
+        <h2 class="text-base font-black text-[#0A4D68]">📋 استكمال ملف التوثيق لتفعيل الحساب</h2>
+        <p id="verifyBanner" class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+          لا يكتمل التسجيل ولا تظهر الطلبات إلا بعد إدخال الاسم واللقب، رقم سيارة الإسعاف، 3 صور مختلفة للسيارة، ورقم ونسخة من رخصة شركة الإسعاف.
+        </p>
+      </div>
+
+      <div class="space-y-2.5">
+        <input id="vFullName" type="text" placeholder="👤 الاسم واللقب (إلزامي)" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+        <input id="vCompany" type="text" placeholder="🚑 اسم شركة الإسعاف" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="vPhone" type="tel" placeholder="📞 رقم الهاتف" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+          <input id="vCity" type="text" value="قابس" placeholder="📍 الولاية" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="vPlate" type="text" placeholder="🚘 رقم سيارة الإسعاف (اللوحة)" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+          <input id="vLicenseNum" type="text" placeholder="🪪 رقم رخصة شركة الإسعاف" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
+        </div>
+
+        <!-- 3 صور لسيارة الإسعاف -->
+        <div class="rounded-2xl border border-[#CFE3F5] bg-[#F8FBFF] p-3 space-y-2">
+          <p class="text-xs font-black text-[#0A4D68]">📸 أخذ 3 صور مختلفة لسيارة الإسعاف (إلزامي):</p>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <label class="tap-btn cursor-pointer rounded-xl border border-dashed border-[#0A4D68] bg-white p-2 text-[11px] font-black text-[#0A4D68]">
+              <span id="lblV1">1️⃣ أمام السيارة واللوحة</span>
+              <input id="inpV1" type="file" accept="image/*" capture="environment" class="hidden" />
+              <img id="prevV1" class="hidden mt-1.5 h-16 w-full rounded-lg object-cover" alt="" />
+            </label>
+            <label class="tap-btn cursor-pointer rounded-xl border border-dashed border-[#0A4D68] bg-white p-2 text-[11px] font-black text-[#0A4D68]">
+              <span id="lblV2">2️⃣ جانب السيارة</span>
+              <input id="inpV2" type="file" accept="image/*" capture="environment" class="hidden" />
+              <img id="prevV2" class="hidden mt-1.5 h-16 w-full rounded-lg object-cover" alt="" />
+            </label>
+            <label class="tap-btn cursor-pointer rounded-xl border border-dashed border-[#0A4D68] bg-white p-2 text-[11px] font-black text-[#0A4D68]">
+              <span id="lblV3">3️⃣ داخل السيارة والتجهيز</span>
+              <input id="inpV3" type="file" accept="image/*" capture="environment" class="hidden" />
+              <img id="prevV3" class="hidden mt-1.5 h-16 w-full rounded-lg object-cover" alt="" />
+            </label>
+          </div>
+        </div>
+
+        <!-- نسخة من رخصة شركة الإسعاف -->
+        <label class="tap-btn block cursor-pointer rounded-2xl border border-dashed border-rose-400 bg-rose-50/50 p-3 text-center text-xs font-black text-rose-950">
+          <span id="lblLic">📄 إرفاق صورة / نسخة من رخصة شركة الإسعاف (إلزامي)</span>
+          <input id="inpLic" type="file" accept="image/*" capture="environment" class="hidden" />
+          <img id="prevLic" class="hidden mx-auto mt-2 h-24 rounded-xl object-cover" alt="" />
+        </label>
+
+        <button id="saveVerifyBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3.5 text-sm font-black text-white shadow">✓ إرسال ملف التوثيق للمراجعة</button>
+      </div>
+    </section>
+
+    <!-- 3) لوحة الطلبات (تظهر فقط بعد الموافقة والتفعيل) -->
     <section id="ambDashSec" class="hidden space-y-3">
       <div class="cg-card p-3.5 flex items-center justify-between gap-2 bg-emerald-50/60 border-emerald-200">
         <div>
           <p id="provWelcome" class="text-sm font-black text-[#0A4D68]"></p>
           <p id="provMeta" class="text-[11px] font-bold text-[#4A657A]"></p>
         </div>
-        <span class="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-black text-white">متاح ✓</span>
+        <span class="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-black text-white">مفعّل ✓</span>
       </div>
 
       <div class="flex gap-2 rounded-2xl bg-white p-1.5 border border-[#CFE3F5]">
@@ -83,6 +140,7 @@
     var currentUser = null;
     var provider = null;
     var requests = [];
+    var photos = { v1: '', v2: '', v3: '', lic: '' };
 
     function toast(msg) {
       var el = $('ambToast');
@@ -92,9 +150,8 @@
     }
 
     function fmtDate(iso) {
-      try {
-        return new Date(iso).toLocaleString('ar-TN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-      } catch (_) { return String(iso || ''); }
+      try { return new Date(iso).toLocaleString('ar-TN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+      catch (_) { return String(iso || ''); }
     }
 
     function trType(t) {
@@ -103,31 +160,143 @@
       return '🛏️ مريض مستقر';
     }
 
+    function compressPhoto(file) {
+      return new Promise(function (resolve) {
+        if (!file) return resolve('');
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var img = new Image();
+          img.onload = function () {
+            var max = 900;
+            var w = img.width, h = img.height;
+            if (w > max || h > max) {
+              if (w > h) { h = Math.round(h * max / w); w = max; }
+              else { w = Math.round(w * max / h); h = max; }
+            }
+            var c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = function () { resolve(''); };
+          img.src = ev.target.result;
+        };
+        reader.onerror = function () { resolve(''); };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function bindPhotoInput(inpId, prevId, key) {
+      $(inpId).addEventListener('change', async function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var b64 = await compressPhoto(f);
+        if (b64) {
+          photos[key] = b64;
+          $(prevId).src = b64;
+          $(prevId).classList.remove('hidden');
+        }
+      });
+    }
+    bindPhotoInput('inpV1', 'prevV1', 'v1');
+    bindPhotoInput('inpV2', 'prevV2', 'v2');
+    bindPhotoInput('inpV3', 'prevV3', 'v3');
+    bindPhotoInput('inpLic', 'prevLic', 'lic');
+
     function setAuthMode(m) {
       mode = m;
       var isSig = m === 'signup';
-      $('signupFields').classList.toggle('hidden', !isSig);
       $('tabLogin').className = !isSig ? 'flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
       $('tabSignup').className = isSig ? 'flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
-      $('authSubmitBtn').textContent = isSig ? 'إنشاء حساب مجاني والدخول' : 'دخول إلى فضاء الإسعاف';
+      $('authSubmitBtn').textContent = isSig ? 'إنشاء حساب بالإيميل والمتابعة' : 'دخول إلى فضاء الإسعاف';
     }
-
     $('tabLogin').addEventListener('click', function () { setAuthMode('login'); });
     $('tabSignup').addEventListener('click', function () { setAuthMode('signup'); });
 
-    async function ensureProviderProfile() {
-      var res = await S.client.from('ambulance_providers').select('*').eq('user_id', currentUser.id).limit(1).maybeSingle();
-      if (res.data) { provider = res.data; return provider; }
-      var cName = String($('provName').value || '').trim() || (currentUser.email ? currentUser.email.split('@')[0] : 'سيارة إسعاف');
-      var cPhone = String($('provPhone').value || '').trim() || '—';
-      var cCity = String($('provCity').value || '').trim() || 'قابس';
-      var ins = await S.client.from('ambulance_providers').insert({
-        user_id: currentUser.id, company_name: cName, phone: cPhone, city: cCity, is_active: true
-      }).select().single();
-      if (ins.error) throw ins.error;
-      provider = ins.data;
-      return provider;
-    }
+    $('ambGoogleBtn').addEventListener('click', async function () {
+      try {
+        await S.client.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.href.split('#')[0] }
+        });
+      } catch (err) {
+        toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول عبر Google'));
+      }
+    });
+
+    $('authSubmitBtn').addEventListener('click', async function () {
+      var email = String($('authEmail').value || '').trim();
+      var pass = String($('authPass').value || '');
+      if (!email || pass.length < 6) { toast('⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.'); return; }
+      $('authSubmitBtn').disabled = true;
+      try {
+        if (mode === 'signup') {
+          var sRes = await S.client.auth.signUp({ email: email, password: pass });
+          if (sRes.error) throw sRes.error;
+          if (!sRes.data.session) {
+            toast('✓ تم إنشاء الحساب! أكّد بريدك ثم سجّل الدخول.');
+            setAuthMode('login');
+            $('authSubmitBtn').disabled = false;
+            return;
+          }
+          currentUser = sRes.data.user;
+        } else {
+          var lRes = await S.client.auth.signInWithPassword({ email: email, password: pass });
+          if (lRes.error) throw lRes.error;
+          currentUser = lRes.data.user;
+        }
+        await routeSession();
+      } catch (err) {
+        toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول'));
+      } finally {
+        $('authSubmitBtn').disabled = false;
+      }
+    });
+
+    $('saveVerifyBtn').addEventListener('click', async function () {
+      var fullName = String($('vFullName').value || '').trim();
+      var company = String($('vCompany').value || '').trim() || fullName;
+      var phone = String($('vPhone').value || '').trim();
+      var city = String($('vCity').value || '').trim() || 'قابس';
+      var plate = String($('vPlate').value || '').trim();
+      var licNum = String($('vLicenseNum').value || '').trim();
+
+      if (!fullName) { toast('⚠️ الاسم واللقب إجباري.'); return; }
+      if (!phone) { toast('⚠️ رقم الهاتف إجباري.'); return; }
+      if (!plate) { toast('⚠️ رقم سيارة الإسعاف إجباري.'); return; }
+      if (!licNum) { toast('⚠️ رقم رخصة شركة الإسعاف إجباري.'); return; }
+      if (!photos.v1 || !photos.v2 || !photos.v3) { toast('⚠️ يجب أخذ 3 صور مختلفة لسيارة الإسعاف.'); return; }
+      if (!photos.lic) { toast('⚠️ يجب إرفاق صورة/نسخة من رخصة شركة الإسعاف.'); return; }
+
+      $('saveVerifyBtn').disabled = true;
+      try {
+        var payload = {
+          user_id: currentUser.id,
+          full_name: fullName,
+          company_name: company,
+          phone: phone,
+          city: city,
+          plate_number: plate,
+          license_number: licNum,
+          vehicle_photo_1: photos.v1,
+          vehicle_photo_2: photos.v2,
+          vehicle_photo_3: photos.v3,
+          license_photo: photos.lic,
+          verification_status: 'pending',
+          is_active: false,
+          updated_at: new Date().toISOString()
+        };
+        var res = await S.client.from('ambulance_providers').upsert(payload, { onConflict: 'user_id' }).select().single();
+        if (res.error) throw res.error;
+        provider = res.data;
+        toast('✓ تم إرسال ملف التوثيق بنجاح! سيتم تفعيل حسابك فور مراجعته من إدارة التطبيق.');
+        await routeSession();
+      } catch (err) {
+        toast('⚠️ ' + ((err && err.message) || 'تعذر حفظ ملف التوثيق'));
+      } finally {
+        $('saveVerifyBtn').disabled = false;
+      }
+    });
 
     function renderRequests() {
       var pending = requests.filter(function (r) { return r.status === 'pending'; });
@@ -172,7 +341,6 @@
 
         var row = document.createElement('div');
         row.className = 'flex flex-wrap gap-2 pt-1';
-
         if (r.phone) {
           var tel = document.createElement('a');
           tel.href = 'tel:' + String(r.phone).replace(/\s+/g, '');
@@ -183,8 +351,7 @@
         if (r.pickup_lat && r.pickup_lng) {
           var map = document.createElement('a');
           map.href = 'https://maps.google.com/?q=' + r.pickup_lat + ',' + r.pickup_lng;
-          map.target = '_blank';
-          map.rel = 'noopener';
+          map.target = '_blank'; map.rel = 'noopener';
           map.className = 'tap-btn rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-900';
           map.textContent = '🗺️ الخريطة';
           row.appendChild(map);
@@ -200,12 +367,12 @@
             var up = await S.client.from('ambulance_requests').update({
               status: 'dispatched',
               provider_user_id: currentUser.id,
-              provider_name: provider.company_name,
+              provider_name: (provider.company_name || provider.full_name) + (provider.plate_number ? (' — ' + provider.plate_number) : ''),
               provider_phone: provider.phone,
               updated_at: new Date().toISOString()
             }).eq('id', r.id).eq('status', 'pending');
             if (up.error) { toast('⚠️ تعذر القبول: ' + up.error.message); acceptBtn.disabled = false; return; }
-            toast('✓ تم قبول الطلب وإشعار المريض بتوجيه السيارة!');
+            toast('✓ تم قبول الطلب وإشعار المريض!');
             activeView = 'mine';
             loadRequests();
           });
@@ -223,7 +390,6 @@
           });
           row.appendChild(doneBtn);
         }
-
         c.append(top, d1, d2, row);
         box.appendChild(c);
       });
@@ -231,55 +397,54 @@
 
     async function loadRequests() {
       var res = await S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(80);
-      if (res.error) { toast('⚠️ نفّذ ملف careguard_ambulance.sql في Supabase أولاً.'); return; }
-      requests = res.data || [];
-      renderRequests();
-    }
-
-    async function enterDashboard() {
-      await ensureProviderProfile();
-      $('ambAuthSec').classList.add('hidden');
-      $('ambDashSec').classList.remove('hidden');
-      $('ambRefreshBtn').classList.remove('hidden');
-      $('ambLogoutBtn').classList.remove('hidden');
-      $('provWelcome').textContent = '🚑 ' + (provider.company_name || '');
-      $('provMeta').textContent = '📞 ' + (provider.phone || '') + ' • 📍 ' + (provider.city || 'قابس');
-      await loadRequests();
-    }
-
-    $('authSubmitBtn').addEventListener('click', async function () {
-      var email = String($('authEmail').value || '').trim();
-      var pass = String($('authPass').value || '');
-      if (!email || pass.length < 6) { toast('⚠️ أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.'); return; }
-      $('authSubmitBtn').disabled = true;
-      try {
-        if (mode === 'signup') {
-          if (!String($('provName').value || '').trim() || !String($('provPhone').value || '').trim()) {
-            toast('⚠️ أدخل اسم الشركة/السائق ورقم الهاتف.');
-            $('authSubmitBtn').disabled = false;
-            return;
-          }
-          var sRes = await S.client.auth.signUp({ email: email, password: pass });
-          if (sRes.error) throw sRes.error;
-          if (!sRes.data.session) {
-            toast('✓ تم إنشاء الحساب! تأكد من بريدك أو سجّل الدخول.');
-            setAuthMode('login');
-            $('authSubmitBtn').disabled = false;
-            return;
-          }
-          currentUser = sRes.data.user;
-        } else {
-          var lRes = await S.client.auth.signInWithPassword({ email: email, password: pass });
-          if (lRes.error) throw lRes.error;
-          currentUser = lRes.data.user;
-        }
-        await enterDashboard();
-      } catch (err) {
-        toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول'));
-      } finally {
-        $('authSubmitBtn').disabled = false;
+      if (!res.error) {
+        requests = res.data || [];
+        renderRequests();
       }
-    });
+    }
+
+    async function routeSession() {
+      $('ambAuthSec').classList.add('hidden');
+      $('ambLogoutBtn').classList.remove('hidden');
+
+      var res = await S.client.from('ambulance_providers').select('*').eq('user_id', currentUser.id).limit(1).maybeSingle();
+      provider = res.data || null;
+
+      if (provider && provider.verification_status === 'approved' && provider.is_active) {
+        $('ambVerifySec').classList.add('hidden');
+        $('ambDashSec').classList.remove('hidden');
+        $('ambRefreshBtn').classList.remove('hidden');
+        $('provWelcome').textContent = '🚑 ' + (provider.company_name || provider.full_name) + (provider.plate_number ? (' (' + provider.plate_number + ')') : '');
+        $('provMeta').textContent = '👤 ' + (provider.full_name || '') + ' • 📞 ' + (provider.phone || '') + ' • 📍 ' + (provider.city || 'قابس');
+        await loadRequests();
+        return;
+      }
+
+      // إظهار شاشة التوثيق أو حالة الانتظار
+      $('ambDashSec').classList.add('hidden');
+      $('ambRefreshBtn').classList.add('hidden');
+      $('ambVerifySec').classList.remove('hidden');
+      if (provider) {
+        $('vFullName').value = provider.full_name || '';
+        $('vCompany').value = provider.company_name || '';
+        $('vPhone').value = provider.phone || '';
+        $('vCity').value = provider.city || 'قابس';
+        $('vPlate').value = provider.plate_number || '';
+        $('vLicenseNum').value = provider.license_number || '';
+        if (provider.vehicle_photo_1) { photos.v1 = provider.vehicle_photo_1; $('prevV1').src = photos.v1; $('prevV1').classList.remove('hidden'); }
+        if (provider.vehicle_photo_2) { photos.v2 = provider.vehicle_photo_2; $('prevV2').src = photos.v2; $('prevV2').classList.remove('hidden'); }
+        if (provider.vehicle_photo_3) { photos.v3 = provider.vehicle_photo_3; $('prevV3').src = photos.v3; $('prevV3').classList.remove('hidden'); }
+        if (provider.license_photo) { photos.lic = provider.license_photo; $('prevLic').src = photos.lic; $('prevLic').classList.remove('hidden'); }
+
+        if (provider.verification_status === 'pending') {
+          $('verifyBanner').className = 'text-xs font-black text-sky-900 bg-sky-50 border border-sky-200 rounded-xl p-3';
+          $('verifyBanner').textContent = '⏳ ملفك قيد المراجعة من إدارة التطبيق. سيتم تفعيل حسابك فور التثبت من اللوحة والصور والرخصة.';
+        } else if (provider.verification_status === 'rejected') {
+          $('verifyBanner').className = 'text-xs font-black text-rose-900 bg-rose-50 border border-rose-200 rounded-xl p-3';
+          $('verifyBanner').textContent = '❌ تم رفض التوثيق السابق. يرجى التأكد من وضوح الصور الثلاث ورخصة الشركة وإعادة الإرسال.';
+        }
+      }
+    }
 
     $('btnTabPending').addEventListener('click', function () { activeView = 'pending'; renderRequests(); });
     $('btnTabMine').addEventListener('click', function () { activeView = 'mine'; renderRequests(); });
@@ -293,9 +458,11 @@
       if (!S || !S.client) return;
       try {
         currentUser = await S.getSessionUser();
-        if (currentUser) await enterDashboard();
+        if (currentUser) await routeSession();
       } catch (_) {}
-      setInterval(function () { if (currentUser && provider) loadRequests(); }, 15000);
+      setInterval(function () {
+        if (currentUser && provider && provider.is_active && provider.verification_status === 'approved') loadRequests();
+      }, 15000);
     })();
   })();
   </script>
