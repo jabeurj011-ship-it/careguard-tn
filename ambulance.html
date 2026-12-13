@@ -48,7 +48,7 @@
       <button id="repSubmitBtn" type="button" class="tap-btn w-full rounded-xl bg-rose-600 py-3 text-xs font-black text-white">🚨 إرسال التبليغ للإدارة</button>
     </div>
   </div>
-  <div id="ambToast" class="hidden rounded-2xl border border-[#0A4D68] bg-[#E8F4FD] px-4 py-2.5 text-xs font-black text-[#0A4D68]"></div>
+  <div id="ambToast" class="hidden fixed top-4 left-4 right-4 z-[95] mx-auto max-w-md rounded-2xl border-2 border-[#0A4D68] bg-[#E8F4FD] px-4 py-3 text-xs font-black text-[#0A4D68] shadow-xl"></div>
 
     <!-- 1) شاشة الدخول -->
     <section id="ambAuthSec" class="cg-card p-5 space-y-4">
@@ -144,12 +144,43 @@
       <!-- شريط تنبيه قفل استقبال البلاغات عند وجود مهمة لم يُدخل كودها أو تقييمها -->
       <div id="ambLockBanner" class="hidden rounded-2xl border-2 border-rose-300 bg-rose-50 p-3 text-xs font-black text-rose-900"></div>
 
-      <div class="flex gap-2 rounded-2xl bg-white p-1.5 border border-[#CFE3F5]">
-        <button id="btnTabPending" type="button" class="flex-1 rounded-xl bg-rose-600 py-2 text-xs font-black text-white">🚨 طلبات جديدة (0)</button>
-        <button id="btnTabMine" type="button" class="flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]">📋 طلباتي (0)</button>
+      <div class="grid grid-cols-3 gap-1.5 rounded-2xl bg-white p-1.5 border border-[#CFE3F5]">
+        <button id="btnTabPending" type="button" class="rounded-xl bg-rose-600 py-2 text-xs font-black text-white">🚨 جديدة (0)</button>
+        <button id="btnTabMine" type="button" class="rounded-xl py-2 text-xs font-black text-[#334E63]">📋 طلباتي (0)</button>
+        <button id="btnTabSettings" type="button" class="rounded-xl py-2 text-xs font-black text-[#334E63]">⚙️ الإعدادات</button>
       </div>
 
       <div id="ambList" class="space-y-3"></div>
+      <div id="ambSettingsPanel" class="hidden space-y-3">
+        <div class="cg-card p-4 space-y-3">
+          <h3 class="text-sm font-black text-[#0A4D68]">🔔 إعدادات التنبيهات والرنين</h3>
+          <button id="setEnablePushBtn" type="button" class="tap-btn w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white">🔔 تفعيل / تحديث إشعارات الخلفية</button>
+          <button id="setTestRingBtn" type="button" class="tap-btn w-full rounded-xl border border-[#0A4D68] bg-[#E8F4FD] py-2.5 text-xs font-black text-[#0A4D68]">🔊 تجربة رنين البلاغات والاهتزاز</button>
+          <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-black text-[#0B2538]">
+            <span>🔊 تشغيل الرنين القوي عند وصول بلاغ</span>
+            <input id="setSoundChk" type="checkbox" class="h-4 w-4 accent-[#0A4D68]" checked />
+          </label>
+          <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-black text-[#0B2538]">
+            <span>📳 تفعيل الاهتزاز عند وصول بلاغ</span>
+            <input id="setVibrateChk" type="checkbox" class="h-4 w-4 accent-[#0A4D68]" checked />
+          </label>
+        </div>
+
+        <div class="cg-card p-4 space-y-2.5">
+          <h3 class="text-sm font-black text-[#0A4D68]">🚑 بيانات السائق والمركبة</h3>
+          <p id="setProvSummary" class="text-[11px] font-bold text-[#4A657A] leading-relaxed"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="setPhoneInp" type="tel" placeholder="📞 رقم الهاتف" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2 text-xs font-bold" />
+            <input id="setCityInp" type="text" placeholder="📍 الولاية" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2 text-xs font-bold" />
+          </div>
+          <button id="setSaveInfoBtn" type="button" class="tap-btn w-full rounded-xl bg-[#0A4D68] py-2.5 text-xs font-black text-white">💾 حفظ رقم الهاتف والولاية</button>
+        </div>
+
+        <div class="cg-card p-4 flex gap-2">
+          <a href="./index.html" class="tap-btn flex-1 rounded-xl border border-[#C2DBF0] bg-[#F2F8FF] py-2.5 text-center text-xs font-black text-[#0A4D68]">🏠 الرئيسية</a>
+          <button id="setLogoutBtn" type="button" class="tap-btn flex-1 rounded-xl border border-rose-300 bg-rose-50 py-2.5 text-xs font-black text-rose-900">🚪 تسجيل الخروج</button>
+        </div>
+      </div>
     </section>
 
     <!-- نافذة إدخال كود التنفيذ والتقييم لإتمام النقل -->
@@ -228,9 +259,9 @@
     }
 
     async function fireBackgroundAlert(req) {
-      try { if (navigator.vibrate) navigator.vibrate([600, 250, 600, 250, 700]); } catch (_) {}
+      try { if (localStorage.getItem('cg_amb_vibrate') !== '0' && navigator.vibrate) navigator.vibrate([600, 250, 600, 250, 700]); } catch (_) {}
       try {
-        if (S && typeof S.playStrongRingtone === 'function') {
+        if (localStorage.getItem('cg_amb_sound') !== '0' && S && typeof S.playStrongRingtone === 'function') {
           S.playStrongRingtone('loud_phone');
           setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 5000);
         }
@@ -292,7 +323,7 @@
         reader.onload = function (ev) {
           var img = new Image();
           img.onload = function () {
-            var max = 900, w = img.width, h = img.height;
+            var max = 680, w = img.width, h = img.height;
             if (w > max || h > max) {
               if (w > h) { h = Math.round(h * max / w); w = max; }
               else { w = Math.round(w * max / h); h = max; }
@@ -300,7 +331,7 @@
             var c = document.createElement('canvas');
             c.width = w; c.height = h;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
-            resolve(c.toDataURL('image/jpeg', 0.72));
+            resolve(c.toDataURL('image/jpeg', 0.60));
           };
           img.onerror = function () { resolve(''); };
           img.src = ev.target.result;
@@ -503,8 +534,8 @@
 
     function renderRequests() {
       var pending = requests.filter(function (r) { return r.status === 'pending'; });
-      var mine = requests.filter(function (r) { return r.provider_user_id === currentUser.id; });
-      $('btnTabPending').textContent = '🚨 طلبات جديدة (' + pending.length + ')';
+      var mine = requests.filter(function (r) { return r.provider_user_id === currentUser.id && r.status !== 'pending'; });
+      $('btnTabPending').textContent = '🚨 جديدة (' + pending.length + ')';
       $('btnTabMine').textContent = '📋 طلباتي (' + mine.length + ')';
 
       var blocker = getBlockingBlocker();
@@ -517,10 +548,26 @@
       }
 
       var isPend = activeView === 'pending';
-      $('btnTabPending').className = isPend ? 'flex-1 rounded-xl bg-rose-600 py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
-      $('btnTabMine').className = !isPend ? 'flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
+      var isMine = activeView === 'mine';
+      var isSet = activeView === 'settings';
+      $('btnTabPending').className = isPend ? 'rounded-xl bg-rose-600 py-2 text-xs font-black text-white' : 'rounded-xl py-2 text-xs font-black text-[#334E63]';
+      $('btnTabMine').className = isMine ? 'rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'rounded-xl py-2 text-xs font-black text-[#334E63]';
+      $('btnTabSettings').className = isSet ? 'rounded-xl bg-emerald-700 py-2 text-xs font-black text-white' : 'rounded-xl py-2 text-xs font-black text-[#334E63]';
 
       var box = $('ambList');
+      var setPanel = $('ambSettingsPanel');
+      if (isSet) {
+        box.classList.add('hidden');
+        setPanel.classList.remove('hidden');
+        if (provider) {
+          $('setProvSummary').textContent = 'الاسم: ' + (provider.full_name || '—') + ' • الشركة: ' + (provider.company_name || '—') + ' • اللوحة: ' + (provider.plate_number || '—') + ' • الرخصة: ' + (provider.license_number || '—');
+          if (!$('setPhoneInp').value) $('setPhoneInp').value = provider.phone || '';
+          if (!$('setCityInp').value) $('setCityInp').value = provider.city || 'قابس';
+        }
+        return;
+      }
+      setPanel.classList.add('hidden');
+      box.classList.remove('hidden');
       box.innerHTML = '';
       if (isPend && blocker) {
         box.innerHTML = '<div class="cg-card p-5 text-center space-y-2 border-amber-300 bg-amber-50/70"><p class="text-xs font-black text-amber-950">🔒 تم إخفاء الطلبات الجديدة وبياناتها حتى إتمام المهمة الحالية بإدخال كود التنفيذ والتقييم.</p><button type="button" id="goToMineBtn" class="tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-xs font-black text-white">📋 الانتقال إلى طلباتي</button></div>';
@@ -638,6 +685,11 @@
         S.client.from('ambulance_requests').select('*').eq('provider_user_id', currentUser.id).order('created_at', { ascending: false }).limit(50),
         S.client.from('ambulance_requests').select('id, status, transport_type, destination, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(30)
       ]);
+      if (resMine.error || resPend.error) {
+        var eMsg = (resMine.error && resMine.error.message) || (resPend.error && resPend.error.message) || 'خطأ في الاتصال';
+        toast('⚠️ تعذر تحديث الطلبات: ' + eMsg);
+        return false;
+      }
       if (!resMine.error && !resPend.error) {
         requests = [].concat(resPend.data || [], resMine.data || []);
         var pend = requests.filter(function (r) { return r.status === 'pending'; });
@@ -649,7 +701,9 @@
         knownPendingIds = new Set(pend.map(function (r) { return r.id; }));
         firstLoadDone = true;
         renderRequests();
+        return true;
       }
+      return false;
     }
 
     function subscribeRealtime() {
@@ -712,9 +766,78 @@
 
     $('btnTabPending').addEventListener('click', function () { activeView = 'pending'; renderRequests(); });
     $('btnTabMine').addEventListener('click', function () { activeView = 'mine'; renderRequests(); });
-    $('ambRefreshBtn').addEventListener('click', loadRequests);
+    $('btnTabSettings').addEventListener('click', function () { activeView = 'settings'; renderRequests(); });
+    $('setSoundChk').checked = localStorage.getItem('cg_amb_sound') !== '0';
+    $('setVibrateChk').checked = localStorage.getItem('cg_amb_vibrate') !== '0';
+    $('setSoundChk').addEventListener('change', function () {
+      localStorage.setItem('cg_amb_sound', $('setSoundChk').checked ? '1' : '0');
+      toast($('setSoundChk').checked ? '✓ تم تفعيل الرنين' : 'تم كتم الرنين');
+    });
+    $('setVibrateChk').addEventListener('change', function () {
+      localStorage.setItem('cg_amb_vibrate', $('setVibrateChk').checked ? '1' : '0');
+      toast($('setVibrateChk').checked ? '✓ تم تفعيل الاهتزاز' : 'تم إيقاف الاهتزاز');
+    });
+    $('setEnablePushBtn').addEventListener('click', function () {
+      if ($('ambBgAlertBtn')) $('ambBgAlertBtn').click();
+    });
+    $('setTestRingBtn').addEventListener('click', function () {
+      try { if (navigator.vibrate) navigator.vibrate([400, 200, 400]); } catch (_) {}
+      try {
+        if (S && typeof S.playStrongRingtone === 'function') {
+          S.playStrongRingtone('loud_phone');
+          setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 2500);
+        }
+      } catch (_) {}
+      toast('🔊 تم تشغيل رنين تجريبي');
+    });
+    $('setSaveInfoBtn').addEventListener('click', async function () {
+      if (!provider) return;
+      var newPh = String($('setPhoneInp').value || '').trim();
+      var newCt = String($('setCityInp').value || '').trim() || 'قابس';
+      if (!newPh) { toast('⚠️ أدخل رقم الهاتف'); return; }
+      $('setSaveInfoBtn').disabled = true;
+      try {
+        var up = await S.client.from('ambulance_providers').update({
+          phone: newPh, city: newCt, updated_at: new Date().toISOString()
+        }).eq('id', provider.id).select().single();
+        if (up.error) throw up.error;
+        provider = up.data;
+        $('provMeta').textContent = '👤 ' + (provider.full_name || '') + ' • 📞 ' + (provider.phone || '') + ' • 📍 ' + (provider.city || 'قابس');
+        toast('✓ تم تحديث بيانات التواصل');
+      } catch (err) {
+        toast('⚠️ ' + ((err && err.message) || 'تعذر الحفظ'));
+      } finally {
+        $('setSaveInfoBtn').disabled = false;
+      }
+    });
+    $('setLogoutBtn').addEventListener('click', async function () {
+      try { await S.client.auth.signOut(); } catch (_) {}
+      location.reload();
+    });
+    $('ambRefreshBtn').addEventListener('click', async function () {
+      var b = $('ambRefreshBtn');
+      b.disabled = true;
+      b.textContent = '⏳ جاري...';
+      try {
+        var ok = await loadRequests();
+        if (ok) {
+          b.textContent = '✓ تم التحديث';
+          toast('✓ تم تحديث الطلبات بنجاح');
+        } else {
+          b.textContent = '⚠️ حاول مجدداً';
+        }
+      } catch (err) {
+        b.textContent = '⚠️ خطأ';
+        toast('⚠️ تعذر التحديث: ' + ((err && err.message) || 'خطأ'));
+      } finally {
+        setTimeout(function () {
+          b.disabled = false;
+          b.textContent = '🔄 تحديث';
+        }, 1400);
+      }
+    });
     $('ambLogoutBtn').addEventListener('click', async function () {
-      await S.client.auth.signOut();
+      try { await S.client.auth.signOut(); } catch (_) {}
       location.reload();
     });
 

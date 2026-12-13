@@ -694,6 +694,29 @@
     }
   }
 
+
+  var _idleTimer = null;
+  document.addEventListener('visibilitychange', function () {
+    if (!state.S || !state.seniorId) return;
+    if (document.visibilityState === 'hidden') {
+      if (state.activeCallId) return;
+      if (_idleTimer) clearTimeout(_idleTimer);
+      _idleTimer = setTimeout(function () {
+        if (document.visibilityState === 'hidden' && !state.activeCallId && state.channel) {
+          try { state.S.client.removeChannel(state.channel); } catch (_) {}
+          state.channel = null;
+        }
+      }, 30000);
+    } else {
+      if (_idleTimer) { clearTimeout(_idleTimer); _idleTimer = null; }
+      if (!state.channel) {
+        try { subscribeVideoChannel(state.seniorId); } catch (_) {}
+      } else {
+        try { state.channel.send({ type: 'broadcast', event: 'vcall-ping', payload: { fromRole: state.myRole } }); } catch (_) {}
+      }
+    }
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { try { initVideoCall(); } catch (_) {} });
   } else {
