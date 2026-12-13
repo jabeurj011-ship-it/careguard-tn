@@ -191,7 +191,7 @@
           <button id="ambCloseCompBtn" type="button" class="rounded-xl px-3 py-1 text-lg font-black text-slate-600">✕</button>
         </div>
         <p class="text-xs font-bold text-[#4A657A]">أدخل كود التنفيذ (4 أرقام) الظاهر لدى المريض أو العائلة، مع تقييم المهمة لفتح استقبال بلاغ جديد:</p>
-        <input id="compPinInp" type="text" inputmode="numeric" maxlength="4" placeholder="🔐 كود التنفيذ (4 أرقام)" class="w-full rounded-xl border-2 border-[#0A4D68] bg-[#F8FBFF] px-3 py-3 text-center text-lg font-black tracking-widest" />
+        <input id="compPinInp" type="text" dir="ltr" inputmode="numeric" maxlength="8" placeholder="🔐 كود التنفيذ (4 أرقام)" class="w-full rounded-xl border-2 border-[#0A4D68] bg-[#F8FBFF] px-3 py-3 text-center text-lg font-black tracking-widest" />
         <div class="space-y-1">
           <p class="text-xs font-black text-[#0A4D68]">⭐ تقييم المهمة وحالة التسليم:</p>
           <div id="compStars" class="grid grid-cols-5 gap-1.5"></div>
@@ -453,10 +453,19 @@
     }
     $('ambCloseCompBtn').addEventListener('click', function () { $('ambCompleteModal').classList.add('hidden'); completingReq = null; });
 
+    function normalizePin(v) {
+      return String(v || '')
+        .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+        .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+        .replace(/\s+/g, '')
+        .trim();
+    }
+
     $('compSubmitBtn').addEventListener('click', async function () {
       if (!completingReq) return;
-      var entered = String($('compPinInp').value || '').trim();
-      if (completingReq.trip_pin && entered !== String(completingReq.trip_pin).trim()) {
+      var entered = normalizePin($('compPinInp').value);
+      var expectedPin = normalizePin(completingReq.trip_pin);
+      if (expectedPin && entered !== expectedPin) {
         toast('⚠️ كود التنفيذ غير صحيح! اطلب الكود (4 أرقام) من المريض أو العائلة.');
         return;
       }

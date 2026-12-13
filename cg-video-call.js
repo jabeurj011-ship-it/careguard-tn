@@ -5,7 +5,9 @@
   var ICE_SERVERS = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun3.l.google.com:19302' }
     ]
   };
 
@@ -400,13 +402,39 @@
       }
     });
 
-    ch.subscribe(function (status) {
-      if (status === 'SUBSCRIBED') {
-        try { ch.send({ type: 'broadcast', event: 'vcall-ping', payload: { fromRole: state.myRole } }); } catch (_) {}
-      }
-    });
     state.channel = ch;
+    await new Promise(function (resolve) {
+      var done = false;
+      var finish = function () { if (!done) { done = true; resolve(); } };
+      var t = setTimeout(finish, 4500);
+      ch.subscribe(function (status) {
+        if (status === 'SUBSCRIBED') {
+          clearTimeout(t);
+          try { ch.send({ type: 'broadcast', event: 'vcall-ping', payload: { fromRole: state.myRole } }); } catch (_) {}
+          finish();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          clearTimeout(t);
+          finish();
+        }
+      });
+    });
     return ch;
+  }
+
+  async function ensureSubscribedChannel() {
+    if (!state.S || !state.seniorId) return null;
+    if (state.channel && state.channel.state === 'joined') return state.channel;
+    if (state.channel && state.channel.state === 'joining') {
+      for (var i = 0; i < 15; i++) {
+        await new Promise(function (r) { setTimeout(r, 200); });
+        if (state.channel && state.channel.state === 'joined') return state.channel;
+      }
+    }
+    if (state.channel) {
+      try { state.S.client.removeChannel(state.channel); } catch (_) {}
+      state.channel = null;
+    }
+    return await subscribeVideoChannel(state.seniorId);
   }
 
   function showIncomingVideoModal(callerName) {
@@ -449,7 +477,9 @@
 
   async function answerIncomingVideo() {
     if (state.answering) return;
-    if (!state.pendingOffer || !state.channel) return;
+    if (!state.pendingOffer) return;
+    await ensureSubscribedChannel();
+    if (!state.channel) return;
     state.answering = true;
     stopRingtone();
     var m = ensureModal();
@@ -489,7 +519,13 @@
   }
 
   async function startOutgoingVideo(targetName) {
-    if (!state.channel || !state.seniorId) return;
+    if (!state.seniorId) {
+      try { await initVideoCall(); } catch (_) {}
+    }
+    if (!state.seniorId) {
+      alert(isFrLang() ? 'Aucun dossier senior lié pour cet appel vidéo.' : 'لا يوجد ملف مسنّ مرتبط لإجراء مكالمة الفيديو.');
+      return;
+    }
     if (state.activeCallId) endVideoCall(true);
 
     var m = ensureModal();
@@ -499,7 +535,7 @@
     state.pendingIce = [];
 
     m.title.textContent = '📹 ' + (targetName || 'SoinsDar');
-    m.status.textContent = fr ? '⏳ Préparation vidéo...' : '⏳ جاري فتح الكاميرا والاتصال...';
+    m.status.textContent = fr ? '⏳ Connexion et caméra...' : '⏳ جاري تجهيز الاتصال والكاميرا...';
     m.timer.classList.add('hidden');
     m.muteBtn.textContent = fr ? '🎤 Micro' : '🎤 المايك';
     m.camBtn.textContent = fr ? '📷 Caméra' : '📷 الكاميرا';
@@ -510,10 +546,9 @@
     startRingtone('outbound');
 
     try {
-      state.localStream = await Promise.race([
-        navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: 'user' } }),
-        new Promise(function (_, rej) { setTimeout(function () { rej(new Error('PERMISSION_TIMEOUT')); }, 10000); })
-      ]);
+      await ensureSubscribedChannel();
+      if (!state.channel) throw new Error('CHANNEL_UNAVAILABLE');
+      state.localStream = await acquireMediaStream();
       m.localVideo.srcObject = state.localStream;
       state.pc = createPeer(callId);
       state.localStream.getTracks().forEach(function (t) { state.pc.addTrack(t, state.localStream); });
@@ -709,11 +744,11 @@
       }, 30000);
     } else {
       if (_idleTimer) { clearTimeout(_idleTimer); _idleTimer = null; }
-      if (!state.channel) {
-        try { subscribeVideoChannel(state.seniorId); } catch (_) {}
-      } else {
-        try { state.channel.send({ type: 'broadcast', event: 'vcall-ping', payload: { fromRole: state.myRole } }); } catch (_) {}
-      }
+      ensureSubscribedChannel().then(function (ch) {
+        if (ch) {
+          try { ch.send({ type: 'broadcast', event: 'vcall-ping', payload: { fromRole: state.myRole } }); } catch (_) {}
+        }
+      }).catch(function () {});
     }
   });
 
