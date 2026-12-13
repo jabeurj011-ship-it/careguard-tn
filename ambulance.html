@@ -33,7 +33,7 @@
   <main class="mx-auto max-w-xl p-4 space-y-4">
     <div id="ambToast" class="hidden rounded-2xl border border-[#0A4D68] bg-[#E8F4FD] px-4 py-2.5 text-xs font-black text-[#0A4D68]"></div>
 
-    <!-- 1) شاشة الدخول (Google أو الإيميل مثل المسن والممرض) -->
+    <!-- 1) شاشة الدخول -->
     <section id="ambAuthSec" class="cg-card p-5 space-y-4">
       <div class="text-center space-y-1">
         <h2 class="text-lg font-black text-[#0A4D68]">تسجيل دخول شركة / سائق الإسعاف</h2>
@@ -56,12 +56,12 @@
       </div>
     </section>
 
-    <!-- 2) شاشة استكمال التوثيق الإلزامية (الاسم واللقب + رقم السيارة + 3 صور + رقم ونسخة الرخصة) -->
+    <!-- 2) شاشة استكمال التوثيق (حساب غير موثق محجوب عن الطلبات) -->
     <section id="ambVerifySec" class="hidden cg-card p-5 space-y-3.5">
       <div class="space-y-1">
         <h2 class="text-base font-black text-[#0A4D68]">📋 استكمال ملف التوثيق لتفعيل الحساب</h2>
         <p id="verifyBanner" class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
-          لا يكتمل التسجيل ولا تظهر الطلبات إلا بعد إدخال الاسم واللقب، رقم سيارة الإسعاف، 3 صور مختلفة للسيارة، ورقم ونسخة من رخصة شركة الإسعاف.
+          حساب غير موثق: لا يمكنك رؤية أو استقبال طلبات المرضى حتى إدخال الاسم واللقب، رقم سيارة الإسعاف، 3 صور مختلفة للسيارة، ورقم ونسخة من رخصة شركة الإسعاف وموافقة الإدارة.
         </p>
       </div>
 
@@ -77,40 +77,38 @@
           <input id="vLicenseNum" type="text" placeholder="🪪 رقم رخصة شركة الإسعاف" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-sm font-bold" />
         </div>
 
-        <!-- 3 صور لسيارة الإسعاف -->
         <div class="rounded-2xl border border-[#CFE3F5] bg-[#F8FBFF] p-3 space-y-2">
-          <p class="text-xs font-black text-[#0A4D68]">📸 أخذ 3 صور مختلفة لسيارة الإسعاف (إلزامي):</p>
+          <p class="text-xs font-black text-[#0A4D68]">📸 أخذ 3 صور مختلفة لسيارة الإسعاف:</p>
           <div class="grid grid-cols-3 gap-2 text-center">
             <label class="tap-btn cursor-pointer rounded-xl border border-dashed border-[#0A4D68] bg-white p-2 text-[11px] font-black text-[#0A4D68]">
-              <span id="lblV1">1️⃣ أمام السيارة واللوحة</span>
+              <span>1️⃣ أمام السيارة واللوحة</span>
               <input id="inpV1" type="file" accept="image/*" capture="environment" class="hidden" />
               <img id="prevV1" class="hidden mt-1.5 h-16 w-full rounded-lg object-cover" alt="" />
             </label>
             <label class="tap-btn cursor-pointer rounded-xl border border-dashed border-[#0A4D68] bg-white p-2 text-[11px] font-black text-[#0A4D68]">
-              <span id="lblV2">2️⃣ جانب السيارة</span>
+              <span>2️⃣ جانب السيارة</span>
               <input id="inpV2" type="file" accept="image/*" capture="environment" class="hidden" />
               <img id="prevV2" class="hidden mt-1.5 h-16 w-full rounded-lg object-cover" alt="" />
             </label>
             <label class="tap-btn cursor-pointer rounded-xl border border-dashed border-[#0A4D68] bg-white p-2 text-[11px] font-black text-[#0A4D68]">
-              <span id="lblV3">3️⃣ داخل السيارة والتجهيز</span>
+              <span>3️⃣ داخل السيارة والتجهيز</span>
               <input id="inpV3" type="file" accept="image/*" capture="environment" class="hidden" />
               <img id="prevV3" class="hidden mt-1.5 h-16 w-full rounded-lg object-cover" alt="" />
             </label>
           </div>
         </div>
 
-        <!-- نسخة من رخصة شركة الإسعاف -->
         <label class="tap-btn block cursor-pointer rounded-2xl border border-dashed border-rose-400 bg-rose-50/50 p-3 text-center text-xs font-black text-rose-950">
-          <span id="lblLic">📄 إرفاق صورة / نسخة من رخصة شركة الإسعاف (إلزامي)</span>
+          <span>📄 إرفاق صورة / نسخة من رخصة شركة الإسعاف</span>
           <input id="inpLic" type="file" accept="image/*" capture="environment" class="hidden" />
           <img id="prevLic" class="hidden mx-auto mt-2 h-24 rounded-xl object-cover" alt="" />
         </label>
 
-        <button id="saveVerifyBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3.5 text-sm font-black text-white shadow">✓ إرسال ملف التوثيق للمراجعة</button>
+        <button id="saveVerifyBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3.5 text-sm font-black text-white shadow">✓ حفظ وإرسال بيانات التوثيق</button>
       </div>
     </section>
 
-    <!-- 3) لوحة الطلبات (تظهر فقط بعد الموافقة والتفعيل) -->
+    <!-- 3) لوحة الطلبات (بعد التوثيق والموافقة فقط) -->
     <section id="ambDashSec" class="hidden space-y-3">
       <div class="cg-card p-3.5 flex items-center justify-between gap-2 bg-emerald-50/60 border-emerald-200">
         <div>
@@ -120,6 +118,15 @@
         <span class="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-black text-white">مفعّل ✓</span>
       </div>
 
+      <!-- زر تنبيهات الخلفية مثل فضاء الممرض -->
+      <button id="ambBgAlertBtn" type="button" class="tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-xs font-black text-amber-950 shadow-sm">
+        <span id="ambBgAlertLbl">🔔 تفعيل تنبيهات البلاغات في الخلفية (رنين وإشعار فوري)</span>
+        <span id="ambBgAlertState" class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-amber-900">اضغط للتفعيل</span>
+      </button>
+
+      <!-- شريط تنبيه قفل استقبال البلاغات عند وجود مهمة لم يُدخل كودها أو تقييمها -->
+      <div id="ambLockBanner" class="hidden rounded-2xl border-2 border-rose-300 bg-rose-50 p-3 text-xs font-black text-rose-900"></div>
+
       <div class="flex gap-2 rounded-2xl bg-white p-1.5 border border-[#CFE3F5]">
         <button id="btnTabPending" type="button" class="flex-1 rounded-xl bg-rose-600 py-2 text-xs font-black text-white">🚨 طلبات جديدة (0)</button>
         <button id="btnTabMine" type="button" class="flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]">📋 طلباتي (0)</button>
@@ -127,6 +134,23 @@
 
       <div id="ambList" class="space-y-3"></div>
     </section>
+
+    <!-- نافذة إدخال كود التنفيذ والتقييم لإتمام النقل -->
+    <div id="ambCompleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 p-4">
+      <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl border border-[#CFE3F5] space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-[#0A4D68]">🔐 تأكيد إتمام النقل والتقييم</h3>
+          <button id="ambCloseCompBtn" type="button" class="rounded-xl px-3 py-1 text-lg font-black text-slate-600">✕</button>
+        </div>
+        <p class="text-xs font-bold text-[#4A657A]">أدخل كود التنفيذ (4 أرقام) الظاهر لدى المريض أو العائلة، مع تقييم المهمة لفتح استقبال بلاغ جديد:</p>
+        <input id="compPinInp" type="text" inputmode="numeric" maxlength="4" placeholder="🔐 كود التنفيذ (4 أرقام)" class="w-full rounded-xl border-2 border-[#0A4D68] bg-[#F8FBFF] px-3 py-3 text-center text-lg font-black tracking-widest" />
+        <div class="space-y-1">
+          <p class="text-xs font-black text-[#0A4D68]">⭐ تقييم المهمة وحالة التسليم:</p>
+          <div id="compStars" class="grid grid-cols-5 gap-1.5"></div>
+        </div>
+        <button id="compSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-emerald-600 py-3 text-sm font-black text-white shadow">✓ تأكيد الكود والتقييم وإغلاق المهمة</button>
+      </div>
+    </div>
   </main>
 
   <script src="./shared.js?v=311"></script>
@@ -140,7 +164,12 @@
     var currentUser = null;
     var provider = null;
     var requests = [];
+    var knownPendingIds = new Set();
+    var firstLoadDone = false;
+    var rtChannel = null;
     var photos = { v1: '', v2: '', v3: '', lic: '' };
+    var completingReq = null;
+    var selectedDriverStars = 5;
 
     function toast(msg) {
       var el = $('ambToast');
@@ -160,6 +189,84 @@
       return '🛏️ مريض مستقر';
     }
 
+    // تسجيل Service Worker للتنبيهات في الخلفية
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    }
+
+    function syncBgAlertBtn(active) {
+      var st = $('ambBgAlertState');
+      var btn = $('ambBgAlertBtn');
+      if (!st || !btn) return;
+      if (active) {
+        st.textContent = 'مفعّل ✓';
+        st.className = 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-black text-white';
+        btn.className = 'tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-3 text-xs font-black text-emerald-950 shadow-sm';
+      } else {
+        st.textContent = 'اضغط للتفعيل';
+        st.className = 'rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-amber-900';
+        btn.className = 'tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-xs font-black text-amber-950 shadow-sm';
+      }
+    }
+
+    async function fireBackgroundAlert(req) {
+      try { if (navigator.vibrate) navigator.vibrate([600, 250, 600, 250, 700]); } catch (_) {}
+      try {
+        if (S && typeof S.playStrongRingtone === 'function') {
+          S.playStrongRingtone('loud_phone');
+          setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 5000);
+        }
+      } catch (_) {}
+
+      var title = '🚑 بلاغ سيارة إسعاف جديد!';
+      var body = (req.senior_name || 'مريض') + ' • ' + trType(req.transport_type) + ' • الوجهة: ' + (req.destination || '');
+      try {
+        if ('serviceWorker' in navigator) {
+          var reg = await navigator.serviceWorker.ready;
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, {
+              body: body,
+              icon: './icon-192.png',
+              badge: './icon-192.png',
+              tag: 'amb-req-' + req.id,
+              renotify: true,
+              requireInteraction: true,
+              vibrate: [600, 250, 600]
+            });
+            return;
+          }
+        }
+      } catch (_) {}
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, { body: body, icon: './icon-192.png' });
+        }
+      } catch (_) {}
+    }
+
+    if ($('ambBgAlertBtn')) {
+      syncBgAlertBtn(localStorage.getItem('cg_amb_alerts_on') === '1');
+      $('ambBgAlertBtn').addEventListener('click', async function () {
+        try {
+          if (S && typeof S.playStrongRingtone === 'function') {
+            S.playStrongRingtone('loud_phone');
+            setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 1800);
+          }
+        } catch (_) {}
+        try {
+          if ('Notification' in window && Notification.permission !== 'granted') {
+            await Notification.requestPermission();
+          }
+        } catch (_) {}
+        if (S && typeof S.toggleWebPush === 'function' && currentUser) {
+          try { await S.toggleWebPush(currentUser); } catch (_) {}
+        }
+        try { localStorage.setItem('cg_amb_alerts_on', '1'); } catch (_) {}
+        syncBgAlertBtn(true);
+        toast('✓ تم تفعيل تنبيهات البلاغات في الخلفية مع الرنين!');
+      });
+    }
+
     function compressPhoto(file) {
       return new Promise(function (resolve) {
         if (!file) return resolve('');
@@ -167,8 +274,7 @@
         reader.onload = function (ev) {
           var img = new Image();
           img.onload = function () {
-            var max = 900;
-            var w = img.width, h = img.height;
+            var max = 900, w = img.width, h = img.height;
             if (w > max || h > max) {
               if (w > h) { h = Math.round(h * max / w); w = max; }
               else { w = Math.round(w * max / h); h = max; }
@@ -191,11 +297,7 @@
         var f = e.target.files && e.target.files[0];
         if (!f) return;
         var b64 = await compressPhoto(f);
-        if (b64) {
-          photos[key] = b64;
-          $(prevId).src = b64;
-          $(prevId).classList.remove('hidden');
-        }
+        if (b64) { photos[key] = b64; $(prevId).src = b64; $(prevId).classList.remove('hidden'); }
       });
     }
     bindPhotoInput('inpV1', 'prevV1', 'v1');
@@ -218,15 +320,10 @@
         var redirectUrl = window.location.origin + window.location.pathname;
         var res = await S.client.auth.signInWithOAuth({
           provider: 'google',
-          options: {
-            redirectTo: redirectUrl,
-            queryParams: { prompt: 'select_account' }
-          }
+          options: { redirectTo: redirectUrl, queryParams: { prompt: 'select_account' } }
         });
         if (res && res.error) toast('⚠️ ' + res.error.message);
-      } catch (err) {
-        toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول عبر Google'));
-      }
+      } catch (err) { toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول عبر Google')); }
     });
 
     $('authSubmitBtn').addEventListener('click', async function () {
@@ -251,11 +348,8 @@
           currentUser = lRes.data.user;
         }
         await routeSession();
-      } catch (err) {
-        toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول'));
-      } finally {
-        $('authSubmitBtn').disabled = false;
-      }
+      } catch (err) { toast('⚠️ ' + ((err && err.message) || 'تعذر تسجيل الدخول')); }
+      finally { $('authSubmitBtn').disabled = false; }
     });
 
     $('saveVerifyBtn').addEventListener('click', async function () {
@@ -265,54 +359,100 @@
       var city = String($('vCity').value || '').trim() || 'قابس';
       var plate = String($('vPlate').value || '').trim();
       var licNum = String($('vLicenseNum').value || '').trim();
-
-      if (!fullName || !phone) {
-        toast('⚠️ أدخل الاسم واللقب ورقم الهاتف على الأقل لحفظ البيانات.');
-        return;
-      }
+      if (!fullName || !phone) { toast('⚠️ أدخل الاسم واللقب ورقم الهاتف على الأقل.'); return; }
 
       var isComplete = !!(plate && licNum && photos.v1 && photos.v2 && photos.v3 && photos.lic);
       var targetStatus = isComplete ? 'pending' : 'incomplete';
-
       $('saveVerifyBtn').disabled = true;
       try {
         var payload = {
-          user_id: currentUser.id,
-          full_name: fullName,
-          company_name: company,
-          phone: phone,
-          city: city,
-          plate_number: plate || null,
-          license_number: licNum || null,
-          vehicle_photo_1: photos.v1 || null,
-          vehicle_photo_2: photos.v2 || null,
-          vehicle_photo_3: photos.v3 || null,
-          license_photo: photos.lic || null,
-          verification_status: targetStatus,
-          is_active: false,
-          updated_at: new Date().toISOString()
+          user_id: currentUser.id, full_name: fullName, company_name: company, phone: phone, city: city,
+          plate_number: plate || null, license_number: licNum || null,
+          vehicle_photo_1: photos.v1 || null, vehicle_photo_2: photos.v2 || null, vehicle_photo_3: photos.v3 || null,
+          license_photo: photos.lic || null, verification_status: targetStatus, is_active: false, updated_at: new Date().toISOString()
         };
         var res = await S.client.from('ambulance_providers').upsert(payload, { onConflict: 'user_id' }).select().single();
         if (res.error) throw res.error;
         provider = res.data;
-        if (isComplete) {
-          toast('✓ تم حفظ بياناتك وإرسال ملف التوثيق! حسابك الآن بانتظار التفعيل من الإدارة.');
-        } else {
-          toast('✓ تم قبول وحفظ بياناتك كـ «حساب غير موثق». لا يمكنك رؤية أو استقبال الطلبات حتى إكمال الصور الثلاث والرخصة.');
-        }
+        toast(isComplete ? '✓ تم إرسال ملف التوثيق للمراجعة!' : '✓ تم حفظ بياناتك كـ «حساب غير موثق».');
         await routeSession();
+      } catch (err) { toast('⚠️ ' + ((err && err.message) || 'تعذر حفظ البيانات')); }
+      finally { $('saveVerifyBtn').disabled = false; }
+    });
+
+    function renderStarPicker() {
+      var box = $('compStars');
+      box.innerHTML = '';
+      for (var i = 1; i <= 5; i++) {
+        (function (val) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'rounded-xl py-2 text-xs font-black border ' + (selectedDriverStars >= val ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-slate-100 border-slate-200 text-slate-500');
+          b.textContent = val + ' ⭐';
+          b.addEventListener('click', function () { selectedDriverStars = val; renderStarPicker(); });
+          box.appendChild(b);
+        })(i);
+      }
+    }
+
+    function openCompleteModal(req) {
+      completingReq = req;
+      selectedDriverStars = 5;
+      $('compPinInp').value = '';
+      renderStarPicker();
+      $('ambCompleteModal').classList.remove('hidden');
+    }
+    $('ambCloseCompBtn').addEventListener('click', function () { $('ambCompleteModal').classList.add('hidden'); completingReq = null; });
+
+    $('compSubmitBtn').addEventListener('click', async function () {
+      if (!completingReq) return;
+      var entered = String($('compPinInp').value || '').trim();
+      if (completingReq.trip_pin && entered !== String(completingReq.trip_pin).trim()) {
+        toast('⚠️ كود التنفيذ غير صحيح! اطلب الكود (4 أرقام) من المريض أو العائلة.');
+        return;
+      }
+      $('compSubmitBtn').disabled = true;
+      try {
+        var up = await S.client.from('ambulance_requests').update({
+          status: 'completed',
+          driver_rating: selectedDriverStars,
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }).eq('id', completingReq.id);
+        if (up.error) throw up.error;
+        $('ambCompleteModal').classList.add('hidden');
+        completingReq = null;
+        toast('✓ تم تأكيد كود التنفيذ والتقييم! يمكنك الآن استقبال بلاغ جديد.');
+        await loadRequests();
       } catch (err) {
-        toast('⚠️ ' + ((err && err.message) || 'تعذر حفظ البيانات'));
+        toast('⚠️ ' + ((err && err.message) || 'تعذر تأكيد المهمة'));
       } finally {
-        $('saveVerifyBtn').disabled = false;
+        $('compSubmitBtn').disabled = false;
       }
     });
+
+    function getBlockingBlocker() {
+      var activeDisp = requests.find(function (r) { return r.provider_user_id === currentUser.id && r.status === 'dispatched'; });
+      if (activeDisp) return { type: 'pin', req: activeDisp };
+      var unratedComp = requests.find(function (r) { return r.provider_user_id === currentUser.id && r.status === 'completed' && !r.driver_rating; });
+      if (unratedComp) return { type: 'rating', req: unratedComp };
+      return null;
+    }
 
     function renderRequests() {
       var pending = requests.filter(function (r) { return r.status === 'pending'; });
       var mine = requests.filter(function (r) { return r.provider_user_id === currentUser.id; });
       $('btnTabPending').textContent = '🚨 طلبات جديدة (' + pending.length + ')';
       $('btnTabMine').textContent = '📋 طلباتي (' + mine.length + ')';
+
+      var blocker = getBlockingBlocker();
+      var lockEl = $('ambLockBanner');
+      if (blocker) {
+        lockEl.classList.remove('hidden');
+        lockEl.textContent = '🔒 لا يمكنك استقبال بلاغ جديد حتى إتمام المهمة الحالية بإدخال كود التنفيذ (4 أرقام) والتقييم من تبويب «📋 طلباتي».';
+      } else {
+        lockEl.classList.add('hidden');
+      }
 
       var isPend = activeView === 'pending';
       $('btnTabPending').className = isPend ? 'flex-1 rounded-xl bg-rose-600 py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
@@ -370,35 +510,41 @@
         if (r.status === 'pending') {
           var acceptBtn = document.createElement('button');
           acceptBtn.type = 'button';
-          acceptBtn.className = 'tap-btn flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-black text-white';
-          acceptBtn.textContent = '🚑 قبول وتوجيه السيارة';
-          acceptBtn.addEventListener('click', async function () {
+          if (blocker) {
             acceptBtn.disabled = true;
-            var up = await S.client.from('ambulance_requests').update({
-              status: 'dispatched',
-              provider_user_id: currentUser.id,
-              provider_name: (provider.company_name || provider.full_name) + (provider.plate_number ? (' — ' + provider.plate_number) : ''),
-              provider_phone: provider.phone,
-              updated_at: new Date().toISOString()
-            }).eq('id', r.id).eq('status', 'pending');
-            if (up.error) { toast('⚠️ تعذر القبول: ' + up.error.message); acceptBtn.disabled = false; return; }
-            toast('✓ تم قبول الطلب وإشعار المريض!');
-            activeView = 'mine';
-            loadRequests();
-          });
+            acceptBtn.className = 'flex-1 rounded-xl bg-slate-300 px-3 py-2 text-xs font-black text-slate-600 cursor-not-allowed';
+            acceptBtn.textContent = '🔒 أكمل المهمة الحالية أولاً';
+          } else {
+            acceptBtn.className = 'tap-btn flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-black text-white';
+            acceptBtn.textContent = '🚑 قبول وتوجيه السيارة';
+            acceptBtn.addEventListener('click', async function () {
+              acceptBtn.disabled = true;
+              var up = await S.client.from('ambulance_requests').update({
+                status: 'dispatched',
+                provider_user_id: currentUser.id,
+                provider_name: (provider.company_name || provider.full_name) + (provider.plate_number ? (' — ' + provider.plate_number) : ''),
+                provider_phone: provider.phone,
+                updated_at: new Date().toISOString()
+              }).eq('id', r.id).eq('status', 'pending');
+              if (up.error) { toast('⚠️ تعذر القبول: ' + up.error.message); acceptBtn.disabled = false; return; }
+              toast('✓ تم قبول الطلب! اطلب كود التنفيذ (4 أرقام) من المريض عند إتمام النقل.');
+              activeView = 'mine';
+              loadRequests();
+            });
+          }
           row.appendChild(acceptBtn);
-        } else if (r.status === 'dispatched') {
+        } else if (r.status === 'dispatched' || (r.status === 'completed' && !r.driver_rating)) {
           var doneBtn = document.createElement('button');
           doneBtn.type = 'button';
           doneBtn.className = 'tap-btn flex-1 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white';
-          doneBtn.textContent = '✓ تأكيد إتمام النقل';
-          doneBtn.addEventListener('click', async function () {
-            doneBtn.disabled = true;
-            await S.client.from('ambulance_requests').update({ status: 'completed', updated_at: new Date().toISOString() }).eq('id', r.id);
-            toast('✓ تم توثيق إتمام النقل.');
-            loadRequests();
-          });
+          doneBtn.textContent = '🔐 إدخال كود التنفيذ والتقييم';
+          doneBtn.addEventListener('click', function () { openCompleteModal(r); });
           row.appendChild(doneBtn);
+        } else if (r.status === 'completed') {
+          var doneNote = document.createElement('span');
+          doneNote.className = 'text-[11px] font-black text-emerald-700';
+          doneNote.textContent = '✓ مكتمل • تقييم السائق: ' + (r.driver_rating || 5) + '⭐' + (r.rating ? (' • تقييم المريض: ' + r.rating + '⭐') : '');
+          row.appendChild(doneNote);
         }
         c.append(top, d1, d2, row);
         box.appendChild(c);
@@ -409,8 +555,28 @@
       var res = await S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(80);
       if (!res.error) {
         requests = res.data || [];
+        var pend = requests.filter(function (r) { return r.status === 'pending'; });
+        if (firstLoadDone) {
+          pend.forEach(function (r) {
+            if (!knownPendingIds.has(r.id)) fireBackgroundAlert(r);
+          });
+        }
+        knownPendingIds = new Set(pend.map(function (r) { return r.id; }));
+        firstLoadDone = true;
         renderRequests();
       }
+    }
+
+    function subscribeRealtime() {
+      if (rtChannel || !S || !S.client) return;
+      rtChannel = S.client.channel('cg-amb-rt')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ambulance_requests' }, function (payload) {
+          if (payload && payload.eventType === 'INSERT' && payload.new && payload.new.status === 'pending') {
+            fireBackgroundAlert(payload.new);
+          }
+          loadRequests();
+        })
+        .subscribe();
     }
 
     async function routeSession() {
@@ -427,10 +593,10 @@
         $('provWelcome').textContent = '🚑 ' + (provider.company_name || provider.full_name) + (provider.plate_number ? (' (' + provider.plate_number + ')') : '');
         $('provMeta').textContent = '👤 ' + (provider.full_name || '') + ' • 📞 ' + (provider.phone || '') + ' • 📍 ' + (provider.city || 'قابس');
         await loadRequests();
+        subscribeRealtime();
         return;
       }
 
-      // إظهار شاشة التوثيق أو حالة الانتظار
       $('ambDashSec').classList.add('hidden');
       $('ambRefreshBtn').classList.add('hidden');
       $('ambVerifySec').classList.remove('hidden');
@@ -475,7 +641,7 @@
       } catch (_) {}
       setInterval(function () {
         if (currentUser && provider && provider.is_active && provider.verification_status === 'approved') loadRequests();
-      }, 15000);
+      }, 10000);
     })();
   })();
   </script>

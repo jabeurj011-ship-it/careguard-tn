@@ -286,6 +286,40 @@
             prov.textContent = (fr ? '🚑 Chauffeur / Société : ' : '🚑 المستجيب: ') + r.provider_name + (r.provider_phone ? (' (' + r.provider_phone + ')') : '');
             row.appendChild(prov);
           }
+          if (r.trip_pin && (r.status === 'pending' || r.status === 'dispatched')) {
+            var pinP = document.createElement('p');
+            pinP.className = 'rounded-lg bg-amber-50 border border-amber-200 px-2 py-1 text-[11px] font-black text-amber-950';
+            pinP.textContent = (fr ? '🔐 Code PIN (à donner au chauffeur) : ' : '🔐 كود التنفيذ (أعطه للسائق عند الوصول): ') + r.trip_pin;
+            row.appendChild(pinP);
+          }
+          if (r.status === 'completed') {
+            if (r.rating) {
+              var rated = document.createElement('p');
+              rated.className = 'text-[11px] font-black text-amber-700';
+              rated.textContent = (fr ? '⭐ Votre évaluation : ' : '⭐ تقييمك للخدمة: ') + r.rating + '/5';
+              row.appendChild(rated);
+            } else {
+              var rateBox = document.createElement('div');
+              rateBox.className = 'flex items-center gap-1 pt-1';
+              var rLbl = document.createElement('span');
+              rLbl.className = 'text-[11px] font-black text-[#0A4D68]';
+              rLbl.textContent = fr ? 'Évaluer :' : 'قيّم الخدمة:';
+              rateBox.appendChild(rLbl);
+              [1, 2, 3, 4, 5].forEach(function (stVal) {
+                var sb = document.createElement('button');
+                sb.type = 'button';
+                sb.className = 'rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-black text-amber-900';
+                sb.textContent = stVal + '⭐';
+                sb.addEventListener('click', async function () {
+                  await S.client.from('ambulance_requests').update({ rating: stVal }).eq('id', r.id);
+                  showMsg(fr ? '✓ Merci pour votre évaluation !' : '✓ شكراً لتقييمك!');
+                  loadHistory();
+                });
+                rateBox.appendChild(sb);
+              });
+              row.appendChild(rateBox);
+            }
+          }
           box.appendChild(row);
         });
       } catch (_) {}
@@ -352,6 +386,7 @@
           pickup_lng: coords.lng,
           destination: dest,
           notes: notes || null,
+          trip_pin: String(Math.floor(1000 + Math.random() * 9000)),
           status: 'pending'
         });
         if (ins.error) throw ins.error;
