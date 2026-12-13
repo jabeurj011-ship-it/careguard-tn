@@ -308,30 +308,40 @@
       try { new MutationObserver(syncF).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
     } else if (isSeniorPage()) {
       var tileNurse = document.getElementById('tileFindNurse');
-      if (tileNurse && !document.getElementById('cgSeniorKineBtn')) {
+      var secHome = document.getElementById('secHome');
+      if (tileNurse && secHome && !document.getElementById('cgSeniorKineBtn')) {
         var grid = tileNurse.parentNode;
         var sBtn = document.createElement('button');
         sBtn.id = 'cgSeniorKineBtn';
         sBtn.type = 'button';
-        sBtn.className = 'tap-btn flex flex-col justify-between rounded-3xl border-2 border-teal-300 bg-gradient-to-br from-teal-50 to-emerald-50 p-4 text-start shadow-sm';
+        sBtn.className = 'tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-teal-300 bg-gradient-to-r from-teal-50 to-emerald-50 px-4 py-3.5 text-start shadow-sm';
         sBtn.innerHTML =
-          '<div class="text-teal-700 text-3xl leading-none">🦵</div>' +
-          '<div class="flex items-end justify-between gap-1.5 pt-2">' +
+          '<div class="flex items-center gap-3 min-w-0">' +
+            '<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-teal-100 text-2xl">🦵</span>' +
             '<div class="min-w-0">' +
               '<h3 id="cgSeniorKineTitle" class="text-base font-black text-[#0A4D68]">علاج طبيعي (كيني)</h3>' +
-              '<p id="cgSeniorKineSub" class="text-xs font-extrabold text-[#334E63]">علاج طبيعي في البيت</p>' +
+              '<p id="cgSeniorKineSub" class="text-xs font-bold text-[#334E63] break-words">حصص علاج طبيعي وإعادة تأهيل في البيت</p>' +
             '</div>' +
-            '<span class="tile-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-200/80 text-xs font-black text-teal-900">←</span>' +
-          '</div>';
+          '</div>' +
+          '<span class="tile-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-200/80 text-xs font-black text-teal-900">←</span>';
         function syncS() {
           var t = document.getElementById('cgSeniorKineTitle');
           var sub = document.getElementById('cgSeniorKineSub');
-          if (t) t.textContent = isFr() ? 'Kinésithérapie' : 'علاج طبيعي (كيني)';
-          if (sub) sub.textContent = isFr() ? 'Rééducation à domicile' : 'علاج طبيعي في البيت';
+          if (t) t.textContent = isFr() ? 'Kinésithérapie à domicile' : 'علاج طبيعي (كيني)';
+          if (sub) sub.textContent = isFr() ? 'Séances de rééducation à domicile' : 'حصص علاج طبيعي وإعادة تأهيل في البيت';
         }
         syncS();
         sBtn.addEventListener('click', openKineModal);
-        grid.appendChild(sBtn);
+        var vid = document.getElementById('cgSeniorVideoCallBtn');
+        var eqB = document.getElementById('cgSeniorEqBtn');
+        var amb = document.getElementById('cgAmbLaunchBtn');
+        var refNode = (vid && vid.parentNode === secHome) ? vid
+          : (eqB && eqB.parentNode === secHome) ? eqB
+          : (amb && amb.parentNode === secHome) ? amb
+          : (grid && grid.parentNode === secHome) ? grid
+          : null;
+        if (refNode) secHome.insertBefore(sBtn, refNode.nextSibling);
+        else secHome.appendChild(sBtn);
         try { new MutationObserver(syncS).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
       }
     }
