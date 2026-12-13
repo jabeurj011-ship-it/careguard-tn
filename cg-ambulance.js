@@ -140,8 +140,13 @@
     emBtns.append(a190, a198);
     emBox.append(emTxt, emBtns);
 
+    var formLock = document.createElement('div');
+    formLock.id = 'cgAmbFormLock';
+    formLock.className = 'hidden rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-xs font-black text-amber-950 leading-relaxed';
+
     // Form fields
     var form = document.createElement('div');
+    form.id = 'cgAmbForm';
     form.className = 'space-y-2.5';
 
     var selType = document.createElement('select');
@@ -194,7 +199,7 @@
     histWrap.id = 'cgAmbHistory';
     histWrap.className = 'space-y-2 pt-2 border-t border-slate-200';
 
-    card.append(hdr, emBox, form, histWrap);
+    card.append(hdr, emBox, formLock, form, histWrap);
     ov.appendChild(card);
     document.body.appendChild(ov);
     return ov;
@@ -247,16 +252,91 @@
       document.getElementById('cgAmbSendBtn').textContent = fr ? '🚑 Envoyer la demande d\'ambulance' : '🚑 إرسال طلب سيارة الإسعاف';
     }
 
+    function findReqBlocker(list) {
+      return (list || []).find(function (r) {
+        if (r.status === 'pending' || r.status === 'dispatched') return true;
+        if ((r.status === 'completed' || r.status === 'cancelled') && !r.rating) return true;
+        return false;
+      }) || null;
+    }
+
+    async function fetchMyRequests() {
+      var q = S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(10);
+      if (ctx.seniorId) q = q.eq('senior_id', ctx.seniorId);
+      else q = q.eq('user_id', user.id);
+      var res = await q;
+      return res.data || [];
+    }
+
     async function loadHistory() {
       var box = document.getElementById('cgAmbHistory');
+      var formEl = document.getElementById('cgAmbForm');
+      var lockEl = document.getElementById('cgAmbFormLock');
       if (!box) return;
       var fr = isFr();
       try {
-        var q = S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(5);
-        if (ctx.seniorId) q = q.eq('senior_id', ctx.seniorId);
-        else q = q.eq('user_id', user.id);
-        var res = await q;
-        var list = res.data || [];
+        var list = await fetchMyRequests();
+        var blocker = findReqBlocker(list);
+        if (lockEl && formEl) {
+          if (blocker) {
+            formEl.classList.add('hidden');
+            lockEl.classList.remove('hidden');
+            lockEl.innerHTML = '';
+            var lockTxt = document.createElement('p');
+            lockEl.appendChild(lockTxt);
+            if (blocker.status === 'pending' || blocker.status === 'dispatched') {
+              lockTxt.textContent = fr
+                ? '🔒 Vous avez déjà une demande active. Annulez-la et évaluez-la pour en créer une nouvelle :'
+                : '🔒 لديك طلب إسعاف جارٍ حالياً. يمكنك إلغاؤه الآن ثم تقييمه لتسجيل طلب جديد:';
+              var quickCancel = document.createElement('button');
+              quickCancel.type = 'button';
+              quickCancel.className = 'tap-btn mt-2 w-full rounded-xl bg-rose-600 py-2.5 text-xs font-black text-white shadow-sm';
+              quickCancel.textContent = fr ? '✖️ Annuler la demande en cours' : '✖️ إلغاء الطلب الحالي';
+              quickCancel.addEventListener('click', async function () {
+                quickCancel.disabled = true;
+                var up = await S.client.from('ambulance_requests').update({
+                  status: 'cancelled',
+                  updated_at: new Date().toISOString()
+                }).eq('id', blocker.id);
+                if (up.error) {
+                  showMsg((fr ? '⚠️ Erreur: ' : '⚠️ تعذر الإلغاء: ') + up.error.message);
+                  quickCancel.disabled = false;
+                  return;
+                }
+                showMsg(fr ? '✓ Demande annulée. Évaluez-la maintenant pour débloquer un nouvel envoi.' : '✓ تم إلغاء الطلب. قيّمه الآن لفتح طلب جديد.');
+                await loadHistory();
+              });
+              lockEl.appendChild(quickCancel);
+            } else {
+              lockTxt.textContent = fr
+                ? '⭐ Évaluez votre dernière demande pour débloquer un nouvel envoi :'
+                : '⭐ قيّم طلبك السابق (المكتمل أو الملغى) الآن لفتح نموذج الطلب الجديد:';
+              var qRate = document.createElement('div');
+              qRate.className = 'flex flex-wrap gap-1.5 mt-2';
+              [1, 2, 3, 4, 5].forEach(function (stVal) {
+                var sb = document.createElement('button');
+                sb.type = 'button';
+                sb.className = 'tap-btn flex-1 rounded-xl border border-amber-400 bg-white py-2 text-xs font-black text-amber-900';
+                sb.textContent = stVal + '⭐';
+                sb.addEventListener('click', async function () {
+                  var upR = await S.client.from('ambulance_requests').update({
+                    rating: stVal,
+                    updated_at: new Date().toISOString()
+                  }).eq('id', blocker.id);
+                  if (upR.error) { showMsg((fr ? '⚠️ Erreur: ' : '⚠️ تعذر التقييم: ') + upR.error.message); return; }
+                  showMsg(fr ? '✓ Merci ! Vous pouvez maintenant envoyer une nouvelle demande.' : '✓ شكراً لتقييمك! يمكنك الآن إرسال طلب جديد.');
+                  await loadHistory();
+                });
+                qRate.appendChild(sb);
+              });
+              lockEl.appendChild(qRate);
+            }
+          } else {
+            lockEl.classList.add('hidden');
+            formEl.classList.remove('hidden');
+          }
+        }
+
         box.innerHTML = '';
         if (!list.length) return;
         var h = document.createElement('p');
@@ -265,7 +345,7 @@
         box.appendChild(h);
         list.forEach(function (r) {
           var row = document.createElement('div');
-          row.className = 'rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs space-y-1';
+          row.className = 'rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs space-y-1.5';
           var st = statusInfo(r.status);
           var top = document.createElement('div');
           top.className = 'flex items-center justify-between gap-2';
@@ -291,19 +371,39 @@
             pinP.className = 'rounded-lg bg-amber-50 border border-amber-200 px-2 py-1 text-[11px] font-black text-amber-950';
             pinP.textContent = (fr ? '🔐 Code PIN (à donner au chauffeur) : ' : '🔐 كود التنفيذ (أعطه للسائق عند الوصول): ') + r.trip_pin;
             row.appendChild(pinP);
+
+            var cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'tap-btn w-full rounded-xl border border-rose-300 bg-rose-50 py-1.5 text-[11px] font-black text-rose-800';
+            cancelBtn.textContent = fr ? '✖️ Annuler cette demande' : '✖️ إلغاء هذا الطلب';
+            cancelBtn.addEventListener('click', async function () {
+              cancelBtn.disabled = true;
+              var up = await S.client.from('ambulance_requests').update({
+                status: 'cancelled',
+                updated_at: new Date().toISOString()
+              }).eq('id', r.id);
+              if (up.error) {
+                showMsg((fr ? '⚠️ Erreur: ' : '⚠️ تعذر الإلغاء: ') + up.error.message);
+                cancelBtn.disabled = false;
+                return;
+              }
+              showMsg(fr ? '✓ Demande annulée. Veuillez l\'évaluer pour débloquer un nouvel envoi.' : '✓ تم إلغاء الطلب. يرجى تقييمه الآن لإتاحة طلب جديد.');
+              await loadHistory();
+            });
+            row.appendChild(cancelBtn);
           }
-          if (r.status === 'completed') {
+          if (r.status === 'completed' || r.status === 'cancelled') {
             if (r.rating) {
               var rated = document.createElement('p');
               rated.className = 'text-[11px] font-black text-amber-700';
-              rated.textContent = (fr ? '⭐ Votre évaluation : ' : '⭐ تقييمك للخدمة: ') + r.rating + '/5';
+              rated.textContent = (fr ? '⭐ Votre évaluation : ' : '⭐ تقييمك: ') + r.rating + '/5';
               row.appendChild(rated);
             } else {
               var rateBox = document.createElement('div');
-              rateBox.className = 'flex items-center gap-1 pt-1';
+              rateBox.className = 'flex flex-wrap items-center gap-1 pt-1';
               var rLbl = document.createElement('span');
               rLbl.className = 'text-[11px] font-black text-[#0A4D68]';
-              rLbl.textContent = fr ? 'Évaluer :' : 'قيّم الخدمة:';
+              rLbl.textContent = fr ? 'Évaluer (obligatoire) :' : 'التقييم (إلزامي لطلب جديد):';
               rateBox.appendChild(rLbl);
               [1, 2, 3, 4, 5].forEach(function (stVal) {
                 var sb = document.createElement('button');
@@ -311,9 +411,16 @@
                 sb.className = 'rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-black text-amber-900';
                 sb.textContent = stVal + '⭐';
                 sb.addEventListener('click', async function () {
-                  await S.client.from('ambulance_requests').update({ rating: stVal }).eq('id', r.id);
-                  showMsg(fr ? '✓ Merci pour votre évaluation !' : '✓ شكراً لتقييمك!');
-                  loadHistory();
+                  var upR = await S.client.from('ambulance_requests').update({
+                    rating: stVal,
+                    updated_at: new Date().toISOString()
+                  }).eq('id', r.id);
+                  if (upR.error) {
+                    showMsg((fr ? '⚠️ Erreur: ' : '⚠️ تعذر التقييم: ') + upR.error.message);
+                    return;
+                  }
+                  showMsg(fr ? '✓ Merci pour votre évaluation !' : '✓ شكراً لتقييمك! يمكنك الآن إرسال طلب جديد.');
+                  await loadHistory();
                 });
                 rateBox.appendChild(sb);
               });
@@ -372,6 +479,13 @@
       var btn = document.getElementById('cgAmbSendBtn');
       btn.disabled = true;
       try {
+        var existingList = await fetchMyRequests();
+        if (findReqBlocker(existingList)) {
+          showMsg(fr ? '🔒 Annulez et évaluez d\'abord votre demande précédente.' : '🔒 لا يمكن تسجيل طلبين معاً؛ يرجى إلغاء الطلب القديم وتقييمه أولاً.');
+          await loadHistory();
+          btn.disabled = false;
+          return;
+        }
         var ins = await S.client.from('ambulance_requests').insert({
           senior_id: ctx.seniorId,
           user_id: user.id,
@@ -480,14 +594,84 @@
       try {
         var provRes = await S.client.from('ambulance_providers').select('*').order('created_at', { ascending: false }).limit(50);
         var provs = (!provRes.error && provRes.data) ? provRes.data : [];
+        var repRes = await S.client.from('ambulance_false_reports').select('*').order('created_at', { ascending: false }).limit(50);
+        var falseReps = (!repRes.error && repRes.data) ? repRes.data : [];
         var res = await S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(100);
         if (res.error) throw res.error;
         var list = res.data || [];
         var pendingProv = provs.filter(function (p) { return p.verification_status === 'pending'; }).length;
-        var pendingCnt = list.filter(function (x) { return x.status === 'pending'; }).length + pendingProv;
+        var pendingRep = falseReps.filter(function (frp) { return frp.admin_status === 'pending'; }).length;
+        var pendingCnt = list.filter(function (x) { return x.status === 'pending'; }).length + pendingProv + pendingRep;
         tabBtn.textContent = pendingCnt > 0 ? ('🚑 الإسعاف (' + pendingCnt + ')') : '🚑 الإسعاف';
 
         box.innerHTML = '';
+
+        if (falseReps.length) {
+          var frHead = document.createElement('p');
+          frHead.className = 'text-xs font-black text-rose-800 pt-2';
+          frHead.textContent = '🚨 سجل البلاغات الكاذبة والمضللة (' + falseReps.length + ')';
+          box.appendChild(frHead);
+
+          var confirmedCounts = {};
+          falseReps.forEach(function (x) {
+            if (x.admin_status === 'confirmed') {
+              var k = x.reported_user_id || x.reported_phone || x.reported_name || '';
+              if (k) confirmedCounts[k] = (confirmedCounts[k] || 0) + 1;
+            }
+          });
+
+          falseReps.forEach(function (frp) {
+            var fc = document.createElement('div');
+            fc.className = 'cg-card p-3.5 space-y-1.5 border-rose-300 bg-rose-50/40';
+            var ft = document.createElement('div');
+            ft.className = 'flex items-center justify-between gap-2';
+            var fn = document.createElement('span');
+            fn.className = 'text-xs font-black text-rose-900';
+            var key = frp.reported_user_id || frp.reported_phone || frp.reported_name || '';
+            var cnt = confirmedCounts[key] || 0;
+            fn.textContent = '👤 ' + (frp.reported_name || 'مستخدم') + (cnt > 0 ? (' (مخالفات مثبتة: ' + cnt + ')') : '');
+            var fst = document.createElement('span');
+            fst.className = 'rounded-full px-2 py-0.5 text-[10px] font-black ' +
+              (frp.admin_status === 'confirmed' ? 'bg-rose-600 text-white' : frp.admin_status === 'dismissed' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-950');
+            fst.textContent = frp.admin_status === 'confirmed' ? '⚠️ مثبت في الإدارة' : frp.admin_status === 'dismissed' ? 'مرفوض' : '⏳ قيد المراجعة';
+            ft.append(fn, fst);
+
+            var fm = document.createElement('p');
+            fm.className = 'text-[11px] font-bold text-[#334E63]';
+            fm.textContent = '📞 ' + (frp.reported_phone || '—') + ' • السبب: ' + (frp.reason || '') + (frp.notes ? (' • 📝 ' + frp.notes) : '');
+            var fp = document.createElement('p');
+            fp.className = 'text-[10px] font-bold text-[#4A657A]';
+            fp.textContent = 'المبلّغ: ' + (frp.reporter_name || 'سائق') + ' • ' + fmtDate(frp.created_at);
+
+            var fActs = document.createElement('div');
+            fActs.className = 'flex gap-2 pt-1';
+            if (frp.admin_status !== 'confirmed') {
+              var cBtn = document.createElement('button');
+              cBtn.type = 'button';
+              cBtn.className = 'rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-black text-white';
+              cBtn.textContent = '⚠️ تثبيت البلاغ الكاذب في الإدارة';
+              cBtn.addEventListener('click', async function () {
+                await S.client.from('ambulance_false_reports').update({ admin_status: 'confirmed' }).eq('id', frp.id);
+                renderAmbulanceTab();
+              });
+              fActs.appendChild(cBtn);
+            }
+            if (frp.admin_status !== 'dismissed') {
+              var dBtn = document.createElement('button');
+              dBtn.type = 'button';
+              dBtn.className = 'rounded-xl bg-slate-200 px-3 py-1.5 text-[11px] font-black text-slate-800';
+              dBtn.textContent = '✖️ رفض';
+              dBtn.addEventListener('click', async function () {
+                await S.client.from('ambulance_false_reports').update({ admin_status: 'dismissed' }).eq('id', frp.id);
+                renderAmbulanceTab();
+              });
+              fActs.appendChild(dBtn);
+            }
+            fc.append(ft, fm, fp, fActs);
+            box.appendChild(fc);
+          });
+        }
+
         if (provs.length) {
           var pHead = document.createElement('p');
           pHead.className = 'text-xs font-black text-[#0A4D68]';
@@ -630,6 +814,27 @@
               renderAmbulanceTab();
             });
             actions.appendChild(doneBtn);
+          }
+          if (r.status !== 'cancelled') {
+            var admCancelBtn = document.createElement('button');
+            admCancelBtn.type = 'button';
+            admCancelBtn.className = 'rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-black text-white';
+            admCancelBtn.textContent = '✖️ إلغاء المهمة';
+            admCancelBtn.addEventListener('click', async function () {
+              admCancelBtn.disabled = true;
+              var up = await S.client.from('ambulance_requests').update({
+                status: 'cancelled',
+                updated_at: new Date().toISOString()
+              }).eq('id', r.id);
+              if (up.error) {
+                showMsg('⚠️ تعذر إلغاء المهمة: ' + up.error.message);
+                admCancelBtn.disabled = false;
+                return;
+              }
+              showMsg('✓ تم إلغاء مهمة الإسعاف من الإدارة.');
+              renderAmbulanceTab();
+            });
+            actions.appendChild(admCancelBtn);
           }
 
           c.append(top, info, addr, actions);

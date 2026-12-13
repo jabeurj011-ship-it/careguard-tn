@@ -1713,17 +1713,17 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
         pinP.textContent = active[0].status === 'accepted' ? (isFr ? `🔐 Code visite (${active[0].accepted_by_name || 'Infirmier'}) : ${active[0].visit_pin}` : `🔐 رمز تحقق الزيارة للممرض (${active[0].accepted_by_name || 'الممرض'}): ${active[0].visit_pin}`) : (isFr ? `🔐 Code de visite : ${active[0].visit_pin}` : `🔐 رمز تحقق الزيارة: ${active[0].visit_pin}`);
         st.appendChild(pinP);
       }
-      if (active[0].status !== 'accepted') {
-        const cBtn = document.createElement('button');
-        cBtn.type = 'button';
-        cBtn.className = 'mt-2 tap-btn rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-900';
-        cBtn.textContent = '✕ إلغاء الطلب الحالي الآن';
-        cBtn.addEventListener('click', async () => {
-          await S.client.from('nurse_visit_requests').update({ status: 'declined', senior_outcome: 'cancelled' }).eq('id', active[0].id);
-          st.textContent = '✓ تم إلغاء الطلب السابق. يمكنك الآن إرسال طلب جديد.';
-        });
-        st.appendChild(cBtn);
-      }
+      const cBtn = document.createElement('button');
+      cBtn.type = 'button';
+      cBtn.className = 'mt-2 w-full tap-btn rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-black text-rose-900';
+      cBtn.textContent = '✕ إلغاء الطلب الحالي الآن';
+      cBtn.addEventListener('click', async () => {
+        cBtn.disabled = true;
+        const { error: cErr } = await S.client.from('nurse_visit_requests').update({ status: 'declined', senior_outcome: 'cancelled' }).eq('id', active[0].id);
+        if (cErr) { cBtn.disabled = false; return alert('⚠️ تعذر الإلغاء: ' + cErr.message); }
+        st.textContent = '✓ تم إلغاء الطلب السابق. يمكنك الآن إرسال طلب جديد.';
+      });
+      st.appendChild(cBtn);
       return;
     }
     const compQ = sp
@@ -2317,7 +2317,7 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
 
 })();
 </script>
-<script src="./cg-video-call.js?v=3"></script>
-<script src="./cg-ambulance.js?v=2"></script>
+<script src="./cg-video-call.js?v=4"></script>
+<script src="./cg-ambulance.js?v=3"></script>
 </body>
 </html>

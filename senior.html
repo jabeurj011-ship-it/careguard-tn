@@ -2381,16 +2381,17 @@
     if (active && active[0]) {
       st.replaceChildren();
       st.appendChild(document.createTextNode('⚠️ لديك طلب نشط بالفعل. '));
-      if (active[0].status !== 'accepted') {
-        const cb = document.createElement('button'); cb.type = 'button';
-        cb.className = 'mt-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-black text-rose-900';
-        cb.textContent = '✕ إلغاء الطلب الحالي';
-        cb.addEventListener('click', async () => {
-          await S.client.from('nurse_visit_requests').update({ status: 'declined', senior_outcome: 'cancelled' }).eq('id', active[0].id);
-          st.textContent = '✓ تم إلغاء الطلب السابق، يمكنك الإرسال الآن.';
-        });
-        st.appendChild(cb);
-      }
+      const cb = document.createElement('button'); cb.type = 'button';
+      cb.className = 'mt-2 block w-full rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-black text-rose-900';
+      cb.textContent = '✕ إلغاء الطلب الحالي';
+      cb.addEventListener('click', async () => {
+        cb.disabled = true;
+        const { error: cErr } = await S.client.from('nurse_visit_requests').update({ status: 'declined', senior_outcome: 'cancelled' }).eq('id', active[0].id);
+        if (cErr) { cb.disabled = false; st.textContent = '⚠️ تعذر الإلغاء: ' + cErr.message; return; }
+        st.textContent = '✓ تم إلغاء الطلب السابق، يمكنك الإرسال الآن.';
+        try { loadVisitBanner(); loadMyReqs(); } catch (_) {}
+      });
+      st.appendChild(cb);
       return;
     }
     const { data: compRows } = await S.client
@@ -4414,7 +4415,7 @@
 <script src="./senior-care-bridge.js?v=3"></script>
 <script src="./senior-sos-triage.js?v=2"></script>
 <script src="./cg-live-call.js?v=2"></script>
-<script src="./cg-video-call.js?v=3"></script>
-<script src="./cg-ambulance.js?v=2"></script>
+<script src="./cg-video-call.js?v=4"></script>
+<script src="./cg-ambulance.js?v=3"></script>
 </body>
 </html>

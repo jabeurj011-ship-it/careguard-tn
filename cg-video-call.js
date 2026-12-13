@@ -40,6 +40,7 @@
     camOff: false,
     activeCallId: null,
     pendingOffer: null,
+    lastOfferPayload: null,
     pendingIce: [],
     modal: null
   };
@@ -285,6 +286,7 @@
     m.remoteVideo.srcObject = null;
     m.localVideo.srcObject = null;
     state.pendingOffer = null;
+    state.lastOfferPayload = null;
     state.pendingIce = [];
     state.activeCallId = null;
     state.micMuted = false;
@@ -390,7 +392,19 @@
       endVideoCall(false);
     });
 
-    ch.subscribe();
+    ch.on('broadcast', { event: 'vcall-ping' }, function (msg) {
+      var p = msg && msg.payload;
+      if (p && p.fromRole === state.myRole) return;
+      if (state.activeCallId && state.lastOfferPayload && state.channel) {
+        try { state.channel.send({ type: 'broadcast', event: 'vcall-offer', payload: state.lastOfferPayload }); } catch (_) {}
+      }
+    });
+
+    ch.subscribe(function (status) {
+      if (status === 'SUBSCRIBED') {
+        try { ch.send({ type: 'broadcast', event: 'vcall-ping', payload: { fromRole: state.myRole } }); } catch (_) {}
+      }
+    });
     state.channel = ch;
     return ch;
   }
@@ -511,12 +525,35 @@
         callerName: state.actorName || 'SoinsDar',
         fromRole: state.myRole
       };
+      state.lastOfferPayload = offerPayload;
       await state.channel.send({ type: 'broadcast', event: 'vcall-offer', payload: offerPayload });
+      try {
+        state.S.client.functions.invoke('notify-family-fcm', {
+          body: {
+            kind: 'video_call',
+            senior_id: state.seniorId,
+            from_role: state.myRole,
+            caller_name: state.actorName || state.seniorName || 'SoinsDar',
+            call_id: callId
+          }
+        }).catch(function () {});
+      } catch (_) {}
+      if (state.myRole === 'senior' && state.seniorId) {
+        try {
+          state.S.client.from('alerts').insert({
+            senior_id: state.seniorId,
+            alert_type: 'video_call',
+            severity: 'critical',
+            status: 'open',
+            message: '📹 مكالمة فيديو واردة من ' + (state.actorName || state.seniorName || 'المسنّ') + ' — افتح التطبيق الآن للرد'
+          }).then(function () {}, function () {});
+        } catch (_) {}
+      }
       if (state.offerRetryTimer) clearInterval(state.offerRetryTimer);
       var retries = 0;
       state.offerRetryTimer = setInterval(function () {
         retries += 1;
-        if (!state.activeCallId || state.activeCallId !== callId || !state.channel || retries > 8) {
+        if (!state.activeCallId || state.activeCallId !== callId || !state.channel || retries > 24) {
           clearInterval(state.offerRetryTimer); state.offerRetryTimer = null; return;
         }
         try { state.channel.send({ type: 'broadcast', event: 'vcall-offer', payload: offerPayload }); } catch (_) {}

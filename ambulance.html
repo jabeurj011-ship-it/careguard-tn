@@ -31,7 +31,24 @@
   </header>
 
   <main class="mx-auto max-w-xl p-4 space-y-4">
-    <div id="ambToast" class="hidden rounded-2xl border border-[#0A4D68] bg-[#E8F4FD] px-4 py-2.5 text-xs font-black text-[#0A4D68]"></div>
+    <div id="ambFalseReportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl space-y-3 border border-rose-200">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-rose-800">🚨 التبليغ عن بلاغ كاذب أو مضلل</h3>
+        <button id="ambCloseRepBtn" type="button" class="text-lg font-black text-slate-500">✕</button>
+      </div>
+      <p class="text-[11px] font-bold text-[#4A657A]">سيُرفع التبليغ لإدارة التطبيق لتسجيل المخالفة ومراجعة حساب المُرسِل.</p>
+      <select id="repReasonSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2.5 text-xs font-bold">
+        <option value="بلاغ كاذب / مزاح">بلاغ كاذب / مزاح</option>
+        <option value="رقم مغلق أو لا يرد">رقم مغلق أو لا يرد</option>
+        <option value="عنوان وهمي / موقع غير صحيح">عنوان وهمي / موقع غير صحيح</option>
+        <option value="تضليل في حالة المريض">تضليل في حالة المريض</option>
+      </select>
+      <textarea id="repNotesInp" rows="2" placeholder="تفاصيل إضافية (اختياري)..." class="w-full rounded-xl border border-[#C2DBF0] bg-[#F8FBFF] px-3 py-2 text-xs font-bold"></textarea>
+      <button id="repSubmitBtn" type="button" class="tap-btn w-full rounded-xl bg-rose-600 py-3 text-xs font-black text-white">🚨 إرسال التبليغ للإدارة</button>
+    </div>
+  </div>
+  <div id="ambToast" class="hidden rounded-2xl border border-[#0A4D68] bg-[#E8F4FD] px-4 py-2.5 text-xs font-black text-[#0A4D68]"></div>
 
     <!-- 1) شاشة الدخول -->
     <section id="ambAuthSec" class="cg-card p-5 space-y-4">
@@ -169,6 +186,7 @@
     var rtChannel = null;
     var photos = { v1: '', v2: '', v3: '', lic: '' };
     var completingReq = null;
+    var reportingReq = null;
     var selectedDriverStars = 5;
 
     function toast(msg) {
@@ -219,7 +237,7 @@
       } catch (_) {}
 
       var title = '🚑 بلاغ سيارة إسعاف جديد!';
-      var body = (req.senior_name || 'مريض') + ' • ' + trType(req.transport_type) + ' • الوجهة: ' + (req.destination || '');
+      var body = trType(req.transport_type) + (req.destination ? (' • الوجهة: ' + req.destination) : '') + ' — افتح التطبيق لقبول الطلب';
       try {
         if ('serviceWorker' in navigator) {
           var reg = await navigator.serviceWorker.ready;
@@ -431,6 +449,50 @@
       }
     });
 
+
+    function openFalseReportModal(req) {
+      reportingReq = req;
+      $('repNotesInp').value = '';
+      $('ambFalseReportModal').classList.remove('hidden');
+    }
+    $('ambCloseRepBtn').addEventListener('click', function () { $('ambFalseReportModal').classList.add('hidden'); reportingReq = null; });
+    $('repSubmitBtn').addEventListener('click', async function () {
+      if (!reportingReq) return;
+      $('repSubmitBtn').disabled = true;
+      try {
+        var reason = String($('repReasonSel').value || 'بلاغ كاذب / مزاح').trim();
+        var rNotes = String($('repNotesInp').value || '').trim();
+        var ins = await S.client.from('ambulance_false_reports').insert({
+          request_id: reportingReq.id,
+          reported_user_id: reportingReq.user_id || null,
+          senior_id: reportingReq.senior_id || null,
+          reporter_provider_id: currentUser.id,
+          reporter_name: (provider.company_name || provider.full_name || 'سائق') + (provider.plate_number ? (' (' + provider.plate_number + ')') : ''),
+          reported_name: reportingReq.senior_name || reportingReq.requester_name || 'مستخدم',
+          reported_phone: reportingReq.phone || null,
+          reason: reason,
+          notes: rNotes || null,
+          admin_status: 'pending'
+        });
+        if (ins.error) throw ins.error;
+        if (reportingReq.status === 'dispatched') {
+          await S.client.from('ambulance_requests').update({
+            status: 'cancelled',
+            driver_rating: 1,
+            updated_at: new Date().toISOString()
+          }).eq('id', reportingReq.id);
+        }
+        $('ambFalseReportModal').classList.add('hidden');
+        reportingReq = null;
+        toast('✓ تم تسجيل التبليغ وإرساله لإدارة التطبيق.');
+        await loadRequests();
+      } catch (err) {
+        toast('⚠️ ' + ((err && err.message) || 'تعذر إرسال التبليغ'));
+      } finally {
+        $('repSubmitBtn').disabled = false;
+      }
+    });
+
     function getBlockingBlocker() {
       var activeDisp = requests.find(function (r) { return r.provider_user_id === currentUser.id && r.status === 'dispatched'; });
       if (activeDisp) return { type: 'pin', req: activeDisp };
@@ -458,23 +520,31 @@
       $('btnTabPending').className = isPend ? 'flex-1 rounded-xl bg-rose-600 py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
       $('btnTabMine').className = !isPend ? 'flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'flex-1 rounded-xl py-2 text-xs font-black text-[#334E63]';
 
-      var list = isPend ? pending : mine;
       var box = $('ambList');
       box.innerHTML = '';
+      if (isPend && blocker) {
+        box.innerHTML = '<div class="cg-card p-5 text-center space-y-2 border-amber-300 bg-amber-50/70"><p class="text-xs font-black text-amber-950">🔒 تم إخفاء الطلبات الجديدة وبياناتها حتى إتمام المهمة الحالية بإدخال كود التنفيذ والتقييم.</p><button type="button" id="goToMineBtn" class="tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-xs font-black text-white">📋 الانتقال إلى طلباتي</button></div>';
+        var gBtn = $('goToMineBtn');
+        if (gBtn) gBtn.addEventListener('click', function () { activeView = 'mine'; renderRequests(); });
+        return;
+      }
+
+      var list = isPend ? pending : mine;
       if (!list.length) {
         box.innerHTML = '<div class="cg-card p-5 text-center text-xs font-bold text-[#4A657A]">لا توجد طلبات في هذا القسم حالياً.</div>';
         return;
       }
 
       list.forEach(function (r) {
+        var isPendingReq = r.status === 'pending';
         var c = document.createElement('div');
-        c.className = 'cg-card p-4 space-y-2 ' + (r.status === 'pending' ? 'border-rose-300 bg-rose-50/30' : '');
+        c.className = 'cg-card p-4 space-y-2 ' + (isPendingReq ? 'border-rose-300 bg-rose-50/30' : '');
 
         var top = document.createElement('div');
         top.className = 'flex items-center justify-between gap-2';
         var who = document.createElement('span');
         who.className = 'text-sm font-black text-[#0A4D68]';
-        who.textContent = '👴 ' + (r.senior_name || r.requester_name || 'مريض');
+        who.textContent = isPendingReq ? '🚑 طلب نقل طبي جديد' : ('👴 ' + (r.senior_name || r.requester_name || 'مريض'));
         var st = document.createElement('span');
         st.className = 'rounded-full px-2.5 py-0.5 text-[11px] font-black ' +
           (r.status === 'completed' ? 'bg-emerald-100 text-emerald-900' : r.status === 'dispatched' ? 'bg-sky-100 text-sky-900' : 'bg-amber-100 text-amber-950');
@@ -487,24 +557,28 @@
 
         var d2 = document.createElement('p');
         d2.className = 'text-[11px] font-bold text-[#4A657A]';
-        d2.textContent = '📍 الانطلاق: ' + (r.pickup_address || 'غير محدد') + (r.notes ? (' • 📝 ' + r.notes) : '') + ' • ' + fmtDate(r.created_at);
+        d2.textContent = isPendingReq
+          ? ('🕒 ' + fmtDate(r.created_at) + ' • 🔒 اسم المريض والهاتف والموقع تظهر فقط بعد القبول')
+          : ('📍 الانطلاق: ' + (r.pickup_address || 'غير محدد') + (r.notes ? (' • 📝 ' + r.notes) : '') + ' • ' + fmtDate(r.created_at));
 
         var row = document.createElement('div');
         row.className = 'flex flex-wrap gap-2 pt-1';
-        if (r.phone) {
-          var tel = document.createElement('a');
-          tel.href = 'tel:' + String(r.phone).replace(/\s+/g, '');
-          tel.className = 'tap-btn rounded-xl border border-[#B6D8F2] bg-white px-3 py-2 text-xs font-black text-[#0A4D68]';
-          tel.textContent = '📞 ' + r.phone;
-          row.appendChild(tel);
-        }
-        if (r.pickup_lat && r.pickup_lng) {
-          var map = document.createElement('a');
-          map.href = 'https://maps.google.com/?q=' + r.pickup_lat + ',' + r.pickup_lng;
-          map.target = '_blank'; map.rel = 'noopener';
-          map.className = 'tap-btn rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-900';
-          map.textContent = '🗺️ الخريطة';
-          row.appendChild(map);
+        if (!isPendingReq) {
+          if (r.phone) {
+            var tel = document.createElement('a');
+            tel.href = 'tel:' + String(r.phone).replace(/\s+/g, '');
+            tel.className = 'tap-btn rounded-xl border border-[#B6D8F2] bg-white px-3 py-2 text-xs font-black text-[#0A4D68]';
+            tel.textContent = '📞 ' + r.phone;
+            row.appendChild(tel);
+          }
+          if (r.pickup_lat && r.pickup_lng) {
+            var map = document.createElement('a');
+            map.href = 'https://maps.google.com/?q=' + r.pickup_lat + ',' + r.pickup_lng;
+            map.target = '_blank'; map.rel = 'noopener';
+            map.className = 'tap-btn rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-900';
+            map.textContent = '🗺️ الخريطة';
+            row.appendChild(map);
+          }
         }
 
         if (r.status === 'pending') {
@@ -546,15 +620,26 @@
           doneNote.textContent = '✓ مكتمل • تقييم السائق: ' + (r.driver_rating || 5) + '⭐' + (r.rating ? (' • تقييم المريض: ' + r.rating + '⭐') : '');
           row.appendChild(doneNote);
         }
+        if (!isPendingReq) {
+          var repBtn = document.createElement('button');
+          repBtn.type = 'button';
+          repBtn.className = 'tap-btn rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] font-black text-rose-800';
+          repBtn.textContent = '🚨 بلاغ كاذب / مضلل';
+          repBtn.addEventListener('click', function () { openFalseReportModal(r); });
+          row.appendChild(repBtn);
+        }
         c.append(top, d1, d2, row);
         box.appendChild(c);
       });
     }
 
     async function loadRequests() {
-      var res = await S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(80);
-      if (!res.error) {
-        requests = res.data || [];
+      var [resMine, resPend] = await Promise.all([
+        S.client.from('ambulance_requests').select('*').eq('provider_user_id', currentUser.id).order('created_at', { ascending: false }).limit(50),
+        S.client.from('ambulance_requests').select('id, status, transport_type, destination, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(30)
+      ]);
+      if (!resMine.error && !resPend.error) {
+        requests = [].concat(resPend.data || [], resMine.data || []);
         var pend = requests.filter(function (r) { return r.status === 'pending'; });
         if (firstLoadDone) {
           pend.forEach(function (r) {

@@ -980,21 +980,34 @@
         const relBtn = document.createElement('button');
         relBtn.type = 'button';
         relBtn.className = 'col-span-2 tap-btn rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-black text-amber-950';
-        relBtn.textContent = isFr ? '↩️ Se désister (pas d\'accord) — Rouvrir à un autre' : '↩️ اعتذار عن الزيارة (عدم اتفاق) — فتح لممرض آخر';
+        relBtn.textContent = isFr ? '↩️ Annuler et rouvrir aux autres infirmiers' : '↩️ إلغاء الطلب وكتابة السبب (إرجاع لبقية الممرضين)';
         relBtn.addEventListener('click', async () => {
           const reason = prompt(isFr
-            ? 'Motif du désistement (ex: désaccord sur le tarif ou l\'horaire) :'
-            : 'سبب الاعتذار (مثلاً: عدم الاتفاق على السعر أو التوقيت):',
-            isFr ? 'Désaccord sur les détails' : 'عدم الاتفاق على السعر أو التفاصيل');
+            ? 'Motif obligatoire de l\'annulation :'
+            : 'اكتب سبب إلغاء الطلب (إجباري — سيرجع الطلب لبقية الممرضين):');
           if (reason === null) return;
-          const cleanReason = reason.trim() || (isFr ? 'Désistement infirmier' : 'اعتذار الممرض');
+          const cleanReason = reason.trim();
+          if (cleanReason.length < 3) {
+            return alert(isFr ? '⚠️ Veuillez saisir le motif de l\'annulation.' : '⚠️ يرجى كتابة سبب الإلغاء أولاً.');
+          }
           relBtn.disabled = true;
-          const { data: relOk, error } = await S.client.rpc('release_accepted_visit_request', {
+          let { data: relOk, error } = await S.client.rpc('release_accepted_visit_request', {
             req_id: r.id,
             nurse_uid: user.id,
             reason: cleanReason
           });
-          if (error || !relOk) { relBtn.disabled = false; return alert('⚠️ ' + ((error && error.message) || 'تعذر إلغاء القبول')); }
+          if (error || !relOk) {
+            const fb = await S.client.from('nurse_visit_requests').update({
+              status: 'pending',
+              accepted_by_user_id: null,
+              accepted_by_name: null,
+              accepted_at: null
+            }).eq('id', r.id).eq('accepted_by_user_id', user.id).select('id');
+            if (fb.error || !fb.data || !fb.data.length) {
+              relBtn.disabled = false;
+              return alert('⚠️ ' + ((error && error.message) || (fb.error && fb.error.message) || 'تعذر إلغاء القبول'));
+            }
+          }
           if (r.senior_id) {
             try {
               await S.client.from('alerts').insert({
@@ -1018,7 +1031,47 @@
           await loadRequests();
           setSubTab('new');
         });
-        btns.append(doneBtn, noBtn, relBtn);
+                const falseRepBtn = document.createElement('button');
+        falseRepBtn.type = 'button';
+        falseRepBtn.className = 'col-span-2 tap-btn rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-black text-rose-800';
+        falseRepBtn.textContent = isFr ? '🚨 Signaler une fausse demande / non sérieuse' : '🚨 تبليغ: بلاغ كاذب أو غير جدي';
+        falseRepBtn.addEventListener('click', async () => {
+          const repReason = prompt(isFr
+            ? 'Motif du signalement (faux numéro, demande non sérieuse, adresse fictive...) :'
+            : 'اكتب سبب التبليغ (بلاغ كاذب، رقم لا يرد، طلب غير جدي...):',
+            isFr ? 'Demande non sérieuse' : 'بلاغ كاذب أو غير جدي');
+          if (repReason === null) return;
+          const cleanRep = repReason.trim() || (isFr ? 'Demande non sérieuse' : 'بلاغ كاذب أو غير جدي');
+          falseRepBtn.disabled = true;
+          try {
+            if (r.senior_id) {
+              await S.client.from('alerts').insert({
+                senior_id: r.senior_id,
+                alert_type: 'false_nurse_report',
+                severity: 'critical',
+                status: 'open',
+                message: isFr
+                  ? `🚨 Signalement infirmier (${r.accepted_by_name || myName}) : Fausse demande / non sérieuse (${cleanRep})`
+                  : `🚨 بلاغ كاذب/غير جدي مُسجّل من الممرض (${r.accepted_by_name || myName}) ضد ${r.requester_name || 'الطالب'}: ${cleanRep}`
+              });
+            }
+            await S.client.from('nurse_visit_requests').update({
+              status: 'declined',
+              nurse_outcome: 'not_completed'
+            }).eq('id', r.id);
+            const msgEl = $('reqStatusMsg');
+            if (msgEl) {
+              msgEl.classList.remove('hidden');
+              msgEl.textContent = isFr ? '🚨 Signalement enregistré auprès de l\'administration.' : '🚨 تم تسجيل البلاغ الكاذب وإرساله لإدارة التطبيق.';
+            }
+            await loadRequests();
+          } catch (err) {
+            falseRepBtn.disabled = false;
+            alert('⚠️ ' + ((err && err.message) || 'تعذر إرسال التبليغ'));
+          }
+        });
+
+        btns.append(doneBtn, noBtn, relBtn, falseRepBtn);
       } else {
         const st = document.createElement('span');
         st.className = 'text-[11px] font-black text-[#4A657A]';
