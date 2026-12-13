@@ -664,15 +664,8 @@
       startOutgoingVideo(fr ? 'Famille' : 'العائلة');
     });
 
-    var eqBtn = document.getElementById('cgSeniorEqBtn');
-    var ambBtn = document.getElementById('cgAmbLaunchBtn');
-    var tileNurse = document.getElementById('tileFindNurse');
-    var grid = tileNurse ? tileNurse.parentNode : null;
-    var refNode = (eqBtn && eqBtn.parentNode === secHome) ? eqBtn
-      : (ambBtn && ambBtn.parentNode === secHome) ? ambBtn
-      : (grid && grid.parentNode === secHome) ? grid
-      : null;
-    if (refNode) secHome.insertBefore(btn, refNode.nextSibling);
+    var voiceBtn = document.getElementById('srVoiceRingFamilyBtn');
+    if (voiceBtn && voiceBtn.parentNode === secHome) secHome.insertBefore(btn, voiceBtn.nextSibling);
     else secHome.appendChild(btn);
 
     try {

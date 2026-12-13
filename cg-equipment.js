@@ -390,36 +390,30 @@
       try { new MutationObserver(syncF).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
     } else if (isSeniorPage()) {
       var tileNurse = document.getElementById('tileFindNurse');
-      var secHome = document.getElementById('secHome');
-      if (tileNurse && secHome && !document.getElementById('cgSeniorEqBtn')) {
+      if (tileNurse && !document.getElementById('cgSeniorEqBtn')) {
         var grid = tileNurse.parentNode;
         var sBtn = document.createElement('button');
         sBtn.id = 'cgSeniorEqBtn';
         sBtn.type = 'button';
-        sBtn.className = 'tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-sky-300 bg-gradient-to-r from-sky-50 to-cyan-50 px-4 py-3.5 text-start shadow-sm';
+        sBtn.className = 'tap-btn flex flex-col justify-between rounded-[24px] border border-sky-200 bg-sky-50 p-4 text-start shadow-sm min-h-[136px]';
         sBtn.innerHTML =
-          '<div class="flex items-center gap-3 min-w-0">' +
-            '<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-2xl">🛏️</span>' +
+          '<div class="text-3xl leading-none">🛏️</div>' +
+          '<div class="flex items-end justify-between gap-1.5 pt-2">' +
             '<div class="min-w-0">' +
               '<h3 id="cgSeniorEqTitle" class="text-base font-black text-[#0A4D68]">كراء الأجهزة الطبية</h3>' +
-              '<p id="cgSeniorEqSub" class="text-xs font-bold text-[#334E63] break-words">أكسجين، أسرّة، كراسي متحركة ومستلزمات...</p>' +
+              '<p id="cgSeniorEqSub" class="text-xs font-bold text-[#334E63]">أكسجين، أسرّة، كراسي</p>' +
             '</div>' +
-          '</div>' +
-          '<span class="tile-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-200/80 text-xs font-black text-sky-900">←</span>';
+            '<span class="tile-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-200/80 text-xs font-black text-sky-900">←</span>' +
+          '</div>';
         function syncS() {
           var t = document.getElementById('cgSeniorEqTitle');
           var sub = document.getElementById('cgSeniorEqSub');
-          if (t) t.textContent = isFr() ? 'Location d’équipements médicaux' : 'كراء الأجهزة الطبية';
-          if (sub) sub.textContent = isFr() ? 'Oxygène, lits, fauteuils roulants...' : 'أكسجين، أسرّة، كراسي متحركة ومستلزمات...';
+          if (t) t.textContent = isFr() ? 'Équipement médical' : 'كراء الأجهزة الطبية';
+          if (sub) sub.textContent = isFr() ? 'Oxygène, lits, fauteuils' : 'أكسجين، أسرّة، كراسي';
         }
         syncS();
         sBtn.addEventListener('click', openEqModal);
-        var amb = document.getElementById('cgAmbLaunchBtn');
-        var refNode = (amb && amb.parentNode === secHome) ? amb : (grid && grid.parentNode === secHome ? grid : null);
-        if (refNode) secHome.insertBefore(sBtn, refNode.nextSibling);
-        else secHome.appendChild(sBtn);
-        var vid = document.getElementById('cgSeniorVideoCallBtn');
-        if (vid && vid.parentNode === secHome) secHome.insertBefore(vid, sBtn.nextSibling);
+        grid.appendChild(sBtn);
         try { new MutationObserver(syncS).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
       }
     }

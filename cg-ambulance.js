@@ -343,6 +343,15 @@
         h.className = 'text-xs font-black text-[#0A4D68]';
         h.textContent = fr ? '📋 Vos dernières demandes' : '📋 آخر طلبات الإسعاف';
         box.appendChild(h);
+        var pendIds = list.filter(function (r) { return r.status === 'pending'; }).map(function (r) { return r.id; });
+        var quotesByReq = {};
+        if (pendIds.length) {
+          var qRes = await S.client.from('ambulance_quotes').select('*').in('request_id', pendIds).order('created_at', { ascending: true });
+          (qRes.data || []).forEach(function (qt) {
+            if (!quotesByReq[qt.request_id]) quotesByReq[qt.request_id] = [];
+            quotesByReq[qt.request_id].push(qt);
+          });
+        }
         list.forEach(function (r) {
           var row = document.createElement('div');
           row.className = 'rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs space-y-1.5';
@@ -363,8 +372,53 @@
           if (r.provider_name) {
             var prov = document.createElement('p');
             prov.className = 'text-[11px] font-black text-emerald-800';
-            prov.textContent = (fr ? '🚑 Chauffeur / Société : ' : '🚑 المستجيب: ') + r.provider_name + (r.provider_phone ? (' (' + r.provider_phone + ')') : '');
+            prov.textContent = (fr ? '🚑 Ambulance choisie : ' : '🚑 الإسعاف المختار: ') + r.provider_name + (r.chosen_price ? (' — ' + r.chosen_price) : '') + (r.provider_phone ? (' (' + r.provider_phone + ')') : '');
             row.appendChild(prov);
+          }
+          if (r.status === 'pending') {
+            var qList = quotesByReq[r.id] || [];
+            var qWrap = document.createElement('div');
+            qWrap.className = 'space-y-1.5 pt-1';
+            if (!qList.length) {
+              var wQ = document.createElement('p');
+              wQ.className = 'text-[11px] font-bold text-amber-800';
+              wQ.textContent = fr ? '⏳ En attente des prix des ambulances...' : '⏳ بانتظار عروض الأسعار من سيارات الإسعاف...';
+              qWrap.appendChild(wQ);
+            } else {
+              var qHdr = document.createElement('p');
+              qHdr.className = 'text-[11px] font-black text-[#0A4D68]';
+              qHdr.textContent = fr ? ('💰 Devis reçus (' + qList.length + ') :') : ('💰 عروض الإسعاف الواردة (' + qList.length + ') — اختر الأنسب:');
+              qWrap.appendChild(qHdr);
+              qList.forEach(function (qt) {
+                var qCard = document.createElement('div');
+                qCard.className = 'rounded-xl border border-emerald-200 bg-white p-2 flex items-center justify-between gap-2';
+                var qInfo = document.createElement('div');
+                qInfo.className = 'min-w-0 flex-1';
+                qInfo.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">🚑 ' + qt.provider_name + ' — <span class="text-emerald-700">' + qt.price_dt + '</span></p><p class="text-[11px] font-bold text-slate-600">⏱️ ' + qt.eta_note + (qt.notes ? (' • ' + qt.notes) : '') + '</p>';
+                var pickB = document.createElement('button');
+                pickB.type = 'button';
+                pickB.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white shrink-0';
+                pickB.textContent = fr ? '✓ Choisir' : '✓ اختيار';
+                pickB.addEventListener('click', async function () {
+                  pickB.disabled = true;
+                  var up = await S.client.from('ambulance_requests').update({
+                    status: 'dispatched',
+                    provider_user_id: qt.provider_user_id,
+                    provider_name: qt.provider_name,
+                    provider_phone: qt.provider_phone || null,
+                    chosen_price: qt.price_dt + ' (' + qt.eta_note + ')',
+                    updated_at: new Date().toISOString()
+                  }).eq('id', r.id);
+                  if (up.error) { showMsg('⚠️ ' + up.error.message); pickB.disabled = false; return; }
+                  await S.client.from('ambulance_quotes').update({ status: 'chosen' }).eq('id', qt.id);
+                  showMsg(fr ? '✓ Ambulance choisie !' : '✓ تم اختيار سيارة الإسعاف! أظهر كود التنفيذ للسائق عند الوصول.');
+                  await loadHistory();
+                });
+                qCard.append(qInfo, pickB);
+                qWrap.appendChild(qCard);
+              });
+            }
+            row.appendChild(qWrap);
           }
           if (r.trip_pin && (r.status === 'pending' || r.status === 'dispatched')) {
             var pinP = document.createElement('p');
@@ -543,27 +597,32 @@
         var sBtn = document.createElement('button');
         sBtn.id = 'cgAmbLaunchBtn';
         sBtn.type = 'button';
-        sBtn.className = 'tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-rose-300 bg-rose-50 px-4 py-3.5 text-start shadow-sm';
+        sBtn.className = 'tap-btn flex flex-col justify-between rounded-[24px] border border-rose-200 bg-rose-50 p-4 text-start shadow-sm min-h-[136px]';
+        var topIc = document.createElement('div');
+        topIc.className = 'text-3xl leading-none';
+        topIc.textContent = '🚑';
+        var botRow = document.createElement('div');
+        botRow.className = 'flex items-end justify-between gap-1.5 pt-2';
         var txtWrap = document.createElement('div');
+        txtWrap.className = 'min-w-0';
         var h3 = document.createElement('h3');
         h3.className = 'text-base font-black text-rose-950';
         var sub = document.createElement('p');
-        sub.className = 'text-xs font-extrabold text-rose-800';
+        sub.className = 'text-xs font-bold text-rose-800';
         txtWrap.append(h3, sub);
         var arr = document.createElement('span');
-        arr.className = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-200 text-sm font-black text-rose-950';
-        arr.textContent = '🚑';
-        sBtn.append(txtWrap, arr);
+        arr.className = 'tile-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rose-200/80 text-xs font-black text-rose-900';
+        arr.textContent = '←';
+        botRow.append(txtWrap, arr);
+        sBtn.append(topIc, botRow);
         var syncS = function () {
           var fr = isFr();
-          h3.textContent = fr ? 'Demander une ambulance privée' : 'طلب سيارة إسعاف خاصة';
-          sub.textContent = fr ? 'Transfert patient (ou urgence 190 / 198)' : 'نقل مريض من المنزل للمصحة أو المستشفى';
+          h3.textContent = fr ? 'Ambulance privée' : 'سيارة إسعاف خاصة';
+          sub.textContent = fr ? 'Transport patient' : 'طلب نقل مريض';
         };
         syncS();
         sBtn.addEventListener('click', openModal);
-        if (grid && grid.parentNode) {
-          grid.parentNode.insertBefore(sBtn, grid.nextSibling);
-        }
+        if (grid) grid.appendChild(sBtn);
         try { new MutationObserver(syncS).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
       }
     }
