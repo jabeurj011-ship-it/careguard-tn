@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SOINSDAR — فضاء كراء الأجهزة الطبية</title>
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./shared.js"></script>
+</head>
+<body class="bg-[#F4F8FB] text-[#0B2538] min-h-screen pb-14">
+
+  <header class="sticky top-0 z-30 border-b border-[#CFE3F5] bg-white/95 backdrop-blur px-4 py-3 shadow-sm">
+    <div class="mx-auto flex max-w-xl items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="./logo-soinsdar.png" alt="SOINSDAR" class="h-10 w-10 rounded-xl border border-[#CFE3F5] bg-white object-contain p-0.5 shrink-0" />
+        <div class="min-w-0">
+          <h1 class="truncate text-sm font-black text-[#0A4D68]">🛏️ فضاء كراء الأجهزة الطبية</h1>
+          <p class="truncate text-[11px] font-bold text-[#4A657A]">أكسجين • أسرّة طبية • كراسي متحركة</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="eqRefreshBtn" type="button" class="hidden rounded-xl border border-[#CBD5E1] bg-slate-50 px-2.5 py-1.5 text-xs font-black text-[#0A4D68]">🔄 تحديث</button>
+        <a href="./index.html" class="rounded-xl border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-black text-[#0A4D68]">🏠</a>
+        <button id="eqLogoutBtn" type="button" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-800">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-xl px-4 pt-4 space-y-4">
+    <div id="eqToast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[95] w-[92%] max-w-md rounded-2xl border-2 border-[#0A4D68] bg-white px-4 py-3 text-xs font-black text-[#0A4D68] shadow-2xl"></div>
+
+    <!-- تسجيل الدخول / إنشاء حساب -->
+    <section id="eqAuthSec" class="cg-card p-5 space-y-3">
+      <div class="space-y-1">
+        <h2 class="text-base font-black text-[#0A4D68]">تسجيل دخول مزوّد الأجهزة الطبية</h2>
+        <p class="text-xs font-bold text-[#4A657A]">حساب مخصّص لمحلات وشركات كراء الأجهزة الطبية في قابس وتونس.</p>
+      </div>
+      <input id="eqEmail" type="email" dir="ltr" placeholder="البريد الإلكتروني" class="w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold" />
+      <input id="eqPass" type="password" dir="ltr" placeholder="كلمة المرور (6 أحرف فأكثر)" class="w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold" />
+      <div class="grid grid-cols-2 gap-2">
+        <button id="eqLoginBtn" type="button" class="tap-btn rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">دخول</button>
+        <button id="eqSignupBtn" type="button" class="tap-btn rounded-2xl border-2 border-[#0A4D68] bg-white py-3 text-sm font-black text-[#0A4D68]">حساب جديد</button>
+      </div>
+    </section>
+
+    <!-- التوثيق -->
+    <section id="eqVerifySec" class="hidden cg-card p-5 space-y-3">
+      <div id="eqVerifyBanner" class="text-xs font-black text-amber-950 bg-amber-50 border border-amber-200 rounded-xl p-3">
+        📋 أكمل بيانات المحل/الشركة لتوثيق حسابك واستقبال طلبات الكراء.
+      </div>
+      <input id="vFullName" type="text" placeholder="اسم المسؤول الكامل" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <input id="vCompany" type="text" placeholder="اسم المحل أو الشركة" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <input id="vPhone" type="tel" dir="ltr" placeholder="رقم الهاتف" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <input id="vCity" type="text" value="قابس" placeholder="المدينة / الولاية" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <input id="vLicNum" type="text" placeholder="المعرّف الجبائي أو رقم السجل" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+      <div class="space-y-1">
+        <label class="text-xs font-black text-[#0A4D68]">صورة واجهة المحل أو التجهيزات (اختياري)</label>
+        <input id="vPhotoInp" type="file" accept="image/*" class="w-full text-xs font-bold" />
+        <img id="prevStore" class="hidden h-28 rounded-xl border object-cover" alt="" />
+      </div>
+      <button id="vSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-emerald-600 py-3 text-sm font-black text-white shadow">إرسال ملف التوثيق</button>
+    </section>
+
+    <!-- لوحة مزوّد الأجهزة -->
+    <section id="eqDashSec" class="hidden space-y-3">
+      <div class="cg-card p-4 space-y-1">
+        <p id="provWelcome" class="text-sm font-black text-[#0A4D68]"></p>
+        <p id="provMeta" class="text-xs font-bold text-[#4A657A]"></p>
+      </div>
+
+      <div id="eqLockBanner" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-xs font-black text-amber-950"></div>
+
+      <div class="grid grid-cols-3 gap-2 rounded-2xl bg-white p-1.5 border border-[#CFE3F5]">
+        <button id="btnTabPending" type="button" class="rounded-xl bg-rose-600 py-2 text-xs font-black text-white">🚨 جديدة (0)</button>
+        <button id="btnTabMine" type="button" class="rounded-xl py-2 text-xs font-black text-[#334E63]">📋 طلباتي (0)</button>
+        <button id="btnTabSettings" type="button" class="rounded-xl py-2 text-xs font-black text-[#334E63]">⚙️ الإعدادات</button>
+      </div>
+
+      <div id="eqList" class="space-y-3"></div>
+
+      <div id="eqSettingsPanel" class="hidden cg-card p-4 space-y-3">
+        <h3 class="text-sm font-black text-[#0A4D68]">⚙️ إعدادات المزوّد</h3>
+        <p id="setProvSummary" class="text-xs font-bold text-[#4A657A]"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="setTestSoundBtn" type="button" class="tap-btn rounded-xl border border-sky-300 bg-sky-50 py-2.5 text-xs font-black text-sky-900">🔊 تجربة النغمة</button>
+          <button id="setToggleSoundBtn" type="button" class="tap-btn rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-black text-[#0A4D68]"></button>
+        </div>
+        <input id="setPhoneInp" type="tel" dir="ltr" placeholder="رقم الهاتف" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold" />
+        <input id="setCityInp" type="text" placeholder="المدينة" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold" />
+        <button id="setSaveBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white">حفظ التعديلات</button>
+      </div>
+    </section>
+
+    <!-- نافذة تقديم عرض السعر والمدة -->
+    <div id="eqQuoteModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/75 p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-white p-5 space-y-3 border-2 border-[#0A4D68] shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-[#0A4D68]">💰 تقديم عرض سعر ومدة</h3>
+          <button id="eqCloseQuoteBtn" type="button" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-black">✕</button>
+        </div>
+        <p class="text-xs font-bold text-[#4A657A]">سيظهر عرضك للمريض/العائلة للمقارنة، وإذا اختارك ستظهر لك بيانات التواصل والموقع.</p>
+        <input id="qPriceInp" type="text" placeholder="💰 السعر (مثلاً: 45 د.ت)" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+        <input id="qDurInp" type="text" placeholder="⏱️ المدة والتوصيل (مثلاً: أسبوع + توصيل مجاني)" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
+        <textarea id="qNotesInp" rows="2" placeholder="📝 ملاحظات إضافية (اختياري)..." class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs font-bold"></textarea>
+        <button id="qSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-emerald-600 py-3 text-sm font-black text-white shadow">✓ إرسال العرض للمريض</button>
+      </div>
+    </div>
+
+    <!-- نافذة كود التسليم والتقييم -->
+    <div id="eqCompleteModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/75 p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-white p-5 space-y-3 border-2 border-[#0A4D68] shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-[#0A4D68]">🔐 تأكيد التسليم والتقييم</h3>
+          <button id="eqCloseCompBtn" type="button" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-black">✕</button>
+        </div>
+        <p class="text-xs font-bold text-[#4A657A]">أدخل كود التسليم (4 أرقام) الظاهر لدى المريض أو العائلة، ثم قيّم الطلب:</p>
+        <input id="compPinInp" type="text" dir="ltr" inputmode="numeric" maxlength="8" placeholder="🔐 كود التسليم (4 أرقام)" class="w-full rounded-xl border-2 border-[#0A4D68] bg-[#F8FBFF] px-3 py-3 text-center text-lg font-black tracking-widest" />
+        <div id="starPicker" class="grid grid-cols-5 gap-1.5"></div>
+        <button id="compSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-emerald-600 py-3 text-sm font-black text-white shadow">✓ تأكيد التسليم والتقييم</button>
+      </div>
+    </div>
+
+    <!-- نافذة البلاغ الكاذب -->
+    <div id="eqFalseModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/75 p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-white p-5 space-y-3 border-2 border-rose-500 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-rose-800">🚨 تبليغ: طلب كاذب / غير جدي</h3>
+          <button id="eqCloseRepBtn" type="button" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-black">✕</button>
+        </div>
+        <select id="repReasonSel" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs font-bold">
+          <option value="بلاغ كاذب / مزاح">بلاغ كاذب / مزاح</option>
+          <option value="عنوان وهمي / موقع غير صحيح">عنوان وهمي / موقع غير صحيح</option>
+          <option value="رقم مغلق أو يرفض الاستلام">رقم مغلق أو يرفض الاستلام</option>
+        </select>
+        <textarea id="repNotesInp" rows="2" placeholder="ملاحظة إضافية..." class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs font-bold"></textarea>
+        <button id="repSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-rose-600 py-3 text-xs font-black text-white shadow">إرسال التبليغ للإدارة</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    var S = window.CG_SHARED;
+    var $ = function (id) { return document.getElementById(id); };
+    var currentUser = null, provider = null, requests = [], activeView = 'pending';
+    var storePhoto = '', completingReq = null, reportingReq = null, quotingReq = null, myQuotes = {}, selectedStars = 5;
+    var rtChannel = null, knownPendingIds = new Set(), firstLoadDone = false;
+
+    function toast(msg) {
+      var el = $('eqToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(function () { el.classList.add('hidden'); }, 4000);
+    }
+
+    function normalizePin(v) {
+      return String(v || '')
+        .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+        .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+        .replace(/\s+/g, '').trim();
+    }
+
+    function eqName(t) {
+      var map = {
+        oxygen_concentrator: '🫁 مكثّف / قارورة أكسجين',
+        hospital_bed: '🛏️ سرير طبي لكبار السن',
+        wheelchair: '♿ كرسي متحرك',
+        anti_bedsore_mattress: '🛌 مرتبة مضادة للتقرحات',
+        walker_crutches: '🦯 مشّاية / عكازات',
+        nebulizer: '💨 جهاز استنشاق',
+        other: '🧰 جهاز طبي آخر'
+      };
+      return map[t] || t || 'جهاز طبي';
+    }
+
+    function durName(d) {
+      return d === 'day' ? 'يومي' : d === 'week' ? 'أسبوعي' : d === 'month' ? 'شهري' : 'مفتوحة';
+    }
+
+    function compressPhoto(file, cb) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var max = 680, w = img.width, h = img.height;
+          if (w > max || h > max) {
+            if (w >= h) { h = Math.round(h * max / w); w = max; }
+            else { w = Math.round(w * max / h); h = max; }
+          }
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          cb(cv.toDataURL('image/jpeg', 0.60));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    $('vPhotoInp').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      compressPhoto(f, function (dataUrl) {
+        storePhoto = dataUrl;
+        $('prevStore').src = dataUrl;
+        $('prevStore').classList.remove('hidden');
+      });
+    });
+
+    function syncSoundBtn() {
+      var on = localStorage.getItem('cg_eq_sound') !== '0';
+      $('setToggleSoundBtn').textContent = on ? '🔔 الصوت: مفعّل' : '🔇 الصوت: مكتوم';
+    }
+    syncSoundBtn();
+    $('setToggleSoundBtn').addEventListener('click', function () {
+      var on = localStorage.getItem('cg_eq_sound') !== '0';
+      localStorage.setItem('cg_eq_sound', on ? '0' : '1');
+      syncSoundBtn();
+    });
+    $('setTestSoundBtn').addEventListener('click', function () {
+      try { if (S && S.playStrongRingtone) S.playStrongRingtone('loud_phone'); } catch (_) {}
+    });
+
+    $('eqLoginBtn').addEventListener('click', async function () {
+      var em = String($('eqEmail').value || '').trim(), pw = $('eqPass').value || '';
+      if (!em || !pw) return toast('أدخل البريد وكلمة المرور.');
+      var res = await S.client.auth.signInWithPassword({ email: em, password: pw });
+      if (res.error) return toast('⚠️ ' + res.error.message);
+      currentUser = res.data.user;
+      routeSession();
+    });
+
+    $('eqSignupBtn').addEventListener('click', async function () {
+      var em = String($('eqEmail').value || '').trim(), pw = $('eqPass').value || '';
+      if (!em || pw.length < 6) return toast('أدخل بريداً صحيحاً وكلمة مرور (6+ أحرف).');
+      var res = await S.client.auth.signUp({ email: em, password: pw });
+      if (res.error) return toast('⚠️ ' + res.error.message);
+      currentUser = res.data.user;
+      toast('✓ تم إنشاء الحساب! أكمل ملف التوثيق.');
+      routeSession();
+    });
+
+    $('eqLogoutBtn').addEventListener('click', async function () {
+      if (rtChannel) { try { S.client.removeChannel(rtChannel); } catch (_) {} rtChannel = null; }
+      await S.client.auth.signOut();
+      location.reload();
+    });
+
+    $('vSubmitBtn').addEventListener('click', async function () {
+      var fn = String($('vFullName').value || '').trim(), co = String($('vCompany').value || '').trim();
+      var ph = String($('vPhone').value || '').trim(), ct = String($('vCity').value || 'قابس').trim();
+      var ln = String($('vLicNum').value || '').trim();
+      if (!fn || !co || !ph) return toast('أدخل الاسم واسم المحل والهاتف.');
+      var up = await S.client.from('equipment_providers').upsert({
+        user_id: currentUser.id,
+        full_name: fn, company_name: co, phone: ph, city: ct,
+        license_number: ln || null, store_photo: storePhoto || null,
+        verification_status: 'pending', is_active: false, updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+      if (up.error) return toast('⚠️ ' + up.error.message);
+      toast('✓ تم إرسال التوثيق للمراجعة.');
+      routeSession();
+    });
+
+    $('setSaveBtn').addEventListener('click', async function () {
+      var ph = String($('setPhoneInp').value || '').trim(), ct = String($('setCityInp').value || 'قابس').trim();
+      if (!ph) return toast('أدخل رقم الهاتف.');
+      var up = await S.client.from('equipment_providers').update({ phone: ph, city: ct, updated_at: new Date().toISOString() }).eq('user_id', currentUser.id);
+      if (up.error) return toast('⚠️ ' + up.error.message);
+      toast('✓ تم حفظ الإعدادات.');
+      routeSession();
+    });
+
+    function renderStarPicker() {
+      var box = $('starPicker'); box.innerHTML = '';
+      for (var i = 1; i <= 5; i++) {
+        (function (val) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'rounded-xl py-2 text-xs font-black border ' + (selectedStars >= val ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-slate-100 border-slate-200 text-slate-500');
+          b.textContent = val + '⭐';
+          b.addEventListener('click', function () { selectedStars = val; renderStarPicker(); });
+          box.appendChild(b);
+        })(i);
+      }
+    }
+
+    $('eqCloseQuoteBtn').addEventListener('click', function () { $('eqQuoteModal').classList.add('hidden'); quotingReq = null; });
+    $('qSubmitBtn').addEventListener('click', async function () {
+      if (!quotingReq) return;
+      var pr = String($('qPriceInp').value || '').trim();
+      var du = String($('qDurInp').value || '').trim();
+      if (!pr || !du) return toast('أدخل السعر والمدة.');
+      $('qSubmitBtn').disabled = true;
+      try {
+        var up = await S.client.from('equipment_quotes').upsert({
+          request_id: quotingReq.id,
+          provider_user_id: currentUser.id,
+          provider_name: provider.company_name || provider.full_name || 'مزوّد',
+          provider_phone: provider.phone || null,
+          price_dt: pr,
+          duration_note: du,
+          notes: String($('qNotesInp').value || '').trim() || null,
+          status: 'pending'
+        }, { onConflict: 'request_id,provider_user_id' });
+        if (up.error) throw up.error;
+        $('eqQuoteModal').classList.add('hidden');
+        quotingReq = null;
+        toast('✓ تم إرسال عرض السعر للمريض! سيتم إشعارك إذا اختارك.');
+        await loadRequests();
+      } catch (e) { toast('⚠️ ' + ((e && e.message) || 'خطأ')); }
+      finally { $('qSubmitBtn').disabled = false; }
+    });
+
+    $('eqCloseCompBtn').addEventListener('click', function () { $('eqCompleteModal').classList.add('hidden'); completingReq = null; });
+    $('compSubmitBtn').addEventListener('click', async function () {
+      if (!completingReq) return;
+      var entered = normalizePin($('compPinInp').value);
+      var expected = normalizePin(completingReq.trip_pin);
+      if (expected && entered !== expected) return toast('⚠️ كود التسليم غير صحيح!');
+      $('compSubmitBtn').disabled = true;
+      try {
+        var up = await S.client.from('equipment_requests').update({
+          status: 'completed', driver_rating: selectedStars, completed_at: new Date().toISOString(), updated_at: new Date().toISOString()
+        }).eq('id', completingReq.id);
+        if (up.error) throw up.error;
+        $('eqCompleteModal').classList.add('hidden');
+        completingReq = null;
+        toast('✓ تم تأكيد التسليم والتقييم!');
+        await loadRequests();
+      } catch (e) { toast('⚠️ ' + ((e && e.message) || 'خطأ')); }
+      finally { $('compSubmitBtn').disabled = false; }
+    });
+
+    $('eqCloseRepBtn').addEventListener('click', function () { $('eqFalseModal').classList.add('hidden'); reportingReq = null; });
+    $('repSubmitBtn').addEventListener('click', async function () {
+      if (!reportingReq) return;
+      $('repSubmitBtn').disabled = true;
+      try {
+        var ins = await S.client.from('equipment_false_reports').insert({
+          request_id: reportingReq.id, reported_user_id: reportingReq.user_id || null,
+          senior_id: reportingReq.senior_id || null, reporter_provider_id: currentUser.id,
+          reporter_name: provider.company_name || provider.full_name || 'مزوّد',
+          reported_name: reportingReq.senior_name || reportingReq.requester_name || 'مستخدم',
+          reported_phone: reportingReq.phone || null,
+          reason: $('repReasonSel').value, notes: String($('repNotesInp').value || '').trim() || null
+        });
+        if (ins.error) throw ins.error;
+        await S.client.from('equipment_requests').update({ status: 'cancelled', driver_rating: 1, updated_at: new Date().toISOString() }).eq('id', reportingReq.id);
+        $('eqFalseModal').classList.add('hidden'); reportingReq = null;
+        toast('✓ تم إرسال التبليغ للإدارة.');
+        await loadRequests();
+      } catch (e) { toast('⚠️ ' + ((e && e.message) || 'خطأ')); }
+      finally { $('repSubmitBtn').disabled = false; }
+    });
+
+    function getBlocker() {
+      return requests.find(function (r) { return r.provider_user_id === currentUser.id && r.status === 'accepted'; }) || null;
+    }
+
+    function renderRequests() {
+      var pend = requests.filter(function (r) { return r.status === 'pending'; });
+      var mine = requests.filter(function (r) { return r.provider_user_id === currentUser.id && r.status !== 'pending'; });
+      $('btnTabPending').textContent = '🚨 جديدة (' + pend.length + ')';
+      $('btnTabMine').textContent = '📋 طلباتي (' + mine.length + ')';
+
+      var blocker = getBlocker();
+      if (blocker) {
+        $('eqLockBanner').classList.remove('hidden');
+        $('eqLockBanner').textContent = '🔒 أكمل تسليم الطلب الحالي بكود التسليم (4 أرقام) من «📋 طلباتي» قبل قبول طلب جديد.';
+      } else $('eqLockBanner').classList.add('hidden');
+
+      $('btnTabPending').className = activeView === 'pending' ? 'rounded-xl bg-rose-600 py-2 text-xs font-black text-white' : 'rounded-xl py-2 text-xs font-black text-[#334E63]';
+      $('btnTabMine').className = activeView === 'mine' ? 'rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white' : 'rounded-xl py-2 text-xs font-black text-[#334E63]';
+      $('btnTabSettings').className = activeView === 'settings' ? 'rounded-xl bg-emerald-700 py-2 text-xs font-black text-white' : 'rounded-xl py-2 text-xs font-black text-[#334E63]';
+
+      if (activeView === 'settings') {
+        $('eqList').classList.add('hidden');
+        $('eqSettingsPanel').classList.remove('hidden');
+        if (provider) {
+          $('setProvSummary').textContent = (provider.company_name || '') + ' • ' + (provider.full_name || '');
+          if (!$('setPhoneInp').value) $('setPhoneInp').value = provider.phone || '';
+          if (!$('setCityInp').value) $('setCityInp').value = provider.city || 'قابس';
+        }
+        return;
+      }
+      $('eqSettingsPanel').classList.add('hidden');
+      $('eqList').classList.remove('hidden');
+      $('eqList').innerHTML = '';
+
+      if (activeView === 'pending' && blocker) {
+        $('eqList').innerHTML = '<div class="cg-card p-5 text-center text-xs font-black text-amber-950 bg-amber-50">🔒 تم إخفاء الطلبات الجديدة حتى إتمام الطلب الحالي من «طلباتي».</div>';
+        return;
+      }
+
+      var list = activeView === 'pending' ? pend : mine;
+      if (!list.length) {
+        $('eqList').innerHTML = '<div class="cg-card p-5 text-center text-xs font-bold text-[#4A657A]">لا توجد طلبات هنا حالياً.</div>';
+        return;
+      }
+
+      list.forEach(function (r) {
+        var isP = r.status === 'pending';
+        var c = document.createElement('div');
+        c.className = 'cg-card p-4 space-y-2';
+        var p1 = document.createElement('p');
+        p1.className = 'text-sm font-black text-[#0A4D68]';
+        p1.textContent = isP ? '🛏️ طلب كراء جهاز طبي جديد' : ('👤 ' + (r.senior_name || r.requester_name || 'عميل') + ' — ' + (r.status === 'completed' ? '✓ مكتمل' : r.status === 'cancelled' ? '✖️ ملغى' : '🚚 مقبول'));
+        var p2 = document.createElement('p');
+        p2.className = 'text-xs font-black text-[#0B2538]';
+        p2.textContent = eqName(r.equipment_type) + ' • المدة: ' + durName(r.rental_duration) + ' • ' + (r.city || 'قابس');
+        c.append(p1, p2);
+
+        if (!isP) {
+          var p3 = document.createElement('p');
+          p3.className = 'text-xs font-bold text-[#4A657A]';
+          p3.textContent = '📍 ' + (r.pickup_address || '—') + (r.notes ? (' • 📝 ' + r.notes) : '');
+          c.appendChild(p3);
+        }
+
+        var row = document.createElement('div');
+        row.className = 'flex flex-wrap gap-2 pt-1';
+        if (isP) {
+          var existingQ = myQuotes[r.id];
+          if (existingQ) {
+            var qBadge = document.createElement('span');
+            qBadge.className = 'rounded-xl bg-amber-50 border border-amber-300 px-3 py-1.5 text-[11px] font-black text-amber-950';
+            qBadge.textContent = '💰 عرضك المرسل: ' + existingQ.price_dt + ' (' + existingQ.duration_note + ')';
+            row.appendChild(qBadge);
+          }
+          var qBtn = document.createElement('button');
+          qBtn.type = 'button';
+          qBtn.className = 'tap-btn flex-1 rounded-xl bg-[#0A4D68] py-2 text-xs font-black text-white shadow';
+          qBtn.textContent = existingQ ? '✏️ تعديل عرض السعر' : '💰 تقديم عرض سعر ومدة';
+          qBtn.addEventListener('click', function () {
+            quotingReq = r;
+            $('qPriceInp').value = existingQ ? (existingQ.price_dt || '') : '';
+            $('qDurInp').value = existingQ ? (existingQ.duration_note || '') : '';
+            $('qNotesInp').value = existingQ ? (existingQ.notes || '') : '';
+            $('eqQuoteModal').classList.remove('hidden');
+          });
+          row.appendChild(qBtn);
+        } else {
+          if (r.phone) {
+            var telA = document.createElement('a');
+            telA.href = 'tel:' + r.phone;
+            telA.className = 'tap-btn rounded-xl bg-sky-600 px-3 py-2 text-xs font-black text-white';
+            telA.textContent = '📞 ' + r.phone;
+            row.appendChild(telA);
+          }
+          if (r.pickup_lat && r.pickup_lng) {
+            var mapA = document.createElement('a');
+            mapA.href = 'https://www.google.com/maps?q=' + r.pickup_lat + ',' + r.pickup_lng;
+            mapA.target = '_blank';
+            mapA.className = 'tap-btn rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-black text-sky-900';
+            mapA.textContent = '🗺️ الخريطة';
+            row.appendChild(mapA);
+          }
+          if (r.status === 'accepted') {
+            var doneB = document.createElement('button');
+            doneB.type = 'button';
+            doneB.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white';
+            doneB.textContent = '🔐 إدخال كود التسليم والتقييم';
+            doneB.addEventListener('click', function () {
+              completingReq = r; selectedStars = 5; $('compPinInp').value = '';
+              renderStarPicker(); $('eqCompleteModal').classList.remove('hidden');
+            });
+            var repB = document.createElement('button');
+            repB.type = 'button';
+            repB.className = 'tap-btn rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-black text-rose-800';
+            repB.textContent = '🚨 بلاغ كاذب';
+            repB.addEventListener('click', function () { reportingReq = r; $('repNotesInp').value = ''; $('eqFalseModal').classList.remove('hidden'); });
+            row.append(doneB, repB);
+          }
+        }
+        c.appendChild(row);
+        $('eqList').appendChild(c);
+      });
+    }
+
+    $('btnTabPending').addEventListener('click', function () { activeView = 'pending'; renderRequests(); });
+    $('btnTabMine').addEventListener('click', function () { activeView = 'mine'; renderRequests(); });
+    $('btnTabSettings').addEventListener('click', function () { activeView = 'settings'; renderRequests(); });
+    $('eqRefreshBtn').addEventListener('click', async function () {
+      $('eqRefreshBtn').textContent = '⏳...';
+      await loadRequests();
+      $('eqRefreshBtn').textContent = '✓ تم';
+      setTimeout(function () { $('eqRefreshBtn').textContent = '🔄 تحديث'; }, 1200);
+    });
+
+    async function loadRequests() {
+      var [resMine, resPend, resQuotes] = await Promise.all([
+        S.client.from('equipment_requests').select('*').eq('provider_user_id', currentUser.id).order('created_at', { ascending: false }).limit(50),
+        S.client.from('equipment_requests').select('id, status, equipment_type, rental_duration, city, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(30),
+        S.client.from('equipment_quotes').select('*').eq('provider_user_id', currentUser.id)
+      ]);
+      if (resMine.error || resPend.error) {
+        toast('⚠️ تعذر تحديث الطلبات');
+        return;
+      }
+      myQuotes = {};
+      (resQuotes.data || []).forEach(function (q) { myQuotes[q.request_id] = q; });
+      requests = [].concat(resPend.data || [], resMine.data || []);
+      var pend = requests.filter(function (r) { return r.status === 'pending'; });
+      if (firstLoadDone && localStorage.getItem('cg_eq_sound') !== '0') {
+        var hasNew = pend.some(function (r) { return !knownPendingIds.has(r.id); });
+        if (hasNew) { try { if (S && S.playStrongRingtone) S.playStrongRingtone('loud_phone'); } catch (_) {} }
+      }
+      knownPendingIds = new Set(pend.map(function (r) { return r.id; }));
+      firstLoadDone = true;
+      renderRequests();
+    }
+
+    async function routeSession() {
+      $('eqAuthSec').classList.add('hidden');
+      $('eqLogoutBtn').classList.remove('hidden');
+      var res = await S.client.from('equipment_providers').select('*').eq('user_id', currentUser.id).limit(1).maybeSingle();
+      provider = res.data || null;
+      if (provider && provider.verification_status === 'approved' && provider.is_active) {
+        $('eqVerifySec').classList.add('hidden');
+        $('eqDashSec').classList.remove('hidden');
+        $('eqRefreshBtn').classList.remove('hidden');
+        $('provWelcome').textContent = '🛏️ ' + (provider.company_name || provider.full_name);
+        $('provMeta').textContent = '👤 ' + (provider.full_name || '') + ' • 📞 ' + (provider.phone || '') + ' • 📍 ' + (provider.city || 'قابس');
+        await loadRequests();
+        if (!rtChannel) {
+          rtChannel = S.client.channel('cg-eq-rt')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'equipment_requests' }, function () { loadRequests(); })
+            .subscribe();
+        }
+        return;
+      }
+      $('eqDashSec').classList.add('hidden');
+      $('eqRefreshBtn').classList.add('hidden');
+      $('eqVerifySec').classList.remove('hidden');
+      if (provider) {
+        $('vFullName').value = provider.full_name || '';
+        $('vCompany').value = provider.company_name || '';
+        $('vPhone').value = provider.phone || '';
+        $('vCity').value = provider.city || 'قابس';
+        $('vLicNum').value = provider.license_number || '';
+        if (provider.verification_status === 'pending') $('eqVerifyBanner').textContent = '🔒 حساب قيد المراجعة: بانتظار موافقة إدارة SOINSDAR.';
+        else if (provider.verification_status === 'rejected') $('eqVerifyBanner').textContent = '❌ تم رفض التوثيق: صحّح البيانات وأعد الإرسال.';
+      }
+    }
+
+    (async function init() {
+      if (!S || !S.client) return;
+      var u = await S.getSessionUser();
+      if (u) { currentUser = u; routeSession(); }
+    })();
+  })();
+  </script>
+</body>
+</html>

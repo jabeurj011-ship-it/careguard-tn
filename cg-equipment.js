@@ -1,0 +1,525 @@
+/* SoinsDar — وحدة معزولة: كراء الأجهزة الطبية (أكسجين، أسرّة طبية، كراسي متحركة...) */
+(function () {
+  'use strict';
+
+  function isFr() {
+    return String(document.documentElement.lang || '').toLowerCase().startsWith('fr');
+  }
+
+  function isFamilyPage() { return !!document.getElementById('famThinkBar'); }
+  function isAdminPage() { return !!document.getElementById('adminTabs'); }
+  function isSeniorPage() { return !!document.getElementById('secSettings') && !isFamilyPage() && !isAdminPage(); }
+
+  var state = {
+    S: null,
+    user: null,
+    role: '',
+    seniorId: null,
+    seniorName: '',
+    requesterName: '',
+    phone: '',
+    coords: { lat: null, lng: null },
+    modal: null
+  };
+
+  var EQ_TYPES = [
+    { val: 'oxygen_concentrator', ar: '🫁 مكثّف أو قارورة أكسجين', fr: '🫁 Concentrateur / Bouteille O2' },
+    { val: 'hospital_bed', ar: '🛏️ سرير طبي لكبار السنّ', fr: '🛏️ Lit médicalisé' },
+    { val: 'wheelchair', ar: '♿ كرسي متحرك', fr: '♿ Fauteuil roulant' },
+    { val: 'anti_bedsore_mattress', ar: '🛌 مرتبة طبية مضادة للتقرّحات', fr: '🛌 Matelas anti-escarres' },
+    { val: 'walker_crutches', ar: '🦯 مشّاية أو عكازات طبية', fr: '🦯 Déambulateur / Béquilles' },
+    { val: 'nebulizer', ar: '💨 جهاز استنشاق / ترويض تنفسي', fr: '💨 Nébuliseur / Aérosol' },
+    { val: 'other', ar: '🧰 جهاز طبي آخر', fr: '🧰 Autre équipement médical' }
+  ];
+
+  var DURATIONS = [
+    { val: 'day', ar: 'يومي', fr: 'Journalier' },
+    { val: 'week', ar: 'أسبوعي', fr: 'Hebdomadaire' },
+    { val: 'month', ar: 'شهري', fr: 'Mensuel' },
+    { val: 'open', ar: 'مدة مفتوحة', fr: 'Durée ouverte' }
+  ];
+
+  function eqLabel(t) {
+    var fr = isFr();
+    var found = EQ_TYPES.find(function (x) { return x.val === t; });
+    return found ? (fr ? found.fr : found.ar) : (t || '');
+  }
+
+  function durLabel(d) {
+    var fr = isFr();
+    var found = DURATIONS.find(function (x) { return x.val === d; });
+    return found ? (fr ? found.fr : found.ar) : (d || '');
+  }
+
+  function findReqBlocker(rows) {
+    var active = (rows || []).find(function (r) { return r.status === 'pending' || r.status === 'accepted'; });
+    if (active) return { type: 'active', req: active };
+    var unrated = (rows || []).find(function (r) { return r.status === 'completed' && !r.rating; });
+    if (unrated) return { type: 'unrated', req: unrated };
+    return null;
+  }
+
+  function ensureRequestModal() {
+    if (state.modal) return state.modal;
+
+    var ov = document.createElement('div');
+    ov.id = 'cgEqReqModal';
+    ov.className = 'hidden fixed inset-0 z-[94] flex items-end sm:items-center justify-center bg-slate-950/75 p-3';
+
+    var box = document.createElement('div');
+    box.className = 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl border-2 border-[#0A4D68] space-y-3';
+
+    var hdr = document.createElement('div');
+    hdr.className = 'flex items-center justify-between gap-2';
+    var h3 = document.createElement('h3');
+    h3.className = 'text-base font-black text-[#0A4D68]';
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'rounded-xl bg-slate-100 px-3 py-1 text-xs font-black text-slate-700';
+    closeBtn.textContent = '✕';
+    hdr.append(h3, closeBtn);
+
+    var warn = document.createElement('p');
+    warn.className = 'rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-bold text-[#0A4D68]';
+
+    var typeSel = document.createElement('select');
+    typeSel.className = 'w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold text-[#0B2538]';
+
+    var durSel = document.createElement('select');
+    durSel.className = 'w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold text-[#0B2538]';
+
+    var phoneInp = document.createElement('input');
+    phoneInp.type = 'tel';
+    phoneInp.className = 'w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold';
+
+    var addrRow = document.createElement('div');
+    addrRow.className = 'flex gap-2';
+    var addrInp = document.createElement('input');
+    addrInp.type = 'text';
+    addrInp.className = 'flex-1 rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold';
+    var gpsBtn = document.createElement('button');
+    gpsBtn.type = 'button';
+    gpsBtn.className = 'tap-btn rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-black text-sky-900 shrink-0';
+    addrRow.append(addrInp, gpsBtn);
+
+    var notesInp = document.createElement('textarea');
+    notesInp.rows = 2;
+    notesInp.className = 'w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold';
+
+    var submitBtn = document.createElement('button');
+    submitBtn.type = 'button';
+    submitBtn.className = 'tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow';
+
+    var statusBox = document.createElement('div');
+    statusBox.className = 'space-y-2 pt-2 border-t border-slate-200';
+
+    box.append(hdr, warn, typeSel, durSel, phoneInp, addrRow, notesInp, submitBtn, statusBox);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+
+    closeBtn.addEventListener('click', function () { ov.classList.add('hidden'); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.classList.add('hidden'); });
+
+    gpsBtn.addEventListener('click', function () {
+      if (!navigator.geolocation) return;
+      gpsBtn.textContent = '⏳';
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          state.coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          gpsBtn.textContent = '✓ GPS';
+        },
+        function () { gpsBtn.textContent = '📍 GPS'; },
+        { enableHighAccuracy: true, timeout: 9000 }
+      );
+    });
+
+    function syncLabels() {
+      var fr = isFr();
+      h3.textContent = fr ? '🛏️ Location d’équipements médicaux' : '🛏️ كراء الأجهزة الطبية';
+      warn.textContent = fr
+        ? 'ℹ️ Plateforme de mise en relation avec des loueurs agréés. Le réglage d’oxygène suit l’ordonnance médicale.'
+        : 'ℹ️ التطبيق وسيط تنسيق مع مزوّدي الأجهزة المرخّصين؛ ضبط أجهزة الأكسجين يتم وفق وصفة الطبيب.';
+      phoneInp.placeholder = fr ? '📞 Téléphone de contact' : '📞 رقم الهاتف للتواصل';
+      addrInp.placeholder = fr ? '📍 Adresse de livraison (Gabès...)' : '📍 عنوان التوصيل (قابس...)';
+      gpsBtn.textContent = state.coords.lat ? '✓ GPS' : '📍 GPS';
+      notesInp.placeholder = fr ? '📝 Détails (débit O2, taille, étage...)' : '📝 ملاحظات (قوة الأكسجين، الطابق، تفاصيل...)';
+      submitBtn.textContent = fr ? '🛏️ Envoyer la demande' : '🛏️ إرسال طلب الكراء';
+
+      var curType = typeSel.value || 'oxygen_concentrator';
+      typeSel.innerHTML = '';
+      EQ_TYPES.forEach(function (t) {
+        var o = document.createElement('option');
+        o.value = t.val;
+        o.textContent = fr ? t.fr : t.ar;
+        typeSel.appendChild(o);
+      });
+      typeSel.value = curType;
+
+      var curDur = durSel.value || 'week';
+      durSel.innerHTML = '';
+      DURATIONS.forEach(function (d) {
+        var o = document.createElement('option');
+        o.value = d.val;
+        o.textContent = (fr ? 'Durée : ' : 'المدة: ') + (fr ? d.fr : d.ar);
+        durSel.appendChild(o);
+      });
+      durSel.value = curDur;
+    }
+
+    async function loadMyEqRequests() {
+      if (!state.S || !state.user) return;
+      var fr = isFr();
+      var q = state.S.client.from('equipment_requests').select('*').order('created_at', { ascending: false }).limit(5);
+      q = state.seniorId ? q.eq('senior_id', state.seniorId) : q.eq('user_id', state.user.id);
+      var res = await q;
+      statusBox.innerHTML = '';
+      var rows = res.data || [];
+      var blocker = findReqBlocker(rows);
+
+      var fields = [typeSel, durSel, phoneInp, addrInp, gpsBtn, notesInp, submitBtn];
+      if (blocker) {
+        fields.forEach(function (el) { el.disabled = true; });
+        submitBtn.classList.add('opacity-50');
+        var bNote = document.createElement('p');
+        bNote.className = 'rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-black text-amber-950';
+        bNote.textContent = blocker.type === 'active'
+          ? (fr ? '⏳ Demande en cours : annulez-la ou terminez-la avant d’en créer une autre.' : '⏳ لديك طلب نشط: يمكنك إلغاؤه أو إتمامه قبل إرسال طلب جديد.')
+          : (fr ? '⭐ Évaluez votre dernière commande (1 à 5⭐) avant d’en envoyer une nouvelle.' : '⭐ قيّم الطلب السابق (1 إلى 5 نجوم) لفتح إرسال طلب جديد.');
+        statusBox.appendChild(bNote);
+      } else {
+        fields.forEach(function (el) { el.disabled = false; });
+        submitBtn.classList.remove('opacity-50');
+      }
+
+      if (!rows.length) {
+        var empty = document.createElement('p');
+        empty.className = 'text-xs font-bold text-slate-500 text-center';
+        empty.textContent = fr ? 'Aucune demande récente.' : 'لا توجد طلبات كراء سابقة.';
+        statusBox.appendChild(empty);
+        return;
+      }
+
+      var pendIds = rows.filter(function (r) { return r.status === 'pending'; }).map(function (r) { return r.id; });
+      var quotesByReq = {};
+      if (pendIds.length) {
+        var qRes = await state.S.client.from('equipment_quotes').select('*').in('request_id', pendIds).order('created_at', { ascending: true });
+        (qRes.data || []).forEach(function (qt) {
+          if (!quotesByReq[qt.request_id]) quotesByReq[qt.request_id] = [];
+          quotesByReq[qt.request_id].push(qt);
+        });
+      }
+
+      rows.forEach(function (r) {
+        var row = document.createElement('div');
+        row.className = 'rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-1.5';
+        var stTxt = r.status === 'completed' ? (fr ? '✓ Livré / Terminé' : '✓ تم التسليم')
+          : r.status === 'accepted' ? (fr ? '🚚 Accepté' : '🚚 تم القبول')
+          : r.status === 'cancelled' ? (fr ? '✖️ Annulé' : '✖️ ملغى')
+          : (fr ? '⏳ En attente' : '⏳ قيد الانتظار');
+        var p1 = document.createElement('p');
+        p1.className = 'text-xs font-black text-[#0A4D68]';
+        p1.textContent = eqLabel(r.equipment_type) + ' • ' + durLabel(r.rental_duration) + ' — ' + stTxt;
+        row.appendChild(p1);
+
+        if (r.provider_name) {
+          var p2 = document.createElement('p');
+          p2.className = 'text-[11px] font-black text-emerald-800';
+          p2.textContent = (fr ? '🏪 Fournisseur choisi : ' : '🏪 المزوّد المختار: ') + r.provider_name + (r.chosen_price ? (' — ' + r.chosen_price) : '') + (r.provider_phone ? (' (' + r.provider_phone + ')') : '');
+          row.appendChild(p2);
+        }
+        if (r.status === 'pending') {
+          var qList = quotesByReq[r.id] || [];
+          var qWrap = document.createElement('div');
+          qWrap.className = 'space-y-1.5 pt-1';
+          if (!qList.length) {
+            var waitQ = document.createElement('p');
+            waitQ.className = 'text-[11px] font-bold text-amber-800';
+            waitQ.textContent = fr ? '⏳ En attente des devis des fournisseurs...' : '⏳ بانتظار عروض الأسعار من مزوّدي الأجهزة...';
+            qWrap.appendChild(waitQ);
+          } else {
+            var qHdr = document.createElement('p');
+            qHdr.className = 'text-[11px] font-black text-[#0A4D68]';
+            qHdr.textContent = fr ? ('💰 Offres reçues (' + qList.length + ') :') : ('💰 عروض الأسعار الواردة (' + qList.length + ') — اختر الأنسب:');
+            qWrap.appendChild(qHdr);
+            qList.forEach(function (qt) {
+              var qCard = document.createElement('div');
+              qCard.className = 'rounded-xl border border-emerald-200 bg-white p-2.5 flex items-center justify-between gap-2';
+              var qInfo = document.createElement('div');
+              qInfo.className = 'min-w-0 flex-1';
+              qInfo.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">🏪 ' + qt.provider_name + ' — <span class="text-emerald-700">' + qt.price_dt + '</span></p><p class="text-[11px] font-bold text-slate-600">⏱️ ' + qt.duration_note + (qt.notes ? (' • ' + qt.notes) : '') + '</p>';
+              var pickBtn = document.createElement('button');
+              pickBtn.type = 'button';
+              pickBtn.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white shrink-0';
+              pickBtn.textContent = fr ? '✓ Choisir' : '✓ اختيار';
+              pickBtn.addEventListener('click', async function () {
+                pickBtn.disabled = true;
+                await state.S.client.from('equipment_requests').update({
+                  status: 'accepted',
+                  provider_user_id: qt.provider_user_id,
+                  provider_name: qt.provider_name,
+                  provider_phone: qt.provider_phone || null,
+                  chosen_price: qt.price_dt + ' (' + qt.duration_note + ')',
+                  updated_at: new Date().toISOString()
+                }).eq('id', r.id);
+                await state.S.client.from('equipment_quotes').update({ status: 'chosen' }).eq('id', qt.id);
+                await loadMyEqRequests();
+              });
+              qCard.append(qInfo, pickBtn);
+              qWrap.appendChild(qCard);
+            });
+          }
+          row.appendChild(qWrap);
+        }
+
+        if (r.trip_pin && (r.status === 'pending' || r.status === 'accepted')) {
+          var pinP = document.createElement('p');
+          pinP.className = 'rounded-lg bg-amber-50 border border-amber-200 px-2 py-1 text-[11px] font-black text-amber-950';
+          pinP.textContent = (fr ? '🔐 Code PIN (à donner à la livraison) : ' : '🔐 كود التسليم (أعطه للمزوّد عند الاستلام): ') + r.trip_pin;
+          row.appendChild(pinP);
+
+          var cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'tap-btn w-full rounded-xl border border-rose-300 bg-rose-50 py-1.5 text-[11px] font-black text-rose-800';
+          cancelBtn.textContent = fr ? '✖️ Annuler cette demande' : '✖️ إلغاء هذا الطلب';
+          cancelBtn.addEventListener('click', async function () {
+            cancelBtn.disabled = true;
+            await state.S.client.from('equipment_requests').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', r.id);
+            await loadMyEqRequests();
+          });
+          row.appendChild(cancelBtn);
+        }
+
+        if (r.status === 'completed' && !r.rating) {
+          var rateWrap = document.createElement('div');
+          rateWrap.className = 'flex items-center gap-1 pt-1';
+          for (var s = 1; s <= 5; s++) {
+            (function (stars) {
+              var sb = document.createElement('button');
+              sb.type = 'button';
+              sb.className = 'rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-black text-amber-950';
+              sb.textContent = stars + '⭐';
+              sb.addEventListener('click', async function () {
+                await state.S.client.from('equipment_requests').update({ rating: stars, updated_at: new Date().toISOString() }).eq('id', r.id);
+                await loadMyEqRequests();
+              });
+              rateWrap.appendChild(sb);
+            })(s);
+          }
+          row.appendChild(rateWrap);
+        }
+        statusBox.appendChild(row);
+      });
+    }
+
+    submitBtn.addEventListener('click', async function () {
+      var fr = isFr();
+      var ph = String(phoneInp.value || '').trim();
+      var addr = String(addrInp.value || '').trim();
+      if (!ph) { alert(fr ? 'Entrez le téléphone.' : 'أدخل رقم الهاتف.'); return; }
+      submitBtn.disabled = true;
+      try {
+        var ins = await state.S.client.from('equipment_requests').insert({
+          senior_id: state.seniorId || null,
+          user_id: state.user.id,
+          requester_role: state.role || 'family',
+          requester_name: state.requesterName || null,
+          senior_name: state.seniorName || null,
+          phone: ph,
+          equipment_type: typeSel.value || 'oxygen_concentrator',
+          rental_duration: durSel.value || 'week',
+          city: 'قابس',
+          pickup_address: addr || null,
+          pickup_lat: state.coords.lat,
+          pickup_lng: state.coords.lng,
+          notes: String(notesInp.value || '').trim() || null,
+          trip_pin: String(Math.floor(1000 + Math.random() * 9000)),
+          status: 'pending'
+        });
+        if (ins.error) throw ins.error;
+        notesInp.value = '';
+        await loadMyEqRequests();
+      } catch (err) {
+        alert('⚠️ ' + ((err && err.message) || 'Erreur'));
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    state.modal = { ov: ov, phoneInp: phoneInp, syncLabels: syncLabels, loadMyEqRequests: loadMyEqRequests };
+    return state.modal;
+  }
+
+  function openEqModal() {
+    var m = ensureRequestModal();
+    m.syncLabels();
+    if (state.phone && !m.phoneInp.value) m.phoneInp.value = state.phone;
+    m.ov.classList.remove('hidden');
+    m.loadMyEqRequests();
+  }
+
+  function injectClientButton() {
+    if (isFamilyPage()) {
+      var anchor = document.getElementById('cgFamAmbBtn') || document.getElementById('cgFamVideoCallBtn') || document.getElementById('famThinkBar');
+      if (!anchor || document.getElementById('cgFamEqBtn')) return;
+      var btn = document.createElement('button');
+      btn.id = 'cgFamEqBtn';
+      btn.type = 'button';
+      btn.className = 'tap-btn w-full rounded-2xl border-2 border-[#0A4D68] bg-sky-50 px-4 py-3 text-sm font-black text-[#0A4D68] shadow-sm mt-2';
+      function syncF() { btn.textContent = isFr() ? '🛏️ Louer un équipement médical' : '🛏️ كراء أجهزة طبية (أكسجين، أسرّة...)'; }
+      syncF();
+      btn.addEventListener('click', openEqModal);
+      anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+      try { new MutationObserver(syncF).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
+    } else if (isSeniorPage()) {
+      var sec = document.getElementById('secSettings');
+      if (!sec || document.getElementById('cgSeniorEqBtn')) return;
+      var cont = sec.querySelector('.cg-card') || sec;
+      var sAnchor = document.getElementById('cgSeniorAmbBtn') || document.getElementById('cgSeniorVideoCallBtn');
+      var sBtn = document.createElement('button');
+      sBtn.id = 'cgSeniorEqBtn';
+      sBtn.type = 'button';
+      sBtn.className = 'tap-btn w-full rounded-2xl border-2 border-[#0A4D68] bg-sky-50 px-4 py-3 text-sm font-black text-[#0A4D68]';
+      function syncS() { sBtn.textContent = isFr() ? '🛏️ Louer un équipement médical' : '🛏️ كراء أجهزة طبية (أكسجين، أسرّة...)'; }
+      syncS();
+      sBtn.addEventListener('click', openEqModal);
+      if (sAnchor && sAnchor.parentNode === cont) cont.insertBefore(sBtn, sAnchor.nextSibling);
+      else cont.appendChild(sBtn);
+      try { new MutationObserver(syncS).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (_) {}
+    }
+  }
+
+  function injectAdminTab() {
+    var tabs = document.getElementById('adminTabs');
+    var root = document.querySelector('main');
+    if (!tabs || !root || document.getElementById('tabEqAdmin')) return;
+
+    var tabBtn = document.createElement('button');
+    tabBtn.id = 'tabEqAdmin';
+    tabBtn.type = 'button';
+    tabBtn.className = 'rounded-xl px-3 py-2 text-xs font-black text-[#334E63]';
+    tabBtn.textContent = '🛏️ الأجهزة الطبية';
+    tabs.appendChild(tabBtn);
+
+    var sec = document.createElement('section');
+    sec.id = 'secEqAdmin';
+    sec.className = 'hidden space-y-3';
+    sec.innerHTML = '<div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">🛏️ مزوّدو الأجهزة الطبية</h2><div id="eqAdmProvList" class="space-y-2"></div></div><div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">📦 طلبات كراء الأجهزة</h2><div id="eqAdmReqList" class="space-y-2"></div></div>';
+    root.appendChild(sec);
+
+    async function loadAdminEq() {
+      var [pRes, rRes] = await Promise.all([
+        state.S.client.from('equipment_providers').select('*').order('created_at', { ascending: false }).limit(50),
+        state.S.client.from('equipment_requests').select('*').order('created_at', { ascending: false }).limit(50)
+      ]);
+      var pBox = document.getElementById('eqAdmProvList');
+      var rBox = document.getElementById('eqAdmReqList');
+      pBox.innerHTML = '';
+      rBox.innerHTML = '';
+      (pRes.data || []).forEach(function (p) {
+        var d = document.createElement('div');
+        d.className = 'rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2';
+        d.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">🏪 ' + (p.company_name || p.full_name || '—') + ' • ' + (p.phone || '') + '</p><p class="text-[11px] font-bold text-slate-600">الحالة: ' + p.verification_status + ' • المدينة: ' + (p.city || 'قابس') + '</p>';
+        if (p.store_photo) {
+          var im = document.createElement('img');
+          im.src = p.store_photo;
+          im.className = 'h-24 rounded-xl border object-cover';
+          d.appendChild(im);
+        }
+        var row = document.createElement('div');
+        row.className = 'flex gap-2';
+        var appB = document.createElement('button');
+        appB.type = 'button';
+        appB.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white';
+        appB.textContent = '✓ اعتماد وتفعيل';
+        appB.addEventListener('click', async function () {
+          await state.S.client.from('equipment_providers').update({ verification_status: 'approved', is_active: true, updated_at: new Date().toISOString() }).eq('id', p.id);
+          loadAdminEq();
+        });
+        var rejB = document.createElement('button');
+        rejB.type = 'button';
+        rejB.className = 'tap-btn rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-black text-white';
+        rejB.textContent = '✖️ رفض';
+        rejB.addEventListener('click', async function () {
+          await state.S.client.from('equipment_providers').update({ verification_status: 'rejected', is_active: false, updated_at: new Date().toISOString() }).eq('id', p.id);
+          loadAdminEq();
+        });
+        row.append(appB, rejB);
+        d.appendChild(row);
+        pBox.appendChild(d);
+      });
+      if (!(pRes.data || []).length) pBox.innerHTML = '<p class="text-xs font-bold text-slate-500">لا يوجد مزوّدون مسجلون بعد.</p>';
+
+      (rRes.data || []).forEach(function (r) {
+        var d = document.createElement('div');
+        d.className = 'rounded-2xl border border-slate-200 bg-white p-3 space-y-1';
+        d.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">' + eqLabel(r.equipment_type) + ' • ' + (r.senior_name || r.requester_name || 'مريض') + ' (' + r.status + ')</p><p class="text-[11px] font-bold text-slate-600">📞 ' + (r.phone || '') + ' • 📍 ' + (r.pickup_address || r.city || '') + '</p>';
+        if (r.status !== 'cancelled') {
+          var cBtn = document.createElement('button');
+          cBtn.type = 'button';
+          cBtn.className = 'tap-btn rounded-lg bg-rose-100 px-2.5 py-1 text-[11px] font-black text-rose-900';
+          cBtn.textContent = '✖️ إلغاء الطلب';
+          cBtn.addEventListener('click', async function () {
+            await state.S.client.from('equipment_requests').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', r.id);
+            loadAdminEq();
+          });
+          d.appendChild(cBtn);
+        }
+        rBox.appendChild(d);
+      });
+      if (!(rRes.data || []).length) rBox.innerHTML = '<p class="text-xs font-bold text-slate-500">لا توجد طلبات كراء بعد.</p>';
+    }
+
+    tabBtn.addEventListener('click', function () {
+      root.querySelectorAll('section').forEach(function (s) { if (s.id) s.classList.add('hidden'); });
+      tabs.querySelectorAll('button').forEach(function (b) { b.className = 'rounded-xl px-3 py-2 text-xs font-black text-[#334E63]'; });
+      tabBtn.className = 'rounded-xl bg-[#0A4D68] px-3 py-2 text-xs font-black text-white';
+      sec.classList.remove('hidden');
+      loadAdminEq();
+    });
+  }
+
+  async function initEquipment() {
+    var S = (window.CG_SHARED || window.CareGuard);
+    if (!S || !S.client || typeof S.getSessionUser !== 'function') return;
+    state.S = S;
+    var user = null;
+    try { user = await S.getSessionUser(); } catch (_) {}
+    if (!user) return;
+    state.user = user;
+
+    if (isAdminPage()) {
+      injectAdminTab();
+      return;
+    }
+
+    if (isFamilyPage()) {
+      state.role = 'family';
+      var lk = await S.client.from('senior_care_links').select('senior_id, requester_name, requester_phone, senior_profiles(display_name)').eq('requester_user_id', user.id).eq('role_type', 'family').eq('status', 'approved').order('created_at', { ascending: false }).limit(1);
+      var row = lk.data && lk.data[0];
+      if (row) {
+        state.seniorId = row.senior_id;
+        state.seniorName = (row.senior_profiles && row.senior_profiles.display_name) || '';
+        state.requesterName = row.requester_name || '';
+        state.phone = row.requester_phone || '';
+      }
+      injectClientButton();
+    } else if (isSeniorPage()) {
+      state.role = 'senior';
+      var sp = await S.client.from('senior_profiles').select('id, display_name, phone').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1);
+      var sRow = sp.data && sp.data[0];
+      if (sRow) {
+        state.seniorId = sRow.id;
+        state.seniorName = sRow.display_name || '';
+        state.requesterName = sRow.display_name || '';
+        state.phone = sRow.phone || '';
+      }
+      injectClientButton();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { try { initEquipment(); } catch (_) {} });
+  } else {
+    try { initEquipment(); } catch (_) {}
+  }
+})();
