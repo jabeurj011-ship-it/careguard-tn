@@ -1,0 +1,17 @@
+name: Keep Supabase Free Tier Alive
+
+on:
+  schedule:
+    - cron: '0 8 */5 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          curl -fsS -o /dev/null \
+            -H "apikey: sb_publishable_Q8uQO_x9qrTEbohCi99Gpw__A2lo-Gi" \
+            "https://jobzviplbwfdoyrdrblt.supabase.co/rest/v1/ambulance_providers?select=id&limit=1"
+          echo "Supabase keep-alive ping succeeded."
