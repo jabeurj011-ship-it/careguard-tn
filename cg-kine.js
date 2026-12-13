@@ -357,43 +357,80 @@
       tabBtn.className = 'rounded-xl bg-[#0A4D68] text-white py-2 text-xs font-black';
       box.innerHTML = '<p class="text-xs font-bold text-[#4A657A]">⏳ جاري تحميل العلاج الطبيعي...</p>';
 
-      var [pRes, rRes] = await Promise.all([
+      var [pRes, rRes, emailMap] = await Promise.all([
         state.S.client.from('kine_providers').select('*').order('created_at', { ascending: false }).limit(50),
-        state.S.client.from('kine_requests').select('*').order('created_at', { ascending: false }).limit(50)
+        state.S.client.from('kine_requests').select('*').order('created_at', { ascending: false }).limit(50),
+        fetchAdminEmailsMap(state.S)
       ]);
       box.innerHTML = '<div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">🦵 أخصائيو العلاج الطبيعي</h2><div id="kineAdmProvList" class="space-y-2"></div></div><div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">📋 طلبات العلاج الطبيعي</h2><div id="kineAdmReqList" class="space-y-2"></div></div>';
       var pBox = document.getElementById('kineAdmProvList');
       var rBox = document.getElementById('kineAdmReqList');
 
       (pRes.data || []).forEach(function (p) {
+        var isApp = p.verification_status === 'approved' && p.is_active;
         var d = document.createElement('div');
-        d.className = 'rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2';
-        d.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">🦵 ' + (p.full_name || '—') + ' • ' + (p.specialty || '') + ' • ' + (p.phone || '') + '</p><p class="text-[11px] font-bold text-slate-600">الحالة: ' + p.verification_status + ' • المدينة: ' + (p.city || 'قابس') + '</p>';
+        d.className = 'rounded-2xl border p-3.5 space-y-2 ' + (p.verification_status === 'pending' ? 'border-amber-300 bg-amber-50/40' : isApp ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200 bg-slate-50');
+        var hd = document.createElement('div');
+        hd.className = 'flex items-center justify-between gap-2';
+        var nm = document.createElement('span');
+        nm.className = 'text-xs font-black text-[#0A4D68]';
+        nm.textContent = '🦵 ' + (p.full_name || '—') + (p.gender === 'female' ? ' (أخصائية)' : ' (أخصائي)');
+        var st = document.createElement('span');
+        st.className = 'rounded-full px-2.5 py-0.5 text-[10px] font-black ' + (isApp ? 'bg-emerald-100 text-emerald-900' : p.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
+        st.textContent = isApp ? '✓ مفعّل' : p.verification_status === 'rejected' ? '✖️ مرفوض' : '⏳ بانتظار المراجعة';
+        hd.append(nm, st);
+
+        var info = document.createElement('div');
+        info.className = 'rounded-xl border border-slate-200 bg-white p-2.5 space-y-1 text-[11px] font-bold text-[#334E63]';
+        var em = emailMap[p.user_id] || '—';
+        info.innerHTML =
+          '<p>🩺 التخصص: <span class="font-black">' + (p.specialty || 'علاج طبيعي') + '</span></p>' +
+          '<p>📧 البريد: <span dir="ltr" class="font-black text-[#0A4D68]">' + em + '</span></p>' +
+          '<p>📞 الهاتف: <a dir="ltr" class="font-black text-[#0A4D68] underline" href="tel:' + (p.phone || '') + '">' + (p.phone || '—') + '</a> • 📍 المدينة: ' + (p.city || 'قابس') + '</p>' +
+          '<p>🪪 رقم الشهادة / الترخيص: <span class="font-black">' + (p.license_number || '—') + '</span></p>' +
+          '<p>🕒 تاريخ الانضمام: <span dir="ltr">' + fmtAdminDate(p.created_at) + '</span></p>';
+
+        d.append(hd, info);
         if (p.license_photo) {
           var im = document.createElement('img');
           im.src = p.license_photo;
-          im.className = 'h-24 rounded-xl border object-cover';
+          im.className = 'h-24 rounded-xl border object-cover cursor-pointer';
+          im.addEventListener('click', function () {
+            var w = window.open('', '_blank');
+            if (w) { w.document.write('<img src="' + p.license_photo + '" style="max-width:100%;height:auto;" />'); }
+          });
           d.appendChild(im);
         }
         var row = document.createElement('div');
         row.className = 'flex gap-2';
-        var appB = document.createElement('button');
-        appB.type = 'button';
-        appB.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white';
-        appB.textContent = '✓ اعتماد وتفعيل';
-        appB.addEventListener('click', async function () {
-          await state.S.client.from('kine_providers').update({ verification_status: 'approved', is_active: true, updated_at: new Date().toISOString() }).eq('id', p.id);
-          loadAdminKine();
-        });
-        var rejB = document.createElement('button');
-        rejB.type = 'button';
-        rejB.className = 'tap-btn rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-black text-white';
-        rejB.textContent = '✖️ رفض';
-        rejB.addEventListener('click', async function () {
-          await state.S.client.from('kine_providers').update({ verification_status: 'rejected', is_active: false, updated_at: new Date().toISOString() }).eq('id', p.id);
-          loadAdminKine();
-        });
-        row.append(appB, rejB);
+        if (!isApp) {
+          var appB = document.createElement('button');
+          appB.type = 'button';
+          appB.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white';
+          appB.textContent = '✓ اعتماد وتفعيل';
+          appB.addEventListener('click', async function () {
+            appB.disabled = true;
+            appB.textContent = '⏳ جاري التفعيل...';
+            var ok = await adminUpdateProviderRow(state.S, 'kine_providers', p.id, { verification_status: 'approved', is_active: true });
+            if (ok) loadAdminKine();
+            else { appB.disabled = false; appB.textContent = '✓ اعتماد وتفعيل'; }
+          });
+          row.appendChild(appB);
+        }
+        if (p.verification_status !== 'rejected') {
+          var rejB = document.createElement('button');
+          rejB.type = 'button';
+          rejB.className = 'tap-btn rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-black text-white';
+          rejB.textContent = '✖️ رفض / إيقاف';
+          rejB.addEventListener('click', async function () {
+            rejB.disabled = true;
+            rejB.textContent = '⏳...';
+            var ok = await adminUpdateProviderRow(state.S, 'kine_providers', p.id, { verification_status: 'rejected', is_active: false });
+            if (ok) loadAdminKine();
+            else { rejB.disabled = false; rejB.textContent = '✖️ رفض / إيقاف'; }
+          });
+          row.appendChild(rejB);
+        }
         d.appendChild(row);
         pBox.appendChild(d);
       });

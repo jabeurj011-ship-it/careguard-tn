@@ -651,7 +651,10 @@
       box.innerHTML = '<p class="text-xs font-bold text-[#4A657A]">⏳ جاري تحميل طلبات سيارات الإسعاف...</p>';
 
       try {
-        var provRes = await S.client.from('ambulance_providers').select('*').order('created_at', { ascending: false }).limit(50);
+        var [provRes, emailMap] = await Promise.all([
+          S.client.from('ambulance_providers').select('*').order('created_at', { ascending: false }).limit(50),
+          fetchAdminEmailsMap(S)
+        ]);
         var provs = (!provRes.error && provRes.data) ? provRes.data : [];
         var repRes = await S.client.from('ambulance_false_reports').select('*').order('created_at', { ascending: false }).limit(50);
         var falseReps = (!repRes.error && repRes.data) ? repRes.data : [];
@@ -737,62 +740,85 @@
           pHead.textContent = '🪪 ملفات توثيق شركات وسائقي الإسعاف (' + provs.length + ')';
           box.appendChild(pHead);
           provs.forEach(function (pr) {
+            var isApp = pr.verification_status === 'approved' && pr.is_active;
             var pc = document.createElement('div');
-            pc.className = 'cg-card p-3.5 space-y-2 ' + (pr.verification_status === 'pending' ? 'border-amber-300 bg-amber-50/40' : '');
+            pc.className = 'cg-card p-3.5 space-y-2 ' + (pr.verification_status === 'pending' ? 'border-amber-300 bg-amber-50/40' : isApp ? 'border-emerald-200 bg-emerald-50/20' : '');
             var pt = document.createElement('div');
             pt.className = 'flex items-center justify-between gap-2';
             var pn = document.createElement('span');
             pn.className = 'text-xs font-black text-[#0A4D68]';
-            pn.textContent = '🚑 ' + (pr.full_name || pr.company_name || '') + ' (' + (pr.company_name || '') + ')';
+            pn.textContent = '🚑 ' + (pr.full_name || pr.company_name || '—') + (pr.company_name ? (' (' + pr.company_name + ')') : '');
             var ps = document.createElement('span');
-            ps.className = 'rounded-full px-2 py-0.5 text-[10px] font-black ' + (pr.verification_status === 'approved' ? 'bg-emerald-100 text-emerald-900' : pr.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
-            ps.textContent = pr.verification_status === 'approved' ? '✓ مفعّل' : pr.verification_status === 'rejected' ? '✖️ مرفوض' : '⏳ بانتظار المراجعة';
+            ps.className = 'rounded-full px-2.5 py-0.5 text-[10px] font-black ' + (isApp ? 'bg-emerald-100 text-emerald-900' : pr.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
+            ps.textContent = isApp ? '✓ مفعّل' : pr.verification_status === 'rejected' ? '✖️ مرفوض' : '⏳ بانتظار المراجعة';
             pt.append(pn, ps);
 
-            var pm = document.createElement('p');
-            pm.className = 'text-[11px] font-bold text-[#334E63]';
-            pm.textContent = '📞 ' + (pr.phone || '') + ' • 🚘 لوحة: ' + (pr.plate_number || '—') + ' • 🪪 رخصة: ' + (pr.license_number || '—') + ' • 📍 ' + (pr.city || '');
+            var infoGrid = document.createElement('div');
+            infoGrid.className = 'rounded-xl border border-slate-200 bg-white/90 p-2.5 space-y-1 text-[11px] font-bold text-[#334E63]';
+            var em = emailMap[pr.user_id] || '—';
+            infoGrid.innerHTML =
+              '<p>📧 البريد: <span dir="ltr" class="font-black text-[#0A4D68]">' + em + '</span></p>' +
+              '<p>📞 الهاتف: <a dir="ltr" class="font-black text-[#0A4D68] underline" href="tel:' + (pr.phone || '') + '">' + (pr.phone || '—') + '</a> • 📍 الولاية: ' + (pr.city || 'قابس') + '</p>' +
+              '<p>🚘 لوحة السيارة: <span class="font-black">' + (pr.plate_number || '—') + '</span> • 🪪 رقم الرخصة: <span class="font-black">' + (pr.license_number || '—') + '</span></p>' +
+              '<p>🕒 تاريخ الانضمام: <span dir="ltr">' + fmtAdminDate(pr.created_at) + '</span></p>';
 
             var imgs = document.createElement('div');
             imgs.className = 'grid grid-cols-4 gap-1.5';
-            [pr.vehicle_photo_1, pr.vehicle_photo_2, pr.vehicle_photo_3, pr.license_photo].forEach(function (src) {
-              if (!src) return;
+            [
+              { src: pr.vehicle_photo_1, lbl: 'أمام السيارة' },
+              { src: pr.vehicle_photo_2, lbl: 'جانب السيارة' },
+              { src: pr.vehicle_photo_3, lbl: 'الداخل' },
+              { src: pr.license_photo, lbl: 'الرخصة' }
+            ].forEach(function (item) {
+              if (!item.src) return;
+              var wrap = document.createElement('div');
+              wrap.className = 'text-center space-y-0.5';
               var im = document.createElement('img');
-              im.src = src;
+              im.src = item.src;
               im.className = 'h-14 w-full rounded-lg object-cover border border-slate-200 cursor-pointer';
               im.addEventListener('click', function () {
                 var w = window.open('', '_blank');
-                if (w) { w.document.write('<img src="' + src + '" style="max-width:100%;height:auto;" />'); }
+                if (w) { w.document.write('<img src="' + item.src + '" style="max-width:100%;height:auto;" />'); }
               });
-              imgs.appendChild(im);
+              var cap = document.createElement('span');
+              cap.className = 'block text-[9px] font-bold text-slate-500';
+              cap.textContent = item.lbl;
+              wrap.append(im, cap);
+              imgs.appendChild(wrap);
             });
 
             var pActs = document.createElement('div');
             pActs.className = 'flex gap-2';
-            if (pr.verification_status !== 'approved') {
+            if (!isApp) {
               var okB = document.createElement('button');
               okB.type = 'button';
-              okB.className = 'rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white';
-              okB.textContent = '✓ تفعيل الحساب';
+              okB.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white';
+              okB.textContent = '✓ اعتماد وتفعيل';
               okB.addEventListener('click', async function () {
-                await S.client.from('ambulance_providers').update({ verification_status: 'approved', is_active: true, updated_at: new Date().toISOString() }).eq('id', pr.id);
-                renderAmbulanceTab();
+                okB.disabled = true;
+                okB.textContent = '⏳ جاري التفعيل...';
+                var ok = await adminUpdateProviderRow(S, 'ambulance_providers', pr.id, { verification_status: 'approved', is_active: true });
+                if (ok) renderAmbulanceTab();
+                else { okB.disabled = false; okB.textContent = '✓ اعتماد وتفعيل'; }
               });
               pActs.appendChild(okB);
             }
             if (pr.verification_status !== 'rejected') {
               var rejB = document.createElement('button');
               rejB.type = 'button';
-              rejB.className = 'rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-black text-white';
+              rejB.className = 'tap-btn rounded-xl bg-rose-600 px-3 py-1.5 text-[11px] font-black text-white';
               rejB.textContent = '✖️ رفض / إيقاف';
               rejB.addEventListener('click', async function () {
-                await S.client.from('ambulance_providers').update({ verification_status: 'rejected', is_active: false, updated_at: new Date().toISOString() }).eq('id', pr.id);
-                renderAmbulanceTab();
+                rejB.disabled = true;
+                rejB.textContent = '⏳...';
+                var ok = await adminUpdateProviderRow(S, 'ambulance_providers', pr.id, { verification_status: 'rejected', is_active: false });
+                if (ok) renderAmbulanceTab();
+                else { rejB.disabled = false; rejB.textContent = '✖️ رفض / إيقاف'; }
               });
               pActs.appendChild(rejB);
             }
 
-            pc.append(pt, pm, imgs, pActs);
+            pc.append(pt, infoGrid, imgs, pActs);
             box.appendChild(pc);
           });
         }

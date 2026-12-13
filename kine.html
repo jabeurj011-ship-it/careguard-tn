@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./shared.js?v=5"></script>
+  <script src="./shared.js?v=311"></script>
   <style>
     body { font-family: 'Cairo', system-ui, sans-serif; background: #F0F6FB; color: #0F293D; }
     .font-serif-brand { font-family: 'Amiri', Georgia, serif; }
@@ -26,7 +26,7 @@
 
 <header class="sticky top-0 z-30 border-b border-[#CFE3F5] bg-[#FFFFFF]/95 backdrop-blur">
   <div class="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
-    <a href="./index.html" class="flex items-center gap-2 min-w-0">
+    <a href="./index.html?choose=1" class="flex items-center gap-2 min-w-0">
       <img src="./emblem-soinsdar.webp" alt="SOINSDAR" class="h-10 w-10 rounded-xl border border-[#CFE3F5] object-contain bg-white p-0.5 shrink-0" />
       <div class="min-w-0">
         <h1 id="kineHdrTitle" class="truncate text-base font-black text-[#0A4D68]">🦵 فضاء العلاج الطبيعي</h1>
@@ -67,6 +67,34 @@
       <input id="passInp" type="password" dir="ltr" required placeholder="••••••••" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold" />
       <button id="emailBtn" type="submit" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">دخول / إنشاء حساب</button>
     </form>
+
+    <!-- Settings Pane -->
+    <div id="paneSet" class="hidden space-y-3.5">
+      <div class="cg-card p-4 space-y-3">
+        <h3 class="text-base font-black text-[#0A4D68]">⚙️ الإعدادات والتنبيهات</h3>
+        <button id="setPushBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-extrabold text-rose-900">
+          <span id="setPushLbl">📲 تفعيل إشعارات الخلفية</span>
+          <span id="setPushState" class="rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950">غير مفعّل</span>
+        </button>
+        <p class="rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-[#0A4D68] leading-relaxed">ℹ️ فعّل إشعارات الخلفية واستثناء تحسين البطارية في الأندرويد ليصلك رنين طلبات العلاج الطبيعي فوراً حتى والتطبيق مغلق.</p>
+        <button id="setRingBtn" type="button" class="tap-btn w-full rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-extrabold text-amber-950">🔔 نغمة التنبيه</button>
+        <button id="setTestRingBtn" type="button" class="tap-btn w-full rounded-2xl border border-[#B6D8F2] bg-[#E8F4FD] px-4 py-3 text-xs font-black text-[#0A4D68]">🔊 تجربة رنين التنبيه</button>
+        <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-black text-[#0B2538]">
+          <span>🔊 تشغيل الرنين عند وصول طلب جديد</span>
+          <input id="setSoundChk" type="checkbox" class="h-4 w-4 accent-[#0A4D68]" checked />
+        </label>
+        <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-black text-[#0B2538]">
+          <span>📳 تفعيل الاهتزاز عند وصول طلب جديد</span>
+          <input id="setVibrateChk" type="checkbox" class="h-4 w-4 accent-[#0A4D68]" checked />
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="setFeedbackBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0A4D68]">✉️ مراسلة / إبلاغ</button>
+        <a href="./privacy.html" class="tap-btn flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0B2538]">🛡️ الخصوصية</a>
+        <button id="switchRoleBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-white px-4 py-3 text-xs font-black text-[#0B2538]">🔄 تغيير الدور</button>
+        <button id="setLogoutBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-black text-rose-900">🚪 تسجيل الخروج</button>
+      </div>
+    </div>
   </section>
 
   <!-- App Section -->
@@ -75,10 +103,11 @@
     <div id="provBanner" class="cg-card p-4 space-y-2"></div>
 
     <!-- Navigation Tabs -->
-    <div id="kineTabs" class="grid grid-cols-3 gap-2">
-      <button id="tabReq" type="button" class="tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white shadow">📋 الطلبات المتاحة</button>
-      <button id="tabMy" type="button" class="tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-xs font-black text-[#0A4D68]">✅ حصصي الجارية</button>
-      <button id="tabProf" type="button" class="tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-xs font-black text-[#0A4D68]">🪪 ملفي المهني</button>
+    <div id="kineTabs" class="grid grid-cols-4 gap-1.5">
+      <button id="tabReq" type="button" class="tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-[11px] font-black text-white shadow">📋 الطلبات</button>
+      <button id="tabMy" type="button" class="tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-[11px] font-black text-[#0A4D68]">✅ حصصي</button>
+      <button id="tabProf" type="button" class="tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-[11px] font-black text-[#0A4D68]">🪪 ملفي</button>
+      <button id="tabSet" type="button" class="tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-[11px] font-black text-[#0A4D68]">⚙️ الإعدادات</button>
     </div>
 
     <!-- Available Requests -->
@@ -115,6 +144,27 @@
       <button id="saveProfBtn" type="submit" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow">💾 حفظ وإرسال للاعتماد</button>
     </form>
   </section>
+
+  <!-- Ringtone Studio Modal -->
+  <div id="ringtoneModal" class="hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-900/70 p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl border border-[#CFE3F5] space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-[#0A4D68]">🎵 استوديو نغمات التنبيه</h3>
+        <button id="closeRingModalBtn" type="button" class="rounded-xl px-3 py-1 text-lg font-black text-slate-600">✕</button>
+      </div>
+      <div id="ringStudioList" class="max-h-60 space-y-2 overflow-y-auto pr-0.5"></div>
+      <label for="customRingFile" class="tap-btn block w-full cursor-pointer rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-center text-xs font-black text-amber-950">
+        🎵 اختر نغمة صوتية من الهاتف (MP3 / WAV / M4A)
+      </label>
+      <input id="customRingFile" type="file" accept="audio/*" class="hidden" />
+      <p id="customRingStatus" class="text-center text-xs font-bold text-[#0A4D68]"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="testRingBtn" type="button" class="tap-btn rounded-xl bg-amber-600 px-3 py-2.5 text-xs font-black text-white">🔊 تجربة النغمة</button>
+        <button id="stopRingBtn" type="button" class="tap-btn rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-black text-slate-800">⏹️ إيقاف</button>
+      </div>
+    </div>
+  </div>
+
 </main>
 
 <!-- Quote Modal -->
@@ -223,32 +273,149 @@
     boot();
   });
 
-  $('signOutBtn').addEventListener('click', async function () {
-    if (S && S.client) await S.client.auth.signOut();
-    location.reload();
-  });
+
+    function syncPortalPushUI(active) {
+      var b = $('setPushBtn'), st = $('setPushState'), lb = $('setPushLbl');
+      if (!b || !st) return;
+      b.className = active
+        ? 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-950'
+        : 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-extrabold text-rose-900';
+      st.className = active
+        ? 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white'
+        : 'rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950';
+      st.textContent = active ? 'مفعّل ✓' : 'غير مفعّل';
+      if (lb) lb.textContent = '📲 تفعيل إشعارات الخلفية';
+    }
+    syncPortalPushUI(localStorage.getItem('cg_push_muted') !== '1');
+
+    if ($('setPushBtn')) {
+      $('setPushBtn').addEventListener('click', async function () {
+        var u = state.user;
+        if (S && typeof S.toggleWebPush === 'function') {
+          var r = await S.toggleWebPush(u);
+          if (r && r.ok) syncPortalPushUI(!!r.active);
+        } else {
+          toast('⚠️ خدمة الإشعارات غير متوفرة حالياً');
+        }
+      });
+    }
+
+    if ($('setRingBtn')) {
+      $('setRingBtn').addEventListener('click', function () {
+        if (S && S.renderRingtoneStudio && $('ringStudioList')) S.renderRingtoneStudio($('ringStudioList'));
+        if ($('ringtoneModal')) $('ringtoneModal').classList.remove('hidden');
+      });
+    }
+    if ($('closeRingModalBtn')) {
+      $('closeRingModalBtn').addEventListener('click', function () {
+        try { if (S && S.stopRingtone) S.stopRingtone(); } catch (_) {}
+        if ($('ringtoneModal')) $('ringtoneModal').classList.add('hidden');
+      });
+    }
+    if ($('testRingBtn')) {
+      $('testRingBtn').addEventListener('click', function () {
+        try { if (S && S.playStrongRingtone) S.playStrongRingtone(); } catch (_) {}
+      });
+    }
+    if ($('stopRingBtn')) {
+      $('stopRingBtn').addEventListener('click', function () {
+        try { if (S && S.stopRingtone) S.stopRingtone(); } catch (_) {}
+      });
+    }
+    if ($('customRingFile')) {
+      $('customRingFile').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var r = new FileReader();
+        r.onload = function () {
+          try {
+            localStorage.setItem('cg_v2_custom_ringtone_url', String(r.result || ''));
+            if (S && S.CONFIG && S.CONFIG.RINGTONE_KEY) localStorage.setItem(S.CONFIG.RINGTONE_KEY, 'custom_file');
+            if ($('customRingStatus')) $('customRingStatus').textContent = '✓ ' + f.name;
+          } catch (_) {
+            if ($('customRingStatus')) $('customRingStatus').textContent = '⚠️ الملف كبير جداً (اختر ملفاً أقل من 2MB)';
+          }
+        };
+        r.readAsDataURL(f);
+      });
+    }
+
+    if ($('setSoundChk')) {
+      $('setSoundChk').checked = localStorage.getItem('cg_kine_sound') !== '0';
+      $('setSoundChk').addEventListener('change', function () {
+        localStorage.setItem('cg_kine_sound', $('setSoundChk').checked ? '1' : '0');
+        toast($('setSoundChk').checked ? '✓ تم تفعيل الرنين' : 'تم كتم الرنين');
+      });
+    }
+    if ($('setVibrateChk')) {
+      $('setVibrateChk').checked = localStorage.getItem('cg_kine_vibrate') !== '0';
+      $('setVibrateChk').addEventListener('change', function () {
+        localStorage.setItem('cg_kine_vibrate', $('setVibrateChk').checked ? '1' : '0');
+        toast($('setVibrateChk').checked ? '✓ تم تفعيل الاهتزاز' : 'تم إيقاف الاهتزاز');
+      });
+    }
+    if ($('setTestRingBtn')) {
+      $('setTestRingBtn').addEventListener('click', function () {
+        try { if (navigator.vibrate && localStorage.getItem('cg_kine_vibrate') !== '0') navigator.vibrate([400, 200, 400]); } catch (_) {}
+        try {
+          if (S && typeof S.playStrongRingtone === 'function') {
+            S.playStrongRingtone();
+            setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 2800);
+          }
+        } catch (_) {}
+        toast('🔊 تم تشغيل رنين التنبيه');
+      });
+    }
+    if ($('setFeedbackBtn')) {
+      $('setFeedbackBtn').addEventListener('click', function () {
+        var u = state.user;
+        if (S && typeof S.openFeedbackModal === 'function') {
+          S.openFeedbackModal(u, 'kine', 'أخصائي علاج طبيعي');
+        } else {
+          toast('⚠️ خدمة المراسلة غير متوفرة حالياً');
+        }
+      });
+    }
+    if ($('switchRoleBtn')) {
+      $('switchRoleBtn').addEventListener('click', function () {
+        window.location.href = './index.html?choose=1';
+      });
+    }
+    async function doPortalSignOut() {
+      try { if (typeof rtChannel !== 'undefined' && rtChannel && S && S.client) { S.client.removeChannel(rtChannel); rtChannel = null; } } catch (_) {}
+      try { if (S && typeof S.setRole === 'function') S.setRole(''); } catch (_) {}
+      try { if (S && S.client) await S.client.auth.signOut(); } catch (_) {}
+      window.location.href = './index.html?choose=1';
+    }
+    if ($('setLogoutBtn')) $('setLogoutBtn').addEventListener('click', doPortalSignOut);
+
+  $('signOutBtn').addEventListener('click', doPortalSignOut);
 
   function switchTab(name) {
-    ['paneReq', 'paneMy', 'profForm'].forEach(function (id) { $(id).classList.add('hidden'); });
-    ['tabReq', 'tabMy', 'tabProf'].forEach(function (id) {
-      $(id).className = 'tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-xs font-black text-[#0A4D68]';
+    ['paneReq', 'paneMy', 'profForm', 'paneSet'].forEach(function (id) { if ($(id)) $(id).classList.add('hidden'); });
+    ['tabReq', 'tabMy', 'tabProf', 'tabSet'].forEach(function (id) {
+      if ($(id)) $(id).className = 'tap-btn rounded-2xl border border-[#CFE3F5] bg-white py-2.5 text-[11px] font-black text-[#0A4D68]';
     });
     if (name === 'req') {
       $('paneReq').classList.remove('hidden');
-      $('tabReq').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white shadow';
+      $('tabReq').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-[11px] font-black text-white shadow';
       loadOpenRequests();
     } else if (name === 'my') {
       $('paneMy').classList.remove('hidden');
-      $('tabMy').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white shadow';
+      $('tabMy').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-[11px] font-black text-white shadow';
       loadMyRequests();
+    } else if (name === 'set') {
+      $('paneSet').classList.remove('hidden');
+      $('tabSet').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-[11px] font-black text-white shadow';
     } else {
       $('profForm').classList.remove('hidden');
-      $('tabProf').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white shadow';
+      $('tabProf').className = 'tap-btn rounded-2xl bg-[#0A4D68] py-2.5 text-[11px] font-black text-white shadow';
     }
   }
   $('tabReq').addEventListener('click', function () { switchTab('req'); });
   $('tabMy').addEventListener('click', function () { switchTab('my'); });
   $('tabProf').addEventListener('click', function () { switchTab('prof'); });
+  $('tabSet').addEventListener('click', function () { switchTab('set'); });
   $('refreshReqBtn').addEventListener('click', loadOpenRequests);
 
   $('pPhotoInp').addEventListener('change', function (e) {

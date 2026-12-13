@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./styles.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./shared.js"></script>
+  <script src="./shared.js?v=311"></script>
 </head>
 <body class="bg-[#F4F8FB] text-[#0B2538] min-h-screen pb-14">
 
@@ -23,7 +23,7 @@
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="eqRefreshBtn" type="button" class="hidden rounded-xl border border-[#CBD5E1] bg-slate-50 px-2.5 py-1.5 text-xs font-black text-[#0A4D68]">🔄 تحديث</button>
-        <a href="./index.html" class="rounded-xl border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-black text-[#0A4D68]">🏠</a>
+        <a href="./index.html?choose=1" title="الواجهة الرئيسية" class="rounded-xl border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-black text-[#0A4D68]">🏠</a>
         <button id="eqLogoutBtn" type="button" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-black text-rose-800">خروج</button>
       </div>
     </div>
@@ -90,16 +90,40 @@
 
       <div id="eqList" class="space-y-3"></div>
 
-      <div id="eqSettingsPanel" class="hidden cg-card p-4 space-y-3">
-        <h3 class="text-sm font-black text-[#0A4D68]">⚙️ إعدادات المزوّد</h3>
-        <p id="setProvSummary" class="text-xs font-bold text-[#4A657A]"></p>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="setTestSoundBtn" type="button" class="tap-btn rounded-xl border border-sky-300 bg-sky-50 py-2.5 text-xs font-black text-sky-900">🔊 تجربة النغمة</button>
-          <button id="setToggleSoundBtn" type="button" class="tap-btn rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-black text-[#0A4D68]"></button>
+      <div id="eqSettingsPanel" class="hidden space-y-3.5">
+        <div class="cg-card p-4 space-y-3">
+          <h3 class="text-base font-black text-[#0A4D68]">⚙️ الإعدادات والتنبيهات</h3>
+          <button id="setPushBtn" type="button" class="tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-extrabold text-rose-900">
+            <span id="setPushLbl">📲 تفعيل إشعارات الخلفية</span>
+            <span id="setPushState" class="rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950">غير مفعّل</span>
+          </button>
+          <p class="rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-bold text-[#0A4D68] leading-relaxed">ℹ️ فعّل إشعارات الخلفية واستثناء تحسين البطارية في الأندرويد ليصلك رنين طلبات الأجهزة الطبية فوراً حتى والتطبيق مغلق.</p>
+          <button id="setRingBtn" type="button" class="tap-btn w-full rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-extrabold text-amber-950">🔔 نغمة التنبيه</button>
+          <button id="setTestRingBtn" type="button" class="tap-btn w-full rounded-2xl border border-[#B6D8F2] bg-[#E8F4FD] px-4 py-3 text-xs font-black text-[#0A4D68]">🔊 تجربة رنين التنبيه</button>
+          <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-black text-[#0B2538]">
+            <span>🔊 تشغيل الرنين القوي عند وصول طلب</span>
+            <input id="setSoundChk" type="checkbox" class="h-4 w-4 accent-[#0A4D68]" checked />
+          </label>
+          <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-black text-[#0B2538]">
+            <span>📳 تفعيل الاهتزاز عند وصول طلب</span>
+            <input id="setVibrateChk" type="checkbox" class="h-4 w-4 accent-[#0A4D68]" checked />
+          </label>
         </div>
-        <input id="setPhoneInp" type="tel" dir="ltr" placeholder="رقم الهاتف" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold" />
-        <input id="setCityInp" type="text" placeholder="المدينة" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold" />
-        <button id="setSaveBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white">حفظ التعديلات</button>
+
+        <div class="cg-card p-4 space-y-2.5">
+          <h3 class="text-sm font-black text-[#0A4D68]">🛏️ بيانات المزوّد</h3>
+          <p id="setProvSummary" class="text-xs font-bold text-[#4A657A]"></p>
+          <input id="setPhoneInp" type="tel" dir="ltr" placeholder="رقم الهاتف" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold" />
+          <input id="setCityInp" type="text" placeholder="المدينة" class="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold" />
+          <button id="setSaveBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-2.5 text-xs font-black text-white">💾 حفظ التعديلات</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="setFeedbackBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0A4D68]">✉️ مراسلة / إبلاغ</button>
+          <a href="./privacy.html" class="tap-btn flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-[#F2F8FF] px-3 py-2.5 text-xs font-black text-[#0B2538]">🛡️ الخصوصية</a>
+          <button id="switchRoleBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#C2DBF0] bg-white px-4 py-3 text-xs font-black text-[#0B2538]">🔄 تغيير الدور</button>
+          <button id="setLogoutBtn" type="button" class="tap-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-black text-rose-900">🚪 تسجيل الخروج</button>
+        </div>
       </div>
     </section>
 
@@ -148,6 +172,27 @@
         <button id="repSubmitBtn" type="button" class="tap-btn w-full rounded-2xl bg-rose-600 py-3 text-xs font-black text-white shadow">إرسال التبليغ للإدارة</button>
       </div>
     </div>
+  
+  <!-- Ringtone Studio Modal -->
+  <div id="ringtoneModal" class="hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-900/70 p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl border border-[#CFE3F5] space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-[#0A4D68]">🎵 استوديو نغمات التنبيه</h3>
+        <button id="closeRingModalBtn" type="button" class="rounded-xl px-3 py-1 text-lg font-black text-slate-600">✕</button>
+      </div>
+      <div id="ringStudioList" class="max-h-60 space-y-2 overflow-y-auto pr-0.5"></div>
+      <label for="customRingFile" class="tap-btn block w-full cursor-pointer rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-center text-xs font-black text-amber-950">
+        🎵 اختر نغمة صوتية من الهاتف (MP3 / WAV / M4A)
+      </label>
+      <input id="customRingFile" type="file" accept="audio/*" class="hidden" />
+      <p id="customRingStatus" class="text-center text-xs font-bold text-[#0A4D68]"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="testRingBtn" type="button" class="tap-btn rounded-xl bg-amber-600 px-3 py-2.5 text-xs font-black text-white">🔊 تجربة النغمة</button>
+        <button id="stopRingBtn" type="button" class="tap-btn rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-black text-slate-800">⏹️ إيقاف</button>
+      </div>
+    </div>
+  </div>
+
   </main>
 
   <script>
@@ -221,19 +266,122 @@
       });
     });
 
-    function syncSoundBtn() {
-      var on = localStorage.getItem('cg_eq_sound') !== '0';
-      $('setToggleSoundBtn').textContent = on ? '🔔 الصوت: مفعّل' : '🔇 الصوت: مكتوم';
+
+    function syncPortalPushUI(active) {
+      var b = $('setPushBtn'), st = $('setPushState'), lb = $('setPushLbl');
+      if (!b || !st) return;
+      b.className = active
+        ? 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-950'
+        : 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-extrabold text-rose-900';
+      st.className = active
+        ? 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white'
+        : 'rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950';
+      st.textContent = active ? 'مفعّل ✓' : 'غير مفعّل';
+      if (lb) lb.textContent = '📲 تفعيل إشعارات الخلفية';
     }
-    syncSoundBtn();
-    $('setToggleSoundBtn').addEventListener('click', function () {
-      var on = localStorage.getItem('cg_eq_sound') !== '0';
-      localStorage.setItem('cg_eq_sound', on ? '0' : '1');
-      syncSoundBtn();
-    });
-    $('setTestSoundBtn').addEventListener('click', function () {
-      try { if (S && S.playStrongRingtone) S.playStrongRingtone('loud_phone'); } catch (_) {}
-    });
+    syncPortalPushUI(localStorage.getItem('cg_push_muted') !== '1');
+
+    if ($('setPushBtn')) {
+      $('setPushBtn').addEventListener('click', async function () {
+        var u = currentUser;
+        if (S && typeof S.toggleWebPush === 'function') {
+          var r = await S.toggleWebPush(u);
+          if (r && r.ok) syncPortalPushUI(!!r.active);
+        } else {
+          toast('⚠️ خدمة الإشعارات غير متوفرة حالياً');
+        }
+      });
+    }
+
+    if ($('setRingBtn')) {
+      $('setRingBtn').addEventListener('click', function () {
+        if (S && S.renderRingtoneStudio && $('ringStudioList')) S.renderRingtoneStudio($('ringStudioList'));
+        if ($('ringtoneModal')) $('ringtoneModal').classList.remove('hidden');
+      });
+    }
+    if ($('closeRingModalBtn')) {
+      $('closeRingModalBtn').addEventListener('click', function () {
+        try { if (S && S.stopRingtone) S.stopRingtone(); } catch (_) {}
+        if ($('ringtoneModal')) $('ringtoneModal').classList.add('hidden');
+      });
+    }
+    if ($('testRingBtn')) {
+      $('testRingBtn').addEventListener('click', function () {
+        try { if (S && S.playStrongRingtone) S.playStrongRingtone(); } catch (_) {}
+      });
+    }
+    if ($('stopRingBtn')) {
+      $('stopRingBtn').addEventListener('click', function () {
+        try { if (S && S.stopRingtone) S.stopRingtone(); } catch (_) {}
+      });
+    }
+    if ($('customRingFile')) {
+      $('customRingFile').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var r = new FileReader();
+        r.onload = function () {
+          try {
+            localStorage.setItem('cg_v2_custom_ringtone_url', String(r.result || ''));
+            if (S && S.CONFIG && S.CONFIG.RINGTONE_KEY) localStorage.setItem(S.CONFIG.RINGTONE_KEY, 'custom_file');
+            if ($('customRingStatus')) $('customRingStatus').textContent = '✓ ' + f.name;
+          } catch (_) {
+            if ($('customRingStatus')) $('customRingStatus').textContent = '⚠️ الملف كبير جداً (اختر ملفاً أقل من 2MB)';
+          }
+        };
+        r.readAsDataURL(f);
+      });
+    }
+
+    if ($('setSoundChk')) {
+      $('setSoundChk').checked = localStorage.getItem('cg_eq_sound') !== '0';
+      $('setSoundChk').addEventListener('change', function () {
+        localStorage.setItem('cg_eq_sound', $('setSoundChk').checked ? '1' : '0');
+        toast($('setSoundChk').checked ? '✓ تم تفعيل الرنين' : 'تم كتم الرنين');
+      });
+    }
+    if ($('setVibrateChk')) {
+      $('setVibrateChk').checked = localStorage.getItem('cg_eq_vibrate') !== '0';
+      $('setVibrateChk').addEventListener('change', function () {
+        localStorage.setItem('cg_eq_vibrate', $('setVibrateChk').checked ? '1' : '0');
+        toast($('setVibrateChk').checked ? '✓ تم تفعيل الاهتزاز' : 'تم إيقاف الاهتزاز');
+      });
+    }
+    if ($('setTestRingBtn')) {
+      $('setTestRingBtn').addEventListener('click', function () {
+        try { if (navigator.vibrate && localStorage.getItem('cg_eq_vibrate') !== '0') navigator.vibrate([400, 200, 400]); } catch (_) {}
+        try {
+          if (S && typeof S.playStrongRingtone === 'function') {
+            S.playStrongRingtone();
+            setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 2800);
+          }
+        } catch (_) {}
+        toast('🔊 تم تشغيل رنين التنبيه');
+      });
+    }
+    if ($('setFeedbackBtn')) {
+      $('setFeedbackBtn').addEventListener('click', function () {
+        var u = currentUser;
+        if (S && typeof S.openFeedbackModal === 'function') {
+          S.openFeedbackModal(u, 'equipment', 'مزوّد أجهزة طبية');
+        } else {
+          toast('⚠️ خدمة المراسلة غير متوفرة حالياً');
+        }
+      });
+    }
+    if ($('switchRoleBtn')) {
+      $('switchRoleBtn').addEventListener('click', function () {
+        window.location.href = './index.html?choose=1';
+      });
+    }
+    async function doPortalSignOut() {
+      try { if (typeof rtChannel !== 'undefined' && rtChannel && S && S.client) { S.client.removeChannel(rtChannel); rtChannel = null; } } catch (_) {}
+      try { if (S && typeof S.setRole === 'function') S.setRole(''); } catch (_) {}
+      try { if (S && S.client) await S.client.auth.signOut(); } catch (_) {}
+      window.location.href = './index.html?choose=1';
+    }
+    if ($('setLogoutBtn')) $('setLogoutBtn').addEventListener('click', doPortalSignOut);
+
 
     $('eqGoogleBtn').addEventListener('click', async function () {
       try {
@@ -265,11 +413,7 @@
       routeSession();
     });
 
-    $('eqLogoutBtn').addEventListener('click', async function () {
-      if (rtChannel) { try { S.client.removeChannel(rtChannel); } catch (_) {} rtChannel = null; }
-      await S.client.auth.signOut();
-      location.reload();
-    });
+    $('eqLogoutBtn').addEventListener('click', doPortalSignOut);
 
     $('vSubmitBtn').addEventListener('click', async function () {
       var fn = String($('vFullName').value || '').trim(), co = String($('vCompany').value || '').trim();
@@ -529,7 +673,7 @@
       var pend = requests.filter(function (r) { return r.status === 'pending'; });
       if (firstLoadDone && localStorage.getItem('cg_eq_sound') !== '0') {
         var hasNew = pend.some(function (r) { return !knownPendingIds.has(r.id); });
-        if (hasNew) { try { if (S && S.playStrongRingtone) S.playStrongRingtone('loud_phone'); } catch (_) {} }
+        if (hasNew) { try { if (S && S.playStrongRingtone) S.playStrongRingtone(); } catch (_) {} }
       }
       knownPendingIds = new Set(pend.map(function (r) { return r.id; }));
       firstLoadDone = true;
