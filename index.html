@@ -65,6 +65,16 @@
       </div>
       <span class="tile-arrow shrink-0 text-lg font-black text-[#0A4D68]">←</span>
     </button>
+
+    <a id="btnAmbulance" href="./ambulance.html" class="tap-btn cg-card flex w-full items-center gap-3.5 p-4 text-start hover:border-rose-400">
+      <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-2xl border border-rose-200">🚑</div>
+      <div class="min-w-0 flex-1 space-y-0.5">
+        <span id="lblAmbTitle" class="block text-base font-black text-[#0A4D68]">فضاء سيارات الإسعاف</span>
+        <span id="lblAmbSub" class="block text-xs font-bold text-[#4A657A]">حساب مجاني لاستقبال طلبات نقل المرضى</span>
+      </div>
+      <span class="tile-arrow shrink-0 text-lg font-black text-[#0A4D68]">←</span>
+    </a>
+
 <div class="mt-2 rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] p-3.5 text-center space-y-2">
       <p id="gwQrTitle" class="text-xs font-black text-[#0A4D68]">📷 شارك التطبيق عبر مسح الـ QR Code</p>
       <div class="mx-auto inline-flex flex-col items-center gap-1 rounded-2xl border border-[#CFE3F5] bg-white p-2.5 shadow-sm">
@@ -194,6 +204,8 @@
     $('lblFamilySub').textContent = isFr ? 'Suivre un proche par code et demander un infirmier' : 'متابعة قريبك برمز الدعوة وطلب ممرض';
     $('lblNurseTitle').textContent = isFr ? 'Espace Infirmier' : 'فضاء الممرض';
     $('lblNurseSub').textContent = isFr ? 'Demandes de visite et itinéraire Google Maps' : 'استقبال طلبات الزيارة والتوجيه عبر الخريطة';
+    if ($('lblAmbTitle')) $('lblAmbTitle').textContent = isFr ? 'Espace Ambulances privées' : 'فضاء سيارات الإسعاف';
+    if ($('lblAmbSub')) $('lblAmbSub').textContent = isFr ? 'Compte gratuit pour recevoir les demandes de transfert' : 'حساب مجاني لاستقبال طلبات نقل المرضى';
     $('authTitle').textContent = isFr ? 'Connexion rapide' : 'تسجيل الدخول السريع';
     $('changeRoleBtn').textContent = isFr ? 'Changer' : 'تغيير الدور';
     $('googleLbl').textContent = isFr ? 'Continuer avec Google' : 'المتابعة باستخدام Google';
