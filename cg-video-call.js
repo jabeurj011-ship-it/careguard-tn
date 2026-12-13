@@ -730,10 +730,18 @@
   }
 
 
+  function isNativeApk() {
+    try {
+      var Cap = window.Capacitor;
+      return !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+    } catch (_) { return false; }
+  }
+
   var _idleTimer = null;
   document.addEventListener('visibilitychange', function () {
     if (!state.S || !state.seniorId) return;
     if (document.visibilityState === 'hidden') {
+      if (isNativeApk()) return;
       if (state.activeCallId) return;
       if (_idleTimer) clearTimeout(_idleTimer);
       _idleTimer = setTimeout(function () {

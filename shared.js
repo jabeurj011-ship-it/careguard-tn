@@ -1322,6 +1322,18 @@ function attachVoiceRecorder(btn, onRecorded) {
     } catch (_) {}
   }
 
+  (function autoStartNativeBackgroundService() {
+    try {
+      if (localStorage.getItem('cg_bg_guard_off') === '1') return;
+      const Cap = window.Capacitor;
+      const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+      const NA = isNat && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
+      if (NA && typeof NA.startBackgroundGuard === 'function') {
+        NA.startBackgroundGuard().catch(function () {});
+      }
+    } catch (_) {}
+  })();
+
   window.CG_SHARED = {
     CONFIG, $, client: sbClient,
     getLang, setLang, applyDocDir, getRole, setRole, rolePageUrl,
