@@ -628,6 +628,48 @@
     }
   }
 
+
+  function fmtAdminDate(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleString('ar-TN', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch (_) { return String(iso); }
+  }
+
+  async function fetchAdminEmailsMap(S) {
+    var map = {};
+    try {
+      var res = await S.client.rpc('get_admin_user_emails');
+      if (res && !res.error && Array.isArray(res.data)) {
+        res.data.forEach(function (x) {
+          if (x && x.user_id && x.email) map[x.user_id] = x.email;
+        });
+      }
+    } catch (_) {}
+    return map;
+  }
+
+  async function adminUpdateProviderRow(S, table, rowId, fields) {
+    var payload = Object.assign({}, fields, { updated_at: new Date().toISOString() });
+    var res = await S.client.from(table).update(payload).eq('id', rowId).select();
+    if (res.error && /updated_at/i.test(res.error.message || '')) {
+      var fallback = Object.assign({}, fields);
+      res = await S.client.from(table).update(fallback).eq('id', rowId).select();
+    }
+    if (res.error) {
+      alert('⚠️ تعذر تحديث حالة المزوّد: ' + (res.error.message || 'خطأ غير معروف'));
+      return false;
+    }
+    if (!res.data || !res.data.length) {
+      alert('⚠️ لم يتم تعديل السجل في قاعدة البيانات. تأكد من صلاحيات الإدارة (is_cg_admin) في Supabase.');
+      return false;
+    }
+    return true;
+  }
+
   async function initAdminAmbulanceDesk(S) {
     var nav = document.querySelector('[data-adm-tab="alerts"]');
     if (!nav || document.getElementById('cgAdmAmbTabBtn')) return;
@@ -644,7 +686,7 @@
     if (!box) return;
 
     async function renderAmbulanceTab() {
-      document.querySelectorAll('[data-adm-tab], #admCallDeskTabBtn, #admSosDeskTabBtn').forEach(function (b) {
+      document.querySelectorAll('[data-adm-tab], #admCallDeskTabBtn, #admSosDeskTabBtn, #tabEqAdmin, #tabKineAdmin').forEach(function (b) {
         b.className = 'rounded-xl text-[#334E63] py-2 text-xs font-extrabold';
       });
       tabBtn.className = 'rounded-xl bg-[#0A4D68] text-white py-2 text-xs font-black';

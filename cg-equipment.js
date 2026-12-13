@@ -419,6 +419,48 @@
     }
   }
 
+
+  function fmtAdminDate(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleString('ar-TN', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch (_) { return String(iso); }
+  }
+
+  async function fetchAdminEmailsMap(S) {
+    var map = {};
+    try {
+      var res = await S.client.rpc('get_admin_user_emails');
+      if (res && !res.error && Array.isArray(res.data)) {
+        res.data.forEach(function (x) {
+          if (x && x.user_id && x.email) map[x.user_id] = x.email;
+        });
+      }
+    } catch (_) {}
+    return map;
+  }
+
+  async function adminUpdateProviderRow(S, table, rowId, fields) {
+    var payload = Object.assign({}, fields, { updated_at: new Date().toISOString() });
+    var res = await S.client.from(table).update(payload).eq('id', rowId).select();
+    if (res.error && /updated_at/i.test(res.error.message || '')) {
+      var fallback = Object.assign({}, fields);
+      res = await S.client.from(table).update(fallback).eq('id', rowId).select();
+    }
+    if (res.error) {
+      alert('⚠️ تعذر تحديث حالة المزوّد: ' + (res.error.message || 'خطأ غير معروف'));
+      return false;
+    }
+    if (!res.data || !res.data.length) {
+      alert('⚠️ لم يتم تعديل السجل في قاعدة البيانات. تأكد من صلاحيات الإدارة (is_cg_admin) في Supabase.');
+      return false;
+    }
+    return true;
+  }
+
   function injectAdminTab() {
     var nav = document.querySelector('[data-adm-tab="alerts"]');
     var box = document.getElementById('admList');
@@ -439,11 +481,17 @@
       tabBtn.className = 'rounded-xl bg-[#0A4D68] text-white py-2 text-xs font-black';
       box.innerHTML = '<p class="text-xs font-bold text-[#4A657A]">⏳ جاري تحميل الأجهزة الطبية...</p>';
 
-      var [pRes, rRes, emailMap] = await Promise.all([
-        state.S.client.from('equipment_providers').select('*').order('created_at', { ascending: false }).limit(50),
-        state.S.client.from('equipment_requests').select('*').order('created_at', { ascending: false }).limit(50),
-        fetchAdminEmailsMap(state.S)
-      ]);
+      var pRes, rRes, emailMap;
+      try {
+        [pRes, rRes, emailMap] = await Promise.all([
+          state.S.client.from('equipment_providers').select('*').order('created_at', { ascending: false }).limit(50),
+          state.S.client.from('equipment_requests').select('*').order('created_at', { ascending: false }).limit(50),
+          fetchAdminEmailsMap(state.S)
+        ]);
+      } catch (err) {
+        box.innerHTML = '<div class="cg-card p-4 text-xs font-black text-rose-800">⚠️ تعذر تحميل الأجهزة الطبية: ' + ((err && err.message) || err) + '</div>';
+        return;
+      }
       box.innerHTML = '<div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">🛏️ مزوّدو الأجهزة الطبية</h2><div id="eqAdmProvList" class="space-y-2"></div></div><div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">📦 طلبات كراء الأجهزة</h2><div id="eqAdmReqList" class="space-y-2"></div></div>';
       var pBox = document.getElementById('eqAdmProvList');
       var rBox = document.getElementById('eqAdmReqList');
