@@ -1,6 +1,32 @@
 /* SoinsDar — الوحدة 5 (معزولة): خدمة طلب سيارة إسعاف خاصة (للمسنّ والعائلة والإدارة) */
 (function () {
   'use strict';
+  function escapeHtml(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function openSafeImagePopup(src) {
+    var s = String(src || '').trim();
+    if (!/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s) && !/^https:\/\//i.test(s)) return;
+    var w = window.open('', '_blank', 'noopener');
+    if (!w || !w.document) return;
+    w.document.title = 'SoinsDar — صورة التوثيق';
+    w.document.body.style.margin = '0';
+    w.document.body.style.background = '#0f172a';
+    w.document.body.style.display = 'flex';
+    w.document.body.style.justifyContent = 'center';
+    w.document.body.style.alignItems = 'center';
+    w.document.body.style.minHeight = '100vh';
+    var img = w.document.createElement('img');
+    img.src = s;
+    img.style.maxWidth = '100%';
+    img.style.height = 'auto';
+    w.document.body.appendChild(img);
+  }
 
   function isFr() {
     return String(document.documentElement.lang || '').toLowerCase().startsWith('fr');
@@ -363,7 +389,7 @@
           dest.className = 'font-black text-[#0B2538]';
           dest.textContent = '🏥 ' + (r.destination || '');
           var badge = document.createElement('span');
-          badge.className = 'rounded-full px-2 py-0.5 text-[10px] font-black ' + st.cls;
+          badge.className = 'rounded-full px-2 py-0.5 text-xs font-black ' + st.cls;
           badge.textContent = st.label;
           top.append(dest, badge);
           var meta = document.createElement('p');
@@ -395,7 +421,7 @@
                 qCard.className = 'rounded-xl border border-emerald-200 bg-white p-2 flex items-center justify-between gap-2';
                 var qInfo = document.createElement('div');
                 qInfo.className = 'min-w-0 flex-1';
-                qInfo.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">🚑 ' + qt.provider_name + ' — <span class="text-emerald-700">' + qt.price_dt + '</span></p><p class="text-[11px] font-bold text-slate-600">⏱️ ' + qt.eta_note + (qt.notes ? (' • ' + qt.notes) : '') + '</p>';
+                qInfo.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">🚑 ' + escapeHtml(qt.provider_name) + ' — <span class="text-emerald-700">' + escapeHtml(qt.price_dt) + '</span></p><p class="text-[11px] font-bold text-slate-600">⏱️ ' + escapeHtml(qt.eta_note) + (qt.notes ? (' • ' + escapeHtml(qt.notes)) : '') + '</p>';
                 var pickB = document.createElement('button');
                 pickB.type = 'button';
                 pickB.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white shrink-0';
@@ -409,8 +435,9 @@
                     provider_phone: qt.provider_phone || null,
                     chosen_price: qt.price_dt + ' (' + qt.eta_note + ')',
                     updated_at: new Date().toISOString()
-                  }).eq('id', r.id);
+                  }).eq('id', r.id).eq('status', 'pending').select('id').maybeSingle();
                   if (up.error) { showMsg('⚠️ ' + up.error.message); pickB.disabled = false; return; }
+                  if (!up.data) { showMsg(fr ? '⚠️ Demande déjà attribuée.' : '⚠️ تم اختيار عرض لهذا الطلب مسبقاً.'); await loadHistory(); return; }
                   await S.client.from('ambulance_quotes').update({ status: 'chosen' }).eq('id', qt.id);
                   showMsg(fr ? '✓ Ambulance choisie !' : '✓ تم اختيار سيارة الإسعاف! أظهر كود التنفيذ للسائق عند الوصول.');
                   await loadHistory();
@@ -585,7 +612,7 @@
       if (cnt > 0) {
         var sp = document.createElement('span');
         sp.id = 'cgAmbQuoteBadge';
-        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse';
+        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-black text-white animate-pulse';
         sp.textContent = '💰 ' + cnt + ' عرض سعر';
         b.appendChild(sp);
       }
@@ -814,7 +841,7 @@
             var cnt = confirmedCounts[key] || 0;
             fn.textContent = '👤 ' + (frp.reported_name || 'مستخدم') + (cnt > 0 ? (' (مخالفات مثبتة: ' + cnt + ')') : '');
             var fst = document.createElement('span');
-            fst.className = 'rounded-full px-2 py-0.5 text-[10px] font-black ' +
+            fst.className = 'rounded-full px-2 py-0.5 text-xs font-black ' +
               (frp.admin_status === 'confirmed' ? 'bg-rose-600 text-white' : frp.admin_status === 'dismissed' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-950');
             fst.textContent = frp.admin_status === 'confirmed' ? '⚠️ مثبت في الإدارة' : frp.admin_status === 'dismissed' ? 'مرفوض' : '⏳ قيد المراجعة';
             ft.append(fn, fst);
@@ -823,7 +850,7 @@
             fm.className = 'text-[11px] font-bold text-[#334E63]';
             fm.textContent = '📞 ' + (frp.reported_phone || '—') + ' • السبب: ' + (frp.reason || '') + (frp.notes ? (' • 📝 ' + frp.notes) : '');
             var fp = document.createElement('p');
-            fp.className = 'text-[10px] font-bold text-[#4A657A]';
+            fp.className = 'text-xs font-bold text-[#4A657A]';
             fp.textContent = 'المبلّغ: ' + (frp.reporter_name || 'سائق') + ' • ' + fmtDate(frp.created_at);
 
             var fActs = document.createElement('div');
@@ -870,7 +897,7 @@
             pn.className = 'text-xs font-black text-[#0A4D68]';
             pn.textContent = '🚑 ' + (pr.full_name || pr.company_name || '—') + (pr.company_name ? (' (' + pr.company_name + ')') : '');
             var ps = document.createElement('span');
-            ps.className = 'rounded-full px-2.5 py-0.5 text-[10px] font-black ' + (isApp ? 'bg-emerald-100 text-emerald-900' : pr.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
+            ps.className = 'rounded-full px-2.5 py-0.5 text-xs font-black ' + (isApp ? 'bg-emerald-100 text-emerald-900' : pr.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
             ps.textContent = isApp ? '✓ مفعّل' : pr.verification_status === 'rejected' ? '✖️ مرفوض' : '⏳ بانتظار المراجعة';
             pt.append(pn, ps);
 
@@ -878,10 +905,10 @@
             infoGrid.className = 'rounded-xl border border-slate-200 bg-white/90 p-2.5 space-y-1 text-[11px] font-bold text-[#334E63]';
             var em = emailMap[pr.user_id] || '—';
             infoGrid.innerHTML =
-              '<p>📧 البريد: <span dir="ltr" class="font-black text-[#0A4D68]">' + em + '</span></p>' +
-              '<p>📞 الهاتف: <a dir="ltr" class="font-black text-[#0A4D68] underline" href="tel:' + (pr.phone || '') + '">' + (pr.phone || '—') + '</a> • 📍 الولاية: ' + (pr.city || 'قابس') + '</p>' +
-              '<p>🚘 لوحة السيارة: <span class="font-black">' + (pr.plate_number || '—') + '</span> • 🪪 رقم الرخصة: <span class="font-black">' + (pr.license_number || '—') + '</span></p>' +
-              '<p>🕒 تاريخ الانضمام: <span dir="ltr">' + fmtAdminDate(pr.created_at) + '</span></p>';
+              '<p>📧 البريد: <span dir="ltr" class="font-black text-[#0A4D68]">' + escapeHtml(em) + '</span></p>' +
+              '<p>📞 الهاتف: <a dir="ltr" class="font-black text-[#0A4D68] underline" href="tel:' + escapeHtml(String(pr.phone || '').replace(/[^\d+]/g, '')) + '">' + escapeHtml(pr.phone || '—') + '</a> • 📍 الولاية: ' + escapeHtml(pr.city || 'قابس') + '</p>' +
+              '<p>🚘 لوحة السيارة: <span class="font-black">' + escapeHtml(pr.plate_number || '—') + '</span> • 🪪 رقم الرخصة: <span class="font-black">' + escapeHtml(pr.license_number || '—') + '</span></p>' +
+              '<p>🕒 تاريخ الانضمام: <span dir="ltr">' + escapeHtml(fmtAdminDate(pr.created_at)) + '</span></p>';
 
             var imgs = document.createElement('div');
             imgs.className = 'grid grid-cols-4 gap-1.5';
@@ -898,11 +925,10 @@
               im.src = item.src;
               im.className = 'h-14 w-full rounded-lg object-cover border border-slate-200 cursor-pointer';
               im.addEventListener('click', function () {
-                var w = window.open('', '_blank');
-                if (w) { w.document.write('<img src="' + item.src + '" style="max-width:100%;height:auto;" />'); }
+                openSafeImagePopup(item.src);
               });
               var cap = document.createElement('span');
-              cap.className = 'block text-[9px] font-bold text-slate-500';
+              cap.className = 'block text-xs font-bold text-slate-500';
               cap.textContent = item.lbl;
               wrap.append(im, cap);
               imgs.appendChild(wrap);

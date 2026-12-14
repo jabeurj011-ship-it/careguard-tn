@@ -1,6 +1,32 @@
 /* SoinsDar — وحدة معزولة: كراء الأجهزة الطبية (أكسجين، أسرّة طبية، كراسي متحركة...) */
 (function () {
   'use strict';
+  function escapeHtml(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function openSafeImagePopup(src) {
+    var s = String(src || '').trim();
+    if (!/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s) && !/^https:\/\//i.test(s)) return;
+    var w = window.open('', '_blank', 'noopener');
+    if (!w || !w.document) return;
+    w.document.title = 'SoinsDar — صورة التوثيق';
+    w.document.body.style.margin = '0';
+    w.document.body.style.background = '#0f172a';
+    w.document.body.style.display = 'flex';
+    w.document.body.style.justifyContent = 'center';
+    w.document.body.style.alignItems = 'center';
+    w.document.body.style.minHeight = '100vh';
+    var img = w.document.createElement('img');
+    img.src = s;
+    img.style.maxWidth = '100%';
+    img.style.height = 'auto';
+    w.document.body.appendChild(img);
+  }
 
   function isFr() {
     return String(document.documentElement.lang || '').toLowerCase().startsWith('fr');
@@ -257,22 +283,24 @@
               qCard.className = 'rounded-xl border border-emerald-200 bg-white p-2.5 flex items-center justify-between gap-2';
               var qInfo = document.createElement('div');
               qInfo.className = 'min-w-0 flex-1';
-              qInfo.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">🏪 ' + qt.provider_name + ' — <span class="text-emerald-700">' + qt.price_dt + '</span></p><p class="text-[11px] font-bold text-slate-600">⏱️ ' + qt.duration_note + (qt.notes ? (' • ' + qt.notes) : '') + '</p>';
+              qInfo.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">🏪 ' + escapeHtml(qt.provider_name) + ' — <span class="text-emerald-700">' + escapeHtml(qt.price_dt) + '</span></p><p class="text-[11px] font-bold text-slate-600">⏱️ ' + escapeHtml(qt.duration_note) + (qt.notes ? (' • ' + escapeHtml(qt.notes)) : '') + '</p>';
               var pickBtn = document.createElement('button');
               pickBtn.type = 'button';
               pickBtn.className = 'tap-btn rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white shrink-0';
               pickBtn.textContent = fr ? '✓ Choisir' : '✓ اختيار';
               pickBtn.addEventListener('click', async function () {
                 pickBtn.disabled = true;
-                await state.S.client.from('equipment_requests').update({
+                var up = await state.S.client.from('equipment_requests').update({
                   status: 'accepted',
                   provider_user_id: qt.provider_user_id,
                   provider_name: qt.provider_name,
                   provider_phone: qt.provider_phone || null,
                   chosen_price: qt.price_dt + ' (' + qt.duration_note + ')',
                   updated_at: new Date().toISOString()
-                }).eq('id', r.id);
-                await state.S.client.from('equipment_quotes').update({ status: 'chosen' }).eq('id', qt.id);
+                }).eq('id', r.id).eq('status', 'pending').select('id').maybeSingle();
+                if (!up.error && up.data) {
+                  await state.S.client.from('equipment_quotes').update({ status: 'chosen' }).eq('id', qt.id);
+                }
                 await loadMyEqRequests();
               });
               qCard.append(qInfo, pickBtn);
@@ -386,7 +414,7 @@
       if (cnt > 0) {
         var sp = document.createElement('span');
         sp.id = 'cgEqQuoteBadge';
-        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse';
+        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-black text-white animate-pulse';
         sp.textContent = '💰 ' + cnt + ' عرض سعر';
         b.appendChild(sp);
       }
@@ -552,7 +580,7 @@
           fetchAdminEmailsMap(state.S)
         ]);
       } catch (err) {
-        box.innerHTML = '<div class="cg-card p-4 text-xs font-black text-rose-800">⚠️ تعذر تحميل الأجهزة الطبية: ' + ((err && err.message) || err) + '</div>';
+        box.innerHTML = '<div class="cg-card p-4 text-xs font-black text-rose-800">⚠️ تعذر تحميل الأجهزة الطبية: ' + escapeHtml((err && err.message) || err) + '</div>';
         return;
       }
       box.innerHTML = '<div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">🛏️ مزوّدو الأجهزة الطبية</h2><div id="eqAdmProvList" class="space-y-2"></div></div><div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">📦 طلبات كراء الأجهزة</h2><div id="eqAdmReqList" class="space-y-2"></div></div>';
@@ -569,7 +597,7 @@
         nm.className = 'text-xs font-black text-[#0A4D68]';
         nm.textContent = '🏪 ' + (p.company_name || p.full_name || '—');
         var st = document.createElement('span');
-        st.className = 'rounded-full px-2.5 py-0.5 text-[10px] font-black ' + (isApp ? 'bg-emerald-100 text-emerald-900' : p.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
+        st.className = 'rounded-full px-2.5 py-0.5 text-xs font-black ' + (isApp ? 'bg-emerald-100 text-emerald-900' : p.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
         st.textContent = isApp ? '✓ مفعّل' : p.verification_status === 'rejected' ? '✖️ مرفوض' : '⏳ بانتظار المراجعة';
         hd.append(nm, st);
 
@@ -577,11 +605,11 @@
         info.className = 'rounded-xl border border-slate-200 bg-white p-2.5 space-y-1 text-[11px] font-bold text-[#334E63]';
         var em = emailMap[p.user_id] || '—';
         info.innerHTML =
-          '<p>👤 المسؤول: <span class="font-black">' + (p.full_name || '—') + '</span></p>' +
-          '<p>📧 البريد: <span dir="ltr" class="font-black text-[#0A4D68]">' + em + '</span></p>' +
-          '<p>📞 الهاتف: <a dir="ltr" class="font-black text-[#0A4D68] underline" href="tel:' + (p.phone || '') + '">' + (p.phone || '—') + '</a> • 📍 المدينة: ' + (p.city || 'قابس') + '</p>' +
-          '<p>🪪 المعرّف / السجل: <span class="font-black">' + (p.license_number || '—') + '</span></p>' +
-          '<p>🕒 تاريخ الانضمام: <span dir="ltr">' + fmtAdminDate(p.created_at) + '</span></p>';
+          '<p>👤 المسؤول: <span class="font-black">' + escapeHtml(p.full_name || '—') + '</span></p>' +
+          '<p>📧 البريد: <span dir="ltr" class="font-black text-[#0A4D68]">' + escapeHtml(em) + '</span></p>' +
+          '<p>📞 الهاتف: <a dir="ltr" class="font-black text-[#0A4D68] underline" href="tel:' + escapeHtml(String(p.phone || '').replace(/[^\d+]/g, '')) + '">' + escapeHtml(p.phone || '—') + '</a> • 📍 المدينة: ' + escapeHtml(p.city || 'قابس') + '</p>' +
+          '<p>🪪 المعرّف / السجل: <span class="font-black">' + escapeHtml(p.license_number || '—') + '</span></p>' +
+          '<p>🕒 تاريخ الانضمام: <span dir="ltr">' + escapeHtml(fmtAdminDate(p.created_at)) + '</span></p>';
 
         d.append(hd, info);
         if (p.store_photo) {
@@ -589,8 +617,7 @@
           im.src = p.store_photo;
           im.className = 'h-24 rounded-xl border object-cover cursor-pointer';
           im.addEventListener('click', function () {
-            var w = window.open('', '_blank');
-            if (w) { w.document.write('<img src="' + p.store_photo + '" style="max-width:100%;height:auto;" />'); }
+            openSafeImagePopup(p.store_photo);
           });
           d.appendChild(im);
         }
@@ -632,7 +659,7 @@
       (rRes.data || []).forEach(function (r) {
         var d = document.createElement('div');
         d.className = 'rounded-2xl border border-slate-200 bg-white p-3 space-y-1';
-        d.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">' + eqLabel(r.equipment_type) + ' • ' + (r.senior_name || r.requester_name || 'مريض') + ' (' + r.status + ')</p><p class="text-[11px] font-bold text-slate-600">📞 ' + (r.phone || '') + ' • 📍 ' + (r.pickup_address || r.city || '') + '</p>';
+        d.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">' + escapeHtml(eqLabel(r.equipment_type)) + ' • ' + escapeHtml(r.senior_name || r.requester_name || 'مريض') + ' (' + escapeHtml(r.status) + ')</p><p class="text-[11px] font-bold text-slate-600">📞 ' + escapeHtml(r.phone || '') + ' • 📍 ' + escapeHtml(r.pickup_address || r.city || '') + '</p>';
         if (r.status !== 'cancelled') {
           var cBtn = document.createElement('button');
           cBtn.type = 'button';

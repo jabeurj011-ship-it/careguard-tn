@@ -1334,7 +1334,34 @@ function attachVoiceRecorder(btn, onRecorded) {
     } catch (_) {}
   })();
 
+
+  function showToast(msg) {
+    try {
+      const text = String(msg || '').trim();
+      if (!text || !document.body) return;
+      let box = document.getElementById('cgGlobalToast');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'cgGlobalToast';
+        box.setAttribute('role', 'status');
+        box.setAttribute('aria-live', 'polite');
+        box.style.cssText = 'position:fixed;top:14px;left:16px;right:16px;z-index:9999;max-width:440px;margin:0 auto;padding:12px 16px;border-radius:18px;border:2px solid #0A4D68;background:#F2F8FF;color:#0B2538;font-weight:800;font-size:13px;line-height:1.5;text-align:center;box-shadow:0 12px 28px rgba(10,77,104,0.22);';
+        document.body.appendChild(box);
+      }
+      box.textContent = text;
+      box.style.display = 'block';
+      clearTimeout(box._t);
+      box._t = setTimeout(() => { box.style.display = 'none'; }, 4800);
+    } catch (_) {}
+  }
+  if (typeof window !== 'undefined' && !window.__cgAlertReplaced) {
+    window.__cgAlertReplaced = true;
+    window._nativeAlert = window.alert ? window.alert.bind(window) : null;
+    window.alert = function (msg) { showToast(msg); };
+  }
+
   window.CG_SHARED = {
+    showToast,
     CONFIG, $, client: sbClient,
     getLang, setLang, applyDocDir, getRole, setRole, rolePageUrl,
     getSessionUser, requireAuth, signOut, safeTelHref, normalizeTnPhone,

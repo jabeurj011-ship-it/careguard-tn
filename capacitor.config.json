@@ -1,15 +1,19 @@
 {
-  "appId": "tn.careguard.app",
-  "appName": "CareGuard TN",
-  "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  },
+  "appId": "tn.soinsdar.app",
+  "appName": "SoinsDar",
+  "webDir": ".",
+  "bundledWebRuntime": false,
   "plugins": {
     "LocalNotifications": {
-      "smallIcon": "ic_stat_icon_config_sample",
-      "iconColor": "#0E5A3E",
-      "sound": "default"
+      "smallIcon": "ic_stat_soinsdar",
+      "iconColor": "#0A4D68"
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   }
 }

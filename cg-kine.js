@@ -1,5 +1,31 @@
 (function () {
   'use strict';
+  function escapeHtml(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function openSafeImagePopup(src) {
+    var s = String(src || '').trim();
+    if (!/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s) && !/^https:\/\//i.test(s)) return;
+    var w = window.open('', '_blank', 'noopener');
+    if (!w || !w.document) return;
+    w.document.title = 'SoinsDar — صورة التوثيق';
+    w.document.body.style.margin = '0';
+    w.document.body.style.background = '#0f172a';
+    w.document.body.style.display = 'flex';
+    w.document.body.style.justifyContent = 'center';
+    w.document.body.style.alignItems = 'center';
+    w.document.body.style.minHeight = '100vh';
+    var img = w.document.createElement('img');
+    img.src = s;
+    img.style.maxWidth = '100%';
+    img.style.height = 'auto';
+    w.document.body.appendChild(img);
+  }
 
   var KINE_TYPES = [
     { v: 'motor_rehab', ar: '🦵 علاج طبيعي حركي ومفاصل', fr: '🦵 Rééducation motrice' },
@@ -206,21 +232,24 @@
                 qRow.className = 'flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white p-2';
                 var qTxt = document.createElement('div');
                 qTxt.className = 'min-w-0';
-                qTxt.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">💰 ' + q.price_dt + ' • ⏱️ ' + q.eta_note + '</p><p class="text-[11px] font-bold text-slate-600">' + q.provider_name + (q.notes ? ' — ' + q.notes : '') + '</p>';
+                qTxt.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">💰 ' + escapeHtml(q.price_dt) + ' • ⏱️ ' + escapeHtml(q.eta_note) + '</p><p class="text-[11px] font-bold text-slate-600">' + escapeHtml(q.provider_name) + (q.notes ? ' — ' + escapeHtml(q.notes) : '') + '</p>';
                 var pickBtn = document.createElement('button');
                 pickBtn.type = 'button';
                 pickBtn.className = 'tap-btn shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white';
                 pickBtn.textContent = '✓ اختيار';
                 pickBtn.addEventListener('click', async function () {
-                  await state.S.client.from('kine_quotes').update({ status: 'chosen' }).eq('id', q.id);
-                  await state.S.client.from('kine_requests').update({
+                  pickBtn.disabled = true;
+                  var up = await state.S.client.from('kine_requests').update({
                     status: 'accepted',
                     provider_user_id: q.provider_user_id,
                     provider_name: q.provider_name,
                     provider_phone: q.provider_phone || '',
                     chosen_price: q.price_dt,
                     updated_at: new Date().toISOString()
-                  }).eq('id', r.id);
+                  }).eq('id', r.id).eq('status', 'pending').select('id').maybeSingle();
+                  if (!up.error && up.data) {
+                    await state.S.client.from('kine_quotes').update({ status: 'chosen' }).eq('id', q.id);
+                  }
                   loadMyKineRequests();
                 });
                 qRow.append(qTxt, pickBtn);
@@ -306,7 +335,7 @@
       if (cnt > 0) {
         var sp = document.createElement('span');
         sp.id = 'cgKineQuoteBadge';
-        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse';
+        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-black text-white animate-pulse';
         sp.textContent = '💰 ' + cnt + ' عرض سعر';
         b.appendChild(sp);
       }
@@ -472,7 +501,7 @@
           fetchAdminEmailsMap(state.S)
         ]);
       } catch (err) {
-        box.innerHTML = '<div class="cg-card p-4 text-xs font-black text-rose-800">⚠️ تعذر تحميل العلاج الطبيعي: ' + ((err && err.message) || err) + '</div>';
+        box.innerHTML = '<div class="cg-card p-4 text-xs font-black text-rose-800">⚠️ تعذر تحميل العلاج الطبيعي: ' + escapeHtml((err && err.message) || err) + '</div>';
         return;
       }
       box.innerHTML = '<div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">🦵 أخصائيو العلاج الطبيعي</h2><div id="kineAdmProvList" class="space-y-2"></div></div><div class="cg-card p-4 space-y-2"><h2 class="text-sm font-black text-[#0A4D68]">📋 طلبات العلاج الطبيعي</h2><div id="kineAdmReqList" class="space-y-2"></div></div>';
@@ -489,7 +518,7 @@
         nm.className = 'text-xs font-black text-[#0A4D68]';
         nm.textContent = '🦵 ' + (p.full_name || '—') + (p.gender === 'female' ? ' (أخصائية)' : ' (أخصائي)');
         var st = document.createElement('span');
-        st.className = 'rounded-full px-2.5 py-0.5 text-[10px] font-black ' + (isApp ? 'bg-emerald-100 text-emerald-900' : p.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
+        st.className = 'rounded-full px-2.5 py-0.5 text-xs font-black ' + (isApp ? 'bg-emerald-100 text-emerald-900' : p.verification_status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950');
         st.textContent = isApp ? '✓ مفعّل' : p.verification_status === 'rejected' ? '✖️ مرفوض' : '⏳ بانتظار المراجعة';
         hd.append(nm, st);
 
@@ -497,11 +526,11 @@
         info.className = 'rounded-xl border border-slate-200 bg-white p-2.5 space-y-1 text-[11px] font-bold text-[#334E63]';
         var em = emailMap[p.user_id] || '—';
         info.innerHTML =
-          '<p>🩺 التخصص: <span class="font-black">' + (p.specialty || 'علاج طبيعي') + '</span></p>' +
-          '<p>📧 البريد: <span dir="ltr" class="font-black text-[#0A4D68]">' + em + '</span></p>' +
-          '<p>📞 الهاتف: <a dir="ltr" class="font-black text-[#0A4D68] underline" href="tel:' + (p.phone || '') + '">' + (p.phone || '—') + '</a> • 📍 المدينة: ' + (p.city || 'قابس') + '</p>' +
-          '<p>🪪 رقم الشهادة / الترخيص: <span class="font-black">' + (p.license_number || '—') + '</span></p>' +
-          '<p>🕒 تاريخ الانضمام: <span dir="ltr">' + fmtAdminDate(p.created_at) + '</span></p>';
+          '<p>🩺 التخصص: <span class="font-black">' + escapeHtml(p.specialty || 'علاج طبيعي') + '</span></p>' +
+          '<p>📧 البريد: <span dir="ltr" class="font-black text-[#0A4D68]">' + escapeHtml(em) + '</span></p>' +
+          '<p>📞 الهاتف: <a dir="ltr" class="font-black text-[#0A4D68] underline" href="tel:' + escapeHtml(String(p.phone || '').replace(/[^\d+]/g, '')) + '">' + escapeHtml(p.phone || '—') + '</a> • 📍 المدينة: ' + escapeHtml(p.city || 'قابس') + '</p>' +
+          '<p>🪪 رقم الشهادة / الترخيص: <span class="font-black">' + escapeHtml(p.license_number || '—') + '</span></p>' +
+          '<p>🕒 تاريخ الانضمام: <span dir="ltr">' + escapeHtml(fmtAdminDate(p.created_at)) + '</span></p>';
 
         d.append(hd, info);
         if (p.license_photo) {
@@ -509,8 +538,7 @@
           im.src = p.license_photo;
           im.className = 'h-24 rounded-xl border object-cover cursor-pointer';
           im.addEventListener('click', function () {
-            var w = window.open('', '_blank');
-            if (w) { w.document.write('<img src="' + p.license_photo + '" style="max-width:100%;height:auto;" />'); }
+            openSafeImagePopup(p.license_photo);
           });
           d.appendChild(im);
         }
@@ -552,7 +580,7 @@
       (rRes.data || []).forEach(function (r) {
         var d = document.createElement('div');
         d.className = 'rounded-2xl border border-slate-200 bg-white p-3 space-y-1';
-        d.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">' + kineLabel(r.kine_type) + ' (' + (r.sessions_count || '1') + ' حصة) • ' + (r.senior_name || r.requester_name || 'مريض') + ' (' + r.status + ')</p><p class="text-[11px] font-bold text-slate-600">📞 ' + (r.phone || '') + ' • 📍 ' + (r.pickup_address || r.city || '') + '</p>';
+        d.innerHTML = '<p class="text-xs font-black text-[#0A4D68]">' + escapeHtml(kineLabel(r.kine_type)) + ' (' + escapeHtml(r.sessions_count || '1') + ' حصة) • ' + escapeHtml(r.senior_name || r.requester_name || 'مريض') + ' (' + escapeHtml(r.status) + ')</p><p class="text-[11px] font-bold text-slate-600">📞 ' + escapeHtml(r.phone || '') + ' • 📍 ' + escapeHtml(r.pickup_address || r.city || '') + '</p>';
         if (r.status !== 'cancelled') {
           var cBtn = document.createElement('button');
           cBtn.type = 'button';

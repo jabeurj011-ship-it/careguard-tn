@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.tailwindcss.com https://cdn.jsdelivr.net; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SoinsDar — أذكار وراحة البال</title>
   <meta name="theme-color" content="#0A4D68" />
@@ -162,9 +163,15 @@
         repeat: 7
       },
       {
+        id: 'h3a',
+        ar: 'بِسْمِ اللَّهِ.',
+        fr: 'Au nom d’Allah.',
+        repeat: 3
+      },
+      {
         id: 'h3',
-        ar: 'بِسْمِ اللَّهِ (ثَلَاثًا) — أَعُوذُ بِاللَّهِ وَقُدْرَتِهِ مِنْ شَرِّ مَا أَجِدُ وَأُحَاذِرُ.',
-        fr: 'Au nom d’Allah (3 fois) — Je cherche protection auprès d’Allah et de Sa puissance contre le mal que je ressens et que je redoute.',
+        ar: 'أَعُوذُ بِاللَّهِ وَقُدْرَتِهِ مِنْ شَرِّ مَا أَجِدُ وَأُحَاذِرُ.',
+        fr: 'Je cherche protection auprès d’Allah et de Sa puissance contre le mal que je ressens et que je redoute.',
         repeat: 7
       },
       {
@@ -191,13 +198,16 @@
   ];
 
   const FONT_KEY = 'cg_adhkar_font_px';
-  const TASBIH_DAY_KEY = 'cg_adhkar_tasbih_' + new Date().toISOString().slice(0, 10);
+  const TODAY_STR = new Date().toISOString().slice(0, 10);
+  const TASBIH_DAY_KEY = 'cg_adhkar_tasbih_' + TODAY_STR;
+  const PROG_DAY_KEY = 'cg_adhkar_prog_' + TODAY_STR;
   let lang = 'ar';
   try { lang = localStorage.getItem('cg_lang') || 'ar'; } catch (_) {}
   let fontPx = 22;
   try { fontPx = Math.min(28, Math.max(18, parseInt(localStorage.getItem(FONT_KEY) || '22', 10) || 22)); } catch (_) {}
   let activeTab = 'morning';
-  const progress = {};
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem(PROG_DAY_KEY) || '{}') || {}; } catch (_) { progress = {}; }
   let tasbihIdx = 0;
   let tasbihCount = 0;
   let tasbihDayTotal = 0;
@@ -210,7 +220,10 @@
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ar-TN';
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const arVoice = voices.find((v) => /^ar-TN/i.test(v.lang)) || voices.find((v) => /^ar-SA/i.test(v.lang)) || voices.find((v) => /^ar/i.test(v.lang));
+      if (arVoice) u.voice = arVoice;
+      u.lang = (arVoice && arVoice.lang) || 'ar-SA';
       u.rate = 0.88;
       window.speechSynthesis.speak(u);
     } catch (_) {}
@@ -301,6 +314,7 @@
       countBtn.addEventListener('click', () => {
         if ((progress[item.id] || 0) < item.repeat) {
           progress[item.id] = (progress[item.id] || 0) + 1;
+          try { localStorage.setItem(PROG_DAY_KEY, JSON.stringify(progress)); } catch (_) {}
           try { navigator.vibrate && navigator.vibrate(20); } catch (_) {}
           renderContent();
         }

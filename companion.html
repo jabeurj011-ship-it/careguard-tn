@@ -2,10 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.tailwindcss.com https://cdn.jsdelivr.net; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SoinsDar — تحدّث مع سوان دار</title>
   <meta name="theme-color" content="#0A4D68" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -182,10 +184,64 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  let sbClient = null;
+  function getSbClient() {
+    if (!sbClient && window.supabase && typeof window.supabase.createClient === 'function') {
+      sbClient = window.supabase.createClient('https://jobzviplbwfdoyrdrblt.supabase.co', ANON_KEY);
+    }
+    return sbClient;
+  }
+
+  function isCrisisText(txt) {
+    const s = String(txt || '').toLowerCase();
+    const patterns = [
+      'ألم في الصدر', 'وجع في الصدر', 'صدري يوجع', 'ضيق نفس', 'ضيق في التنفس', 'اختناق', 'لا أستطيع التنفس',
+      'إغماء', 'فقدان الوعي', 'نزيف', 'جلطة', 'سكتة', 'شلل', 'انتحار', 'أؤذي نفسي', 'أقتل نفسي', 'تعب شديد',
+      'douleur poitrine', 'mal au coeur', 'étouffement', 'difficulté à respirer', 'saignement', 'avc', 'suicide', 'me faire du mal'
+    ];
+    return patterns.some((p) => s.includes(p));
+  }
+
+  function addEmergencyCard(isFr) {
+    const box = $('chatBox');
+    const card = document.createElement('div');
+    card.className = 'rounded-2xl border-2 border-rose-500 bg-rose-50 p-4 space-y-2.5 shadow';
+    const title = document.createElement('p');
+    title.className = 'text-base font-black text-rose-900';
+    title.textContent = isFr
+      ? '🚨 Attention : ces symptômes nécessitent une aide médicale immédiate !'
+      : '🚨 تنبيه عاجل: هذه الأعراض تستدعي تدخلاً طبياً فورياً!';
+    const row = document.createElement('div');
+    row.className = 'grid grid-cols-2 gap-2';
+    const a190 = document.createElement('a');
+    a190.href = 'tel:190';
+    a190.className = 'tap-btn rounded-xl bg-rose-600 py-2.5 text-center text-sm font-black text-white';
+    a190.textContent = '📞 190 (SAMU)';
+    const a198 = document.createElement('a');
+    a198.href = 'tel:198';
+    a198.className = 'tap-btn rounded-xl bg-amber-600 py-2.5 text-center text-sm font-black text-white';
+    a198.textContent = isFr ? '📞 198 (Secours)' : '📞 198 (الحماية)';
+    row.append(a190, a198);
+    const sosL = document.createElement('a');
+    sosL.href = './senior.html';
+    sosL.className = 'tap-btn block w-full rounded-xl border border-rose-300 bg-white py-2 text-center text-xs font-black text-rose-900';
+    sosL.textContent = isFr ? '🚨 Retour vers SOS Famille' : '🚨 العودة لإرسال استغاثة للعائلة';
+    card.append(title, row, sosL);
+    box.appendChild(card);
+    box.scrollTop = box.scrollHeight;
+  }
+
   async function sendUserMessage(rawText) {
     const text = String(rawText || '').trim();
     if (!text) return;
     const isFr = lang === 'fr';
+    if (isCrisisText(text)) {
+      stopSpeaking();
+      addBubble('user', text);
+      addEmergencyCard(isFr);
+      speakText(isFr ? 'Veuillez appeler le 190 ou votre famille immédiatement.' : 'يرجى الاتصال بالرقم 190 أو بعائلتك فوراً.');
+      return;
+    }
     if (getDailyCount() >= DAILY_LIMIT) {
       addBubble('assistant', isFr
         ? 'Vous avez atteint la limite quotidienne de messages. Reposez-vous bien et à demain !'
@@ -206,17 +262,16 @@
       const conv = history.map((h) => (h.role === 'user' ? 'المتحدث: ' : 'الرفيق: ') + h.text).join('\n');
       const fullPrompt = `${sys}\n\nسياق الحوار:\n${conv}\n\nأجب الآن على آخر رسالة للمتحدث:`;
 
-      const res = await fetch(PROXY_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': ANON_KEY,
-          'Authorization': 'Bearer ' + ANON_KEY
-        },
-        body: JSON.stringify({ prompt: fullPrompt })
+      const sb = getSbClient();
+      let { data: sData } = await sb.auth.getSession();
+      if (!sData || !sData.session) {
+        try { await sb.auth.signInAnonymously(); } catch (_) {}
+      }
+      const { data, error: fnErr } = await sb.functions.invoke('gemini-proxy', {
+        body: { prompt: fullPrompt }
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data || !data.text) throw new Error((data && data.error) || 'HTTP ' + res.status);
+      if (fnErr) throw new Error(fnErr.message || 'Function error');
+      if (!data || !data.text) throw new Error((data && data.error) || 'Empty response');
 
       incDailyCount();
       const reply = String(data.text).trim();
@@ -226,7 +281,7 @@
       applyUI();
       if (autoSpeak) speakText(reply);
     } catch (e) {
-      $('voiceStatus').textContent = isFr ? '⚠️ Connexion indisponible' : '⚠️ تعذر الاتصال الآن';
+      $('voiceStatus').textContent = (isFr ? '⚠️ Erreur : ' : '⚠️ خطأ: ') + ((e && e.message) || 'connexion');
       addBubble('assistant', isFr
         ? 'Désolé, la connexion au compagnon est momentanément indisponible. Réessayez dans un instant.'
         : 'عذراً، تعذّر الاتصال بالرفيق الذكي الآن. حاول مرة أخرى بعد لحظة.');
