@@ -501,6 +501,10 @@
   $('profForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     if (!state.user) return;
+    var licPhoto = state.photoData || (state.profile && state.profile.license_photo) || '';
+    if (licPhoto && S && typeof S.uploadVerificationPhoto === 'function') {
+      licPhoto = await S.uploadVerificationPhoto(state.user.id, 'kine_lic', licPhoto);
+    }
     var payload = {
       user_id: state.user.id,
       full_name: $('pName').value.trim(),
@@ -509,7 +513,7 @@
       phone: $('pPhone').value.trim(),
       city: $('pCity').value.trim() || 'قابس',
       license_number: $('pLicense').value.trim(),
-      license_photo: state.photoData || (state.profile && state.profile.license_photo) || '',
+      license_photo: licPhoto,
       verification_status: (state.profile && state.profile.verification_status === 'approved') ? 'approved' : 'pending',
       is_active: (state.profile && state.profile.is_active) || false,
       updated_at: new Date().toISOString()
@@ -529,7 +533,7 @@
       return;
     }
     if (p.verification_status === 'approved' && p.is_active) {
-      b.innerHTML = '<p class="text-xs font-black text-emerald-800">✅ حسابك معتمد ونشط — ' + p.full_name + ' (' + (p.specialty || 'علاج طبيعي') + ')</p>';
+      b.innerHTML = ''; var bp = document.createElement('p'); bp.className = 'text-xs font-black text-emerald-800'; bp.textContent = '✅ حسابك معتمد ونشط — ' + (p.full_name || '') + ' (' + (p.specialty || 'علاج طبيعي') + ')'; b.appendChild(bp);
     } else if (p.verification_status === 'rejected') {
       b.innerHTML = '<p class="text-xs font-black text-rose-800">❌ تم رفض الطلب، يرجى مراجعة البيانات وإعادة الإرسال.</p>';
     } else {
@@ -727,7 +731,7 @@
       $('pCity').value = state.profile.city || 'قابس';
       $('pLicense').value = state.profile.license_number || '';
       if (state.profile.license_photo) {
-        $('pPhotoPreview').src = state.profile.license_photo;
+        $('pPhotoPreview').src = (S && S.resolveStorageUrl) ? await S.resolveStorageUrl(state.profile.license_photo) : state.profile.license_photo;
         $('pPhotoPreview').classList.remove('hidden');
       }
     }

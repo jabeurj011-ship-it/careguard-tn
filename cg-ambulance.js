@@ -922,11 +922,12 @@
               var wrap = document.createElement('div');
               wrap.className = 'text-center space-y-0.5';
               var im = document.createElement('img');
-              im.src = item.src;
               im.className = 'h-14 w-full rounded-lg object-cover border border-slate-200 cursor-pointer';
-              im.addEventListener('click', function () {
-                openSafeImagePopup(item.src);
-              });
+              (async function (imgEl, rawSrc) {
+                var resolved = (S && S.resolveStorageUrl) ? await S.resolveStorageUrl(rawSrc) : rawSrc;
+                imgEl.src = resolved;
+                imgEl.addEventListener('click', function () { openSafeImagePopup(resolved); });
+              })(im, item.src);
               var cap = document.createElement('span');
               cap.className = 'block text-xs font-bold text-slate-500';
               cap.textContent = item.lbl;

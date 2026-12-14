@@ -1360,8 +1360,43 @@ function attachVoiceRecorder(btn, onRecorded) {
     window.alert = function (msg) { showToast(msg); };
   }
 
+
+  async function uploadVerificationPhoto(userId, tag, dataUrlOrPath) {
+    const val = String(dataUrlOrPath || '').trim();
+    if (!val) return '';
+    if (!/^data:image\//i.test(val)) return val;
+    if (!sbClient || !userId) return val;
+    try {
+      const parts = val.split(',');
+      const mimeMatch = parts[0].match(/data:(image\/[^;]+)/i);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      const bin = atob(parts[1] || '');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type: mime });
+      const ext = mime.includes('png') ? 'png' : 'jpg';
+      const path = `${userId}/${tag}_${Date.now()}.${ext}`;
+      const up = await sbClient.storage.from('verification-docs').upload(path, blob, { upsert: true, contentType: mime });
+      if (up && !up.error) return 'storage:verification-docs/' + path;
+    } catch (_) {}
+    return val;
+  }
+
+  async function resolveStorageUrl(val) {
+    const s = String(val || '').trim();
+    if (!s) return '';
+    if (s.startsWith('storage:verification-docs/') && sbClient) {
+      try {
+        const path = s.slice('storage:verification-docs/'.length);
+        const res = await sbClient.storage.from('verification-docs').createSignedUrl(path, 3600);
+        if (res && res.data && res.data.signedUrl) return res.data.signedUrl;
+      } catch (_) {}
+    }
+    return s;
+  }
+
   window.CG_SHARED = {
-    showToast,
+    showToast, uploadVerificationPhoto, resolveStorageUrl,
     CONFIG, $, client: sbClient,
     getLang, setLang, applyDocDir, getRole, setRole, rolePageUrl,
     getSessionUser, requireAuth, signOut, safeTelHref, normalizeTnPhone,

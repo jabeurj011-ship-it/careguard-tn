@@ -541,6 +541,12 @@
       var targetStatus = isComplete ? 'pending' : 'incomplete';
       $('saveVerifyBtn').disabled = true;
       try {
+        if (S && typeof S.uploadVerificationPhoto === 'function') {
+          photos.v1 = await S.uploadVerificationPhoto(currentUser.id, 'amb_v1', photos.v1);
+          photos.v2 = await S.uploadVerificationPhoto(currentUser.id, 'amb_v2', photos.v2);
+          photos.v3 = await S.uploadVerificationPhoto(currentUser.id, 'amb_v3', photos.v3);
+          photos.lic = await S.uploadVerificationPhoto(currentUser.id, 'amb_lic', photos.lic);
+        }
         var payload = {
           user_id: currentUser.id, full_name: fullName, company_name: company, phone: phone, city: city,
           plate_number: plate || null, license_number: licNum || null,
@@ -923,10 +929,10 @@
         $('vCity').value = provider.city || 'قابس';
         $('vPlate').value = provider.plate_number || '';
         $('vLicenseNum').value = provider.license_number || '';
-        if (provider.vehicle_photo_1) { photos.v1 = provider.vehicle_photo_1; $('prevV1').src = photos.v1; $('prevV1').classList.remove('hidden'); }
-        if (provider.vehicle_photo_2) { photos.v2 = provider.vehicle_photo_2; $('prevV2').src = photos.v2; $('prevV2').classList.remove('hidden'); }
-        if (provider.vehicle_photo_3) { photos.v3 = provider.vehicle_photo_3; $('prevV3').src = photos.v3; $('prevV3').classList.remove('hidden'); }
-        if (provider.license_photo) { photos.lic = provider.license_photo; $('prevLic').src = photos.lic; $('prevLic').classList.remove('hidden'); }
+        if (provider.vehicle_photo_1) { photos.v1 = provider.vehicle_photo_1; $('prevV1').src = (S && S.resolveStorageUrl) ? await S.resolveStorageUrl(photos.v1) : photos.v1; $('prevV1').classList.remove('hidden'); }
+        if (provider.vehicle_photo_2) { photos.v2 = provider.vehicle_photo_2; $('prevV2').src = (S && S.resolveStorageUrl) ? await S.resolveStorageUrl(photos.v2) : photos.v2; $('prevV2').classList.remove('hidden'); }
+        if (provider.vehicle_photo_3) { photos.v3 = provider.vehicle_photo_3; $('prevV3').src = (S && S.resolveStorageUrl) ? await S.resolveStorageUrl(photos.v3) : photos.v3; $('prevV3').classList.remove('hidden'); }
+        if (provider.license_photo) { photos.lic = provider.license_photo; $('prevLic').src = (S && S.resolveStorageUrl) ? await S.resolveStorageUrl(photos.lic) : photos.lic; $('prevLic').classList.remove('hidden'); }
 
         if (provider.verification_status === 'pending') {
           $('verifyBanner').className = 'text-xs font-black text-sky-900 bg-sky-50 border border-sky-200 rounded-xl p-3';

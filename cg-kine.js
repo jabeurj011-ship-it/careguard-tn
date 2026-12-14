@@ -535,11 +535,12 @@
         d.append(hd, info);
         if (p.license_photo) {
           var im = document.createElement('img');
-          im.src = p.license_photo;
           im.className = 'h-24 rounded-xl border object-cover cursor-pointer';
-          im.addEventListener('click', function () {
-            openSafeImagePopup(p.license_photo);
-          });
+          (async function (imgEl, rawSrc) {
+            var resolved = (state.S && state.S.resolveStorageUrl) ? await state.S.resolveStorageUrl(rawSrc) : rawSrc;
+            imgEl.src = resolved;
+            imgEl.addEventListener('click', function () { openSafeImagePopup(resolved); });
+          })(im, p.license_photo);
           d.appendChild(im);
         }
         var row = document.createElement('div');

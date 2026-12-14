@@ -488,6 +488,9 @@
       var ph = String($('vPhone').value || '').trim(), ct = String($('vCity').value || 'قابس').trim();
       var ln = String($('vLicNum').value || '').trim();
       if (!fn || !co || !ph) return toast('أدخل الاسم واسم المحل والهاتف.');
+      if (storePhoto && S && typeof S.uploadVerificationPhoto === 'function') {
+        storePhoto = await S.uploadVerificationPhoto(currentUser.id, 'eq_store', storePhoto);
+      }
       var up = await S.client.from('equipment_providers').upsert({
         user_id: currentUser.id,
         full_name: fn, company_name: co, phone: ph, city: ct,
