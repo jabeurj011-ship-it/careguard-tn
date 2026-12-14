@@ -590,16 +590,26 @@
         b.appendChild(sp);
       }
     }
+    function getQuoteStack() {
+      var st = document.getElementById('cgQuoteAlertStack');
+      if (!st) {
+        st = document.createElement('div');
+        st.id = 'cgQuoteAlertStack';
+        st.className = 'fixed top-3 left-4 right-4 z-[96] mx-auto max-w-md flex flex-col gap-2 pointer-events-none';
+        document.body.appendChild(st);
+      }
+      return st;
+    }
     function showAmbQuoteBanner(text) {
       var ex = document.getElementById('cgQuoteAlertBanner');
       if (ex) ex.remove();
       var ban = document.createElement('button');
       ban.id = 'cgQuoteAlertBanner';
       ban.type = 'button';
-      ban.className = 'fixed top-3 left-4 right-4 z-[96] mx-auto max-w-md rounded-2xl border-2 border-emerald-500 bg-emerald-600 px-4 py-3 text-xs font-black text-white shadow-2xl text-center';
+      ban.className = 'pointer-events-auto w-full rounded-2xl border-2 border-emerald-500 bg-emerald-600 px-4 py-3 text-xs font-black text-white shadow-2xl text-center';
       ban.textContent = text + ' — اضغط هنا للموافقة';
       ban.addEventListener('click', function () { ban.remove(); openModal(); });
-      document.body.appendChild(ban);
+      getQuoteStack().appendChild(ban);
       setTimeout(function () { try { ban.remove(); } catch (_) {} }, 12000);
     }
     async function checkAmbQuotesBackground() {
@@ -620,10 +630,8 @@
         ambQuotesBooted = true;
         if (newOnes.length || isFirstWithQuotes) {
           var sample = newOnes[0] || qRows[0];
-          if (newOnes.length) {
-            try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
-            try { if (S && typeof S.playStrongRingtone === 'function') { S.playStrongRingtone(); setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
-          }
+          try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
+          try { if (S && typeof S.playStrongRingtone === 'function') { S.playStrongRingtone(); setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
           showAmbQuoteBanner('🚑 وصل عرض سعر لسيارة الإسعاف: ' + sample.price_dt + ' (' + sample.eta_note + ')');
           if (!modal.classList.contains('hidden')) loadHistory();
         }

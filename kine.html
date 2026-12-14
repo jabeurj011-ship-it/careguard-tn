@@ -202,6 +202,7 @@
   var state = { user: null, profile: null, photoData: '', activeReqForQuote: null, activeReqForPin: null, lang: 'ar' };
   var knownPendingIds = new Set(), firstLoadDone = false, rtChannel = null;
 
+  var pendingOpenAlertSound = false;
   (function unlockMobileAudio() {
     var unlocked = false;
     function unlock() {
@@ -219,6 +220,15 @@
           osc.start(0); osc.stop(ctx.currentTime + 0.01);
         }
       } catch (_) {}
+      if (pendingOpenAlertSound) {
+        pendingOpenAlertSound = false;
+        try {
+          if (localStorage.getItem('cg_kine_sound') !== '0' && S && typeof S.playStrongRingtone === 'function') {
+            S.playStrongRingtone();
+            setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 3000);
+          }
+        } catch (_) {}
+      }
       document.removeEventListener('touchstart', unlock, true);
       document.removeEventListener('click', unlock, true);
     }
@@ -300,6 +310,9 @@
   });
 
 
+    function isKineAlertsActive() {
+      return localStorage.getItem('cg_kine_alerts_on') === '1' && localStorage.getItem('cg_push_muted') !== '1';
+    }
     function syncPortalPushUI(active) {
       var b = $('setPushBtn'), st = $('setPushState'), lb = $('setPushLbl');
       if (!b || !st) return;
@@ -309,20 +322,49 @@
       st.className = active
         ? 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white'
         : 'rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950';
-      st.textContent = active ? 'مفعّل ✓' : 'غير مفعّل';
-      if (lb) lb.textContent = '📲 تفعيل إشعارات الخلفية';
+      st.textContent = active ? 'مفعّل ✓ (اضغط للإيقاف)' : 'غير مفعّل • اضغط للتفعيل';
+      if (lb) lb.textContent = active ? '📲 إشعارات الخلفية مفعّلة' : '📲 تفعيل إشعارات الخلفية';
     }
-    syncPortalPushUI(localStorage.getItem('cg_push_muted') !== '1');
+    syncPortalPushUI(isKineAlertsActive());
 
     if ($('setPushBtn')) {
       $('setPushBtn').addEventListener('click', async function () {
         var u = state.user;
-        if (S && typeof S.toggleWebPush === 'function') {
-          var r = await S.toggleWebPush(u);
-          if (r && r.ok) syncPortalPushUI(!!r.active);
-        } else {
-          toast('⚠️ خدمة الإشعارات غير متوفرة حالياً');
+        if (isKineAlertsActive()) {
+          try {
+            if (S && typeof S.toggleWebPush === 'function' && u) {
+              localStorage.removeItem('cg_push_muted');
+              await S.toggleWebPush(u);
+            }
+          } catch (_) {}
+          localStorage.setItem('cg_kine_alerts_on', '0');
+          localStorage.setItem('cg_push_muted', '1');
+          syncPortalPushUI(false);
+          toast('🔕 تم إيقاف إشعارات الخلفية');
+          return;
         }
+        try {
+          if (S && typeof S.playStrongRingtone === 'function') {
+            S.playStrongRingtone();
+            setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 1500);
+          }
+          if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+        } catch (_) {}
+        try {
+          if ('Notification' in window && Notification.permission !== 'granted') {
+            await Notification.requestPermission();
+          }
+        } catch (_) {}
+        try {
+          if (S && typeof S.toggleWebPush === 'function' && u) {
+            localStorage.setItem('cg_push_muted', '1');
+            await S.toggleWebPush(u);
+          }
+        } catch (_) {}
+        localStorage.setItem('cg_kine_alerts_on', '1');
+        localStorage.removeItem('cg_push_muted');
+        syncPortalPushUI(true);
+        toast('✓ تم تفعيل إشعارات الخلفية والرنين!');
       });
     }
 
@@ -509,17 +551,21 @@
     (qRes.data || []).forEach(function (q) { qMap[q.request_id] = q; });
     box.innerHTML = '';
     var rows = reqRes.data || [];
-    var hasNew = false;
-    if (firstLoadDone) {
-      hasNew = rows.some(function (r) { return !knownPendingIds.has(r.id); });
-    }
+    var wasFirst = !firstLoadDone;
+    var hasNew = firstLoadDone ? rows.some(function (r) { return !knownPendingIds.has(r.id); }) : (rows.length > 0);
     knownPendingIds = new Set(rows.map(function (r) { return r.id; }));
     firstLoadDone = true;
     if (hasNew) {
-      toast('🔔 وصلك طلب علاج طبيعي جديد! قدّم عرض سعرك الآن.');
+      if (wasFirst) pendingOpenAlertSound = true;
+      toast(wasFirst ? ('🔔 لديك ' + rows.length + ' طلب علاج طبيعي بانتظار عرض السعر!') : '🔔 وصلك طلب علاج طبيعي جديد! قدّم عرض سعرك الآن.');
       try { if (localStorage.getItem('cg_kine_vibrate') !== '0' && navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); } catch (_) {}
-      try { if (localStorage.getItem('cg_kine_sound') !== '0' && S && S.playStrongRingtone) S.playStrongRingtone(); } catch (_) {}
-      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('SOINSDAR — طلب علاج طبيعي جديد', { body: 'وصلك طلب علاج طبيعي في المنزل. افتح التطبيق لتقديم عرض السعر.', icon: './icon-192.png' }); } catch (_) {}
+      try {
+        if (localStorage.getItem('cg_kine_sound') !== '0' && S && S.playStrongRingtone) {
+          S.playStrongRingtone();
+          setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 4000);
+        }
+      } catch (_) {}
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('SOINSDAR — طلب علاج طبيعي جديد', { body: 'لديك طلب علاج طبيعي في المنزل بانتظار عرض السعر.', icon: './icon-192.png' }); } catch (_) {}
     }
     if (!rows.length) {
       box.innerHTML = '<div class="cg-card p-4 text-xs font-bold text-slate-500">لا توجد طلبات علاج طبيعي مفتوحة حالياً.</div>';

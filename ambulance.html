@@ -260,6 +260,7 @@
     var firstLoadDone = false;
     var rtChannel = null;
 
+  var pendingOpenAlertSound = false;
   (function unlockMobileAudio() {
     var unlocked = false;
     function unlock() {
@@ -277,6 +278,15 @@
           osc.start(0); osc.stop(ctx.currentTime + 0.01);
         }
       } catch (_) {}
+      if (pendingOpenAlertSound) {
+        pendingOpenAlertSound = false;
+        try {
+          if (localStorage.getItem('cg_amb_sound') !== '0' && S && typeof S.playStrongRingtone === 'function') {
+            S.playStrongRingtone();
+            setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 3000);
+          }
+        } catch (_) {}
+      }
       document.removeEventListener('touchstart', unlock, true);
       document.removeEventListener('click', unlock, true);
     }
@@ -313,18 +323,82 @@
       navigator.serviceWorker.register('./sw.js').catch(function () {});
     }
 
+    function isAmbAlertsActive() {
+      return localStorage.getItem('cg_amb_alerts_on') === '1' && localStorage.getItem('cg_push_muted') !== '1';
+    }
+
     function syncBgAlertBtn(active) {
       var st = $('ambBgAlertState');
+      var lbl = $('ambBgAlertLbl');
       var btn = $('ambBgAlertBtn');
-      if (!st || !btn) return;
-      if (active) {
-        st.textContent = 'مفعّل ✓';
-        st.className = 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-black text-white';
-        btn.className = 'tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-3 text-xs font-black text-emerald-950 shadow-sm';
+      if (st && btn) {
+        if (active) {
+          st.textContent = 'مفعّل ✓ (اضغط للإيقاف)';
+          st.className = 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-black text-white shrink-0';
+          btn.className = 'tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-3 text-xs font-black text-emerald-950 shadow-sm';
+          if (lbl) lbl.textContent = '🔔 تنبيهات البلاغات في الخلفية مفعّلة';
+        } else {
+          st.textContent = 'غير مفعّل • اضغط للتفعيل';
+          st.className = 'rounded-full bg-rose-200 px-2.5 py-0.5 text-[11px] font-black text-rose-950 shrink-0';
+          btn.className = 'tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-xs font-black text-amber-950 shadow-sm';
+          if (lbl) lbl.textContent = '🔔 تفعيل تنبيهات البلاغات في الخلفية (رنين وإشعار فوري)';
+        }
+      }
+      var sb = $('setPushBtn'), sst = $('setPushState'), slb = $('setPushLbl');
+      if (sb && sst) {
+        sb.className = active
+          ? 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-950'
+          : 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-extrabold text-rose-900';
+        sst.className = active
+          ? 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white'
+          : 'rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950';
+        sst.textContent = active ? 'مفعّل ✓ (اضغط للإيقاف)' : 'غير مفعّل • اضغط للتفعيل';
+        if (slb) slb.textContent = active ? '📲 إشعارات الخلفية مفعّلة' : '📲 تفعيل إشعارات الخلفية';
+      }
+    }
+
+    async function toggleAmbAlerts() {
+      var wasActive = isAmbAlertsActive();
+      if (wasActive) {
+        try {
+          if (S && typeof S.toggleWebPush === 'function' && currentUser) {
+            localStorage.removeItem('cg_push_muted');
+            await S.toggleWebPush(currentUser);
+          }
+        } catch (_) {}
+        localStorage.setItem('cg_amb_alerts_on', '0');
+        localStorage.setItem('cg_push_muted', '1');
+        syncBgAlertBtn(false);
+        toast('🔕 تم إيقاف تنبيهات الخلفية');
+        return;
+      }
+      try {
+        if (S && typeof S.playStrongRingtone === 'function') {
+          S.playStrongRingtone();
+          setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 1600);
+        }
+        if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+      } catch (_) {}
+      var permDenied = false;
+      try {
+        if ('Notification' in window && Notification.permission !== 'granted') {
+          var p = await Notification.requestPermission();
+          if (p === 'denied') permDenied = true;
+        }
+      } catch (_) {}
+      try {
+        if (S && typeof S.toggleWebPush === 'function' && currentUser) {
+          localStorage.setItem('cg_push_muted', '1');
+          await S.toggleWebPush(currentUser);
+        }
+      } catch (_) {}
+      localStorage.setItem('cg_amb_alerts_on', '1');
+      localStorage.removeItem('cg_push_muted');
+      syncBgAlertBtn(true);
+      if (permDenied) {
+        toast('✓ تم تفعيل رنين التنبيه داخل الصفحة (الإشعارات محظورة من إعدادات المتصفح).');
       } else {
-        st.textContent = 'اضغط للتفعيل';
-        st.className = 'rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-amber-900';
-        btn.className = 'tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-xs font-black text-amber-950 shadow-sm';
+        toast('✓ تم تفعيل تنبيهات البلاغات في الخلفية مع الرنين!');
       }
     }
 
@@ -363,27 +437,9 @@
       } catch (_) {}
     }
 
+    syncBgAlertBtn(isAmbAlertsActive());
     if ($('ambBgAlertBtn')) {
-      syncBgAlertBtn(localStorage.getItem('cg_amb_alerts_on') === '1');
-      $('ambBgAlertBtn').addEventListener('click', async function () {
-        try {
-          if (S && typeof S.playStrongRingtone === 'function') {
-            S.playStrongRingtone();
-            setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 1800);
-          }
-        } catch (_) {}
-        try {
-          if ('Notification' in window && Notification.permission !== 'granted') {
-            await Notification.requestPermission();
-          }
-        } catch (_) {}
-        if (S && typeof S.toggleWebPush === 'function' && currentUser) {
-          try { await S.toggleWebPush(currentUser); } catch (_) {}
-        }
-        try { localStorage.setItem('cg_amb_alerts_on', '1'); } catch (_) {}
-        syncBgAlertBtn(true);
-        toast('✓ تم تفعيل تنبيهات البلاغات في الخلفية مع الرنين!');
-      });
+      $('ambBgAlertBtn').addEventListener('click', toggleAmbAlerts);
     }
 
     function compressPhoto(file) {
@@ -538,7 +594,11 @@
         toast('✓ تم إرسال عرض السعر للمريض! سيتم نقله لـ «طلباتي» عند اختيارك.');
         await loadRequests();
       } catch (err) {
-        toast('⚠️ ' + ((err && err.message) || 'تعذر إرسال العرض'));
+        var em = (err && err.message) || 'تعذر إرسال العرض';
+        if (em.indexOf('ambulance_quotes') !== -1 && em.indexOf('schema cache') !== -1) {
+          em = 'جدول عروض الإسعاف غير مُنشأ بعد في Supabase — نفّذ ملف careguard_ambulance.sql في SQL Editor';
+        }
+        toast('⚠️ ' + em);
       } finally {
         $('ambQSubmitBtn').disabled = false;
       }
@@ -809,6 +869,10 @@
           pend.forEach(function (r) {
             if (!knownPendingIds.has(r.id)) fireBackgroundAlert(r);
           });
+        } else if (pend.length > 0 && !getBlockingBlocker()) {
+          pendingOpenAlertSound = true;
+          toast('🚨 لديك ' + pend.length + ' طلب إسعاف بانتظار عرض السعر!');
+          fireBackgroundAlert(pend[0]);
         }
         knownPendingIds = new Set(pend.map(function (r) { return r.id; }));
         firstLoadDone = true;
@@ -880,30 +944,9 @@
     $('btnTabMine').addEventListener('click', function () { activeView = 'mine'; renderRequests(); });
     $('btnTabSettings').addEventListener('click', function () { activeView = 'settings'; renderRequests(); });
 
-    function syncPortalPushUI(active) {
-      var b = $('setPushBtn'), st = $('setPushState'), lb = $('setPushLbl');
-      if (!b || !st) return;
-      b.className = active
-        ? 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-emerald-400 bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-950'
-        : 'tap-btn flex w-full items-center justify-between rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-extrabold text-rose-900';
-      st.className = active
-        ? 'rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-black text-white'
-        : 'rounded-full bg-rose-200 px-2.5 py-0.5 text-xs font-black text-rose-950';
-      st.textContent = active ? 'مفعّل ✓' : 'غير مفعّل';
-      if (lb) lb.textContent = '📲 تفعيل إشعارات الخلفية';
-    }
-    syncPortalPushUI(localStorage.getItem('cg_push_muted') !== '1');
-
+    syncBgAlertBtn(isAmbAlertsActive());
     if ($('setPushBtn')) {
-      $('setPushBtn').addEventListener('click', async function () {
-        var u = currentUser;
-        if (S && typeof S.toggleWebPush === 'function') {
-          var r = await S.toggleWebPush(u);
-          if (r && r.ok) syncPortalPushUI(!!r.active);
-        } else {
-          toast('⚠️ خدمة الإشعارات غير متوفرة حالياً');
-        }
-      });
+      $('setPushBtn').addEventListener('click', toggleAmbAlerts);
     }
 
     if ($('setRingBtn')) {
