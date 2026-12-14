@@ -1183,6 +1183,140 @@ function attachVoiceRecorder(btn, onRecorded) {
 
   let annRealtimeStarted = false;
 
+  function renderInlineAdSlider(ads, uid) {
+    if (!ads || !ads.length) return;
+    const host = document.querySelector('main');
+    if (!host) return;
+    const old = $('cgAdSliderWrap');
+    if (old) old.remove();
+    if (window.__cgAdSliderTimer) {
+      clearInterval(window.__cgAdSliderTimer);
+      window.__cgAdSliderTimer = null;
+    }
+
+    const isFr = getLang() === 'fr';
+    const wrap = document.createElement('section');
+    wrap.id = 'cgAdSliderWrap';
+    wrap.className = 'rounded-2xl border border-[#B6D8F2] bg-gradient-to-l from-[#E8F4FD] via-white to-[#F2F8FF] p-3 shadow-sm space-y-2';
+
+    const cardRow = document.createElement('div');
+    cardRow.className = 'flex items-center gap-3';
+
+    const thumb = document.createElement('img');
+    thumb.className = 'hidden h-16 w-16 shrink-0 rounded-xl border border-[#CFE3F5] bg-white object-cover';
+    thumb.alt = 'Ad';
+
+    const txtCol = document.createElement('div');
+    txtCol.className = 'min-w-0 flex-1 space-y-0.5';
+
+    const topMeta = document.createElement('div');
+    topMeta.className = 'flex items-center justify-between gap-2';
+    const tag = document.createElement('span');
+    tag.className = 'inline-flex items-center gap-1 rounded-full bg-[#0A4D68] px-2 py-0.5 text-[10px] font-black text-white';
+    tag.textContent = isFr ? '📢 Annonce' : '📢 إعلان';
+    const counter = document.createElement('span');
+    counter.className = 'text-[10px] font-black text-[#4A657A]';
+    topMeta.append(tag, counter);
+
+    const ttl = document.createElement('p');
+    ttl.className = 'text-xs sm:text-sm font-black text-[#0B2538] truncate';
+    const msg = document.createElement('p');
+    msg.className = 'text-[11px] font-bold text-[#4A657A] line-clamp-2 leading-snug';
+    txtCol.append(topMeta, ttl, msg);
+
+    const cta = document.createElement('a');
+    cta.target = '_blank';
+    cta.rel = 'noopener noreferrer';
+    cta.className = 'hidden shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-[11px] font-black text-white shadow-sm whitespace-nowrap';
+    cta.textContent = isFr ? '🔗 Ouvrir' : '🔗 تواصل';
+
+    cardRow.append(thumb, txtCol, cta);
+
+    const navRow = document.createElement('div');
+    navRow.className = 'flex items-center justify-between gap-2 pt-0.5';
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'rounded-lg border border-[#CFE3F5] bg-white px-2 py-0.5 text-xs font-black text-[#0A4D68]';
+    prevBtn.textContent = '›';
+    const dotsWrap = document.createElement('div');
+    dotsWrap.className = 'flex items-center justify-center gap-1.5';
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'rounded-lg border border-[#CFE3F5] bg-white px-2 py-0.5 text-xs font-black text-[#0A4D68]';
+    nextBtn.textContent = '‹';
+    navRow.append(prevBtn, dotsWrap, nextBtn);
+
+    wrap.append(cardRow);
+    if (ads.length > 1) wrap.append(navRow);
+
+    host.insertBefore(wrap, host.firstChild);
+
+    let cur = 0;
+    const viewedInSession = window.__cgSliderViewed || (window.__cgSliderViewed = new Set());
+    let currentAnn = null;
+
+    cta.addEventListener('click', () => {
+      if (currentAnn && currentAnn.id) {
+        try { sbClient.rpc('increment_ann_click', { p_id: currentAnn.id }).then(() => {}).catch(() => {}); } catch (_) {}
+      }
+    });
+
+    function showSlide(idx) {
+      cur = ((idx % ads.length) + ads.length) % ads.length;
+      currentAnn = ads[cur];
+      if (!currentAnn) return;
+
+      if (!viewedInSession.has(currentAnn.id)) {
+        viewedInSession.add(currentAnn.id);
+        try { sbClient.rpc('increment_ann_view', { p_id: currentAnn.id }).then(() => {}).catch(() => {}); } catch (_) {}
+      }
+
+      ttl.textContent = currentAnn.title || '';
+      msg.textContent = currentAnn.message || '';
+      counter.textContent = ads.length > 1 ? `${cur + 1}/${ads.length}` : '';
+
+      if (currentAnn.image_url) {
+        thumb.src = currentAnn.image_url;
+        thumb.classList.remove('hidden');
+      } else {
+        thumb.classList.add('hidden');
+      }
+
+      if (currentAnn.link_url) {
+        cta.href = currentAnn.link_url;
+        cta.classList.remove('hidden');
+      } else {
+        cta.classList.add('hidden');
+      }
+
+      if (ads.length > 1) {
+        dotsWrap.replaceChildren();
+        ads.forEach((_, di) => {
+          const d = document.createElement('button');
+          d.type = 'button';
+          d.setAttribute('aria-label', String(di + 1));
+          d.className = di === cur ? 'h-2 w-4 rounded-full bg-[#0A4D68] transition-all' : 'h-2 w-2 rounded-full bg-[#B6D8F2] transition-all';
+          d.addEventListener('click', () => showSlide(di));
+          dotsWrap.appendChild(d);
+        });
+      }
+    }
+
+    prevBtn.addEventListener('click', () => showSlide(cur - 1));
+    nextBtn.addEventListener('click', () => showSlide(cur + 1));
+
+    showSlide(0);
+    if (ads.length > 1) {
+      window.__cgAdSliderTimer = setInterval(() => showSlide(cur + 1), 4500);
+      wrap.addEventListener('mouseenter', () => {
+        if (window.__cgAdSliderTimer) { clearInterval(window.__cgAdSliderTimer); window.__cgAdSliderTimer = null; }
+      });
+      wrap.addEventListener('mouseleave', () => {
+        if (!window.__cgAdSliderTimer) window.__cgAdSliderTimer = setInterval(() => showSlide(cur + 1), 4500);
+      });
+    }
+  }
+
   async function showActiveAnnouncement(role, userId, region) {
     if (!sbClient || !role) return;
     if (!annRealtimeStarted && userId && typeof sbClient.channel === 'function') {
@@ -1220,18 +1354,41 @@ function attachVoiceRecorder(btn, onRecorded) {
       if (error || !data || !data.length) return;
       const nowMs = Date.now();
       const userGov = normGov(region || '');
-      const unseen = data.filter((ann) => {
+      const eligible = data.filter((ann) => {
         if (ann.target_user_id && ann.target_user_id !== uid) return false;
         if (ann.expires_at && new Date(ann.expires_at).getTime() <= nowMs) return false;
         if (!ann.target_user_id) {
           const tr = normGov(ann.target_region || 'all');
           if (tr && tr !== 'all' && userGov && tr !== userGov) return false;
         }
+        return true;
+      });
+
+      // Render non-intrusive rotating Ad Slider at top of <main> for all active public ads
+      const sliderAds = eligible.filter((a) => !a.target_user_id);
+      if (sliderAds.length && !/admin\.html/i.test(location.pathname || '')) {
+        try { renderInlineAdSlider(sliderAds, uid); } catch (_) {}
+      }
+
+      // Smart modal filter: all unseen private messages + at most 1 unseen public ad per open
+      const rawUnseen = eligible.filter((ann) => {
         try {
           if (ann.is_permanent) return sessionStorage.getItem(`cg_v2_sess_ann_${uid}_${ann.id}`) !== '1';
           return localStorage.getItem(`cg_v2_seen_ann_${uid}_${ann.id}`) !== '1';
         } catch (_) { return true; }
       });
+      const privUnseen = rawUnseen.filter((a) => !!(a.target_user_id && a.target_user_id === uid));
+      const pubUnseen = rawUnseen.filter((a) => !a.target_user_id);
+      let pickedPub = [];
+      if (pubUnseen.length) {
+        let rotIdx = 0;
+        try {
+          rotIdx = parseInt(localStorage.getItem(`cg_ad_rot_${uid}`) || '0', 10) || 0;
+          localStorage.setItem(`cg_ad_rot_${uid}`, String((rotIdx + 1) % pubUnseen.length));
+        } catch (_) {}
+        pickedPub = [pubUnseen[rotIdx % pubUnseen.length]];
+      }
+      const unseen = privUnseen.concat(pickedPub);
       if (!unseen.length || $('cgAnnModal')) return;
 
       const isFr = getLang() === 'fr';

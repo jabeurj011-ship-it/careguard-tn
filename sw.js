@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soinsdar-tn-v314';
+const CACHE_NAME = 'soinsdar-tn-v315';
 const SHELL_ASSETS = [
   './', './index.html', './manifest.json', './shared.js',
   './senior.html', './family.html', './nurse.html',
