@@ -265,7 +265,10 @@
       </svg>
       <div class="relative flex items-center justify-between gap-3">
         <div>
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-black text-emerald-200">● مركز المراقبة والإشراف</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-black text-emerald-200">● مركز المراقبة والإشراف</span>
+            <button id="admJoinAlertBtn" type="button" class="inline-flex items-center gap-1 rounded-full border border-cyan-300/50 bg-cyan-500/20 px-2.5 py-0.5 text-[10px] font-black text-cyan-100 hover:bg-cyan-500/30 transition-all">🔔 تنبيه الدخول: مفعّل</button>
+          </div>
           <h1 class="mt-1.5 text-lg sm:text-xl font-black tracking-tight text-white">لوحة القيادة التنفيذية — قابس</h1>
           <p class="text-[11px] font-bold text-sky-200/90">متابعة لحظية للمتّصلين، المرضى، الاستغاثات، والخدمات الميدانية</p>
         </div>
@@ -769,6 +772,86 @@
     return emailFallback || ('حساب ' + String(uid).slice(0, 6));
   }
 
+  let joinAlertEnabled = (localStorage.getItem('cg_adm_join_alert') || 'on') !== 'off';
+  let presenceReadyAt = 0;
+  const knownOnlineUids = new Set();
+  const lastJoinAlertAt = new Map();
+
+  function updateJoinAlertBtnUI() {
+    const btn = $('admJoinAlertBtn');
+    if (!btn) return;
+    btn.textContent = joinAlertEnabled ? '🔔 تنبيه الدخول: مفعّل' : '🔕 تنبيه الدخول: متوقف';
+    btn.className = joinAlertEnabled
+      ? 'inline-flex items-center gap-1 rounded-full border border-cyan-300/50 bg-cyan-500/20 px-2.5 py-0.5 text-[10px] font-black text-cyan-100 hover:bg-cyan-500/30 transition-all'
+      : 'inline-flex items-center gap-1 rounded-full border border-slate-400/40 bg-slate-700/40 px-2.5 py-0.5 text-[10px] font-black text-slate-300 hover:bg-slate-700/60 transition-all';
+  }
+
+  function playJoinChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = window.__admJoinAudioCtx || (window.__admJoinAudioCtx = new AC());
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.13 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.13);
+        osc.stop(now + idx * 0.13 + 0.24);
+      });
+    } catch (_) {}
+  }
+
+  function notifyUserJoined(item) {
+    if (!joinAlertEnabled || !item) return;
+    const uid = item.user_id || '';
+    if (!uid || (user && uid === user.id)) return;
+    const now = Date.now();
+    if (now - (lastJoinAlertAt.get(uid) || 0) < 30000) return;
+    lastJoinAlertAt.set(uid, now);
+
+    const roleNames = {
+      senior: 'مسنّ / مريض',
+      family: 'عائلة',
+      nurse: 'ممرض',
+      ambulance: 'إسعاف',
+      equipment: 'معدات طبية',
+      kine: 'علاج طبيعي',
+      admin: 'إدارة',
+      user: 'مستخدم'
+    };
+    const name = resolveUserDisplayName(uid, item.email);
+    const rLbl = roleNames[item.role] || 'مستخدم';
+    const msg = `🟢 دخل الآن: ${name} (${rLbl})`;
+
+    playJoinChime();
+    showMsg(msg);
+
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const body = `الصفحة: ${item.page || 'التطبيق'}`;
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then((reg) => {
+          if (reg && reg.showNotification) {
+            reg.showNotification('SoinsDar • دخول مستخدم جديد', {
+              body: `${name} (${rLbl}) — ${body}`,
+              icon: './emblem-soinsdar.png',
+              tag: 'cg-join-' + uid
+            });
+          }
+        }).catch(() => {});
+      } else {
+        try { new Notification('SoinsDar • دخول مستخدم جديد', { body: `${name} (${rLbl}) — ${body}`, icon: './emblem-soinsdar.png' }); } catch (_) {}
+      }
+    }
+  }
+
   function syncPresenceState() {
     if (!presenceChannel) return;
     const st = presenceChannel.presenceState ? presenceChannel.presenceState() : {};
@@ -783,7 +866,20 @@
         }
       });
     });
-    onlineUsers = Array.from(map.values()).sort((a, b) => new Date(b.online_at || 0) - new Date(a.online_at || 0));
+    const nextList = Array.from(map.values()).sort((a, b) => new Date(b.online_at || 0) - new Date(a.online_at || 0));
+    const currentUids = new Set();
+    nextList.forEach((item) => {
+      const uid = item.user_id;
+      if (uid) currentUids.add(uid);
+      if (presenceReadyAt && Date.now() > presenceReadyAt && uid && !knownOnlineUids.has(uid)) {
+        notifyUserJoined(item);
+      }
+      if (uid) knownOnlineUids.add(uid);
+    });
+    Array.from(knownOnlineUids).forEach((uid) => {
+      if (!currentUids.has(uid)) knownOnlineUids.delete(uid);
+    });
+    onlineUsers = nextList;
     if ($('kpiOnline')) $('kpiOnline').textContent = String(onlineUsers.length);
     if (activeTab === 'online') renderTab();
   }
@@ -791,10 +887,16 @@
   function initOnlinePresence() {
     if (!S || !S.client || !user || presenceChannel) return;
     try {
+      presenceReadyAt = Date.now() + 2500;
       presenceChannel = S.client.channel('cg-online-presence', { config: { presence: { key: user.id } } });
       presenceChannel
         .on('presence', { event: 'sync' }, syncPresenceState)
-        .on('presence', { event: 'join' }, syncPresenceState)
+        .on('presence', { event: 'join' }, (payload) => {
+          syncPresenceState();
+          if (presenceReadyAt && Date.now() > presenceReadyAt && payload && Array.isArray(payload.newPresences)) {
+            payload.newPresences.forEach((p) => notifyUserJoined(p));
+          }
+        })
         .on('presence', { event: 'leave' }, syncPresenceState)
         .subscribe((status) => {
           if (status === 'SUBSCRIBED') {
@@ -1827,6 +1929,33 @@
       $('admThemeBtn').textContent = isLight ? '🌙' : '☀️';
     });
   }
+  updateJoinAlertBtnUI();
+  if ($('admJoinAlertBtn')) {
+    $('admJoinAlertBtn').addEventListener('click', async () => {
+      joinAlertEnabled = !joinAlertEnabled;
+      localStorage.setItem('cg_adm_join_alert', joinAlertEnabled ? 'on' : 'off');
+      updateJoinAlertBtnUI();
+      if (joinAlertEnabled) {
+        playJoinChime();
+        if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+          try { await Notification.requestPermission(); } catch (_) {}
+        }
+        showMsg('🔔 تم تفعيل تنبيهات دخول المستعملين');
+      } else {
+        showMsg('🔕 تم إيقاف تنبيهات الدخول مؤقتاً');
+      }
+    });
+  }
+  document.addEventListener('pointerdown', () => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !window.__admJoinAudioCtx) {
+        window.__admJoinAudioCtx = new AC();
+        if (window.__admJoinAudioCtx.state === 'suspended') window.__admJoinAudioCtx.resume().catch(() => {});
+      }
+    } catch (_) {}
+  }, { once: true });
+
   if ($('admBellBtn')) {
     $('admBellBtn').addEventListener('click', () => {
       activeTab = 'alerts';
