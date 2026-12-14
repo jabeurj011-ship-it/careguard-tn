@@ -615,12 +615,16 @@
         var qRows = qRes.data || [];
         updateAmbLauncherBadge(qRows.length);
         var newOnes = ambQuotesBooted ? qRows.filter(function (qt) { return !knownAmbQuoteIds.has(qt.id); }) : [];
+        var isFirstWithQuotes = !ambQuotesBooted && qRows.length > 0;
         qRows.forEach(function (qt) { knownAmbQuoteIds.add(qt.id); });
         ambQuotesBooted = true;
-        if (newOnes.length) {
-          try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
-          try { if (S && typeof S.playStrongRingtone === 'function') { S.playStrongRingtone(); setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
-          showAmbQuoteBanner('🚑 وصل عرض سعر لسيارة الإسعاف: ' + newOnes[0].price_dt + ' (' + newOnes[0].eta_note + ')');
+        if (newOnes.length || isFirstWithQuotes) {
+          var sample = newOnes[0] || qRows[0];
+          if (newOnes.length) {
+            try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
+            try { if (S && typeof S.playStrongRingtone === 'function') { S.playStrongRingtone(); setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
+          }
+          showAmbQuoteBanner('🚑 وصل عرض سعر لسيارة الإسعاف: ' + sample.price_dt + ' (' + sample.eta_note + ')');
           if (!modal.classList.contains('hidden')) loadHistory();
         }
       } catch (_) {}

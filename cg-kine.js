@@ -322,16 +322,20 @@
         var qRows = qRes.data || [];
         updateKineBadge(qRows.length);
         var newOnes = kineQuotesBooted ? qRows.filter(function (qt) { return !knownKineQuoteIds.has(qt.id); }) : [];
+        var isFirstWithQuotes = !kineQuotesBooted && qRows.length > 0;
         qRows.forEach(function (qt) { knownKineQuoteIds.add(qt.id); });
         kineQuotesBooted = true;
-        if (newOnes.length) {
-          try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
-          try { if (state.S && typeof state.S.playStrongRingtone === 'function') { state.S.playStrongRingtone(); setTimeout(function () { try { state.S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
+        if (newOnes.length || isFirstWithQuotes) {
+          var sample = newOnes[0] || qRows[0];
+          if (newOnes.length) {
+            try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
+            try { if (state.S && typeof state.S.playStrongRingtone === 'function') { state.S.playStrongRingtone(); setTimeout(function () { try { state.S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
+          }
           var ex = document.getElementById('cgKineQuoteBanner'); if (ex) ex.remove();
           var ban = document.createElement('button');
           ban.id = 'cgKineQuoteBanner'; ban.type = 'button';
           ban.className = 'fixed top-3 left-4 right-4 z-[96] mx-auto max-w-md rounded-2xl border-2 border-emerald-500 bg-emerald-600 px-4 py-3 text-xs font-black text-white shadow-2xl text-center';
-          ban.textContent = '🦵 وصل عرض سعر للعلاج الطبيعي: ' + newOnes[0].price_dt + ' — اضغط هنا للموافقة';
+          ban.textContent = '🦵 وصل عرض سعر للعلاج الطبيعي: ' + sample.price_dt + ' — اضغط هنا للموافقة';
           ban.addEventListener('click', function () { ban.remove(); openKineModal(); });
           document.body.appendChild(ban);
           setTimeout(function () { try { ban.remove(); } catch (_) {} }, 12000);
@@ -595,13 +599,13 @@
       injectClientButton();
     } else if (isSeniorPage()) {
       state.role = 'senior';
-      var sp = await S.client.from('senior_profiles').select('id, display_name, phone').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1);
+      var sp = await S.client.from('senior_profiles').select('id, display_name, senior_phone, emergency_phone').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1);
       var sRow = sp.data && sp.data[0];
       if (sRow) {
         state.seniorId = sRow.id;
         state.seniorName = sRow.display_name || '';
         state.requesterName = sRow.display_name || '';
-        state.phone = sRow.phone || '';
+        state.phone = sRow.senior_phone || sRow.emergency_phone || '';
       }
       injectClientButton();
     }
