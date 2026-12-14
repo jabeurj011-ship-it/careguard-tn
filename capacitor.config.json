@@ -1,8 +1,7 @@
 {
   "appId": "tn.soinsdar.app",
   "appName": "SoinsDar",
-  "webDir": ".",
-  "bundledWebRuntime": false,
+  "webDir": "www",
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_soinsdar",
