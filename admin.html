@@ -71,13 +71,13 @@
     #admList .cg-card h3 {
       color: inherit;
     }
-    body:not(.adm-light) #admList .text-\[\#0B2538\],
-    body:not(.adm-light) #admList .text-\[\#0A4D68\],
-    body:not(.adm-light) #admList .text-rose-900 {
+    body:not(.adm-light) #admList .cg-card > p:not([class*="bg-"]),
+    body:not(.adm-light) #admList .cg-card > div:not([class*="bg-"]) > p:not([class*="bg-"]),
+    body:not(.adm-light) #admList .cg-card > div:not([class*="bg-"]) > span:not([class*="bg-"]) {
       color: #F0F7FF !important;
     }
-    body:not(.adm-light) #admList .text-\[\#4A657A\],
-    body:not(.adm-light) #admList .text-\[\#334E63\] {
+    body:not(.adm-light) #admList .cg-card > p.text-\[\#4A657A\],
+    body:not(.adm-light) #admList .cg-card > div > p.text-\[\#4A657A\] {
       color: #9EC0DF !important;
     }
     .adm-kpi-pill {
@@ -678,7 +678,7 @@
 
   function parseConditions(str) {
     if (!str) return [];
-    const ignore = /^(لا يوجد|لا شيء|لاشيء|بدون|سليم|aucun|aucune|none|n\/a|-+|—+)$/i;
+    const ignore = /^(لا يوجد|لا توجد|لا توجد حساسية|لا توجد أمراض|لا أمراض|لا شيء|لاشيء|بدون|سليم|عادي|aucun|aucune|none|ras|n\/a|-+|—+)$/i;
     return String(str)
       .split(/[,،\/\+\n;]+|\s+و\s+/)
       .map((s) => s.trim())
@@ -687,7 +687,7 @@
 
   function hasValidAllergy(str) {
     if (!str) return false;
-    const ignore = /^(لا يوجد|لا شيء|لاشيء|بدون|aucun|aucune|none|n\/a|-+|—+)$/i;
+    const ignore = /^(لا يوجد|لا توجد|لا توجد حساسية|لا توجد أمراض|لا أمراض|لا شيء|لاشيء|بدون|سليم|عادي|aucun|aucune|none|ras|n\/a|-+|—+)$/i;
     return !ignore.test(String(str).trim()) && String(str).trim().length > 1;
   }
 
