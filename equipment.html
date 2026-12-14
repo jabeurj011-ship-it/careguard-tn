@@ -750,7 +750,7 @@
             setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 4000);
           }
         } catch (_) {}
-        try { if ('Notification' in window && Notification.permission === 'granted') new Notification('SOINSDAR — طلب جهاز طبي جديد', { body: 'لديك طلب كراء جهاز طبي بانتظار عرض السعر.', icon: './icon-192.png' }); } catch (_) {}
+        try { if (S && typeof S.triggerProviderAlert === 'function') S.triggerProviderAlert({ title: '🛏️ SOINSDAR — طلب جهاز طبي جديد', body: 'لديك طلب كراء جهاز طبي بانتظار عرض السعر.', tag: 'soinsdar-eq-req', url: './equipment.html', sound: false, vibrate: false }); } catch (_) {}
       }
       knownPendingIds = new Set(pend.map(function (r) { return r.id; }));
       firstLoadDone = true;
@@ -770,6 +770,7 @@
         $('provMeta').textContent = '👤 ' + (provider.full_name || '') + ' • 📞 ' + (provider.phone || '') + ' • 📍 ' + (provider.city || 'قابس');
         await loadRequests();
         if (!rtChannel) {
+          if (S && typeof S.enableProviderBackgroundAlerts === 'function') S.enableProviderBackgroundAlerts(currentUser, 'equipment');
           rtChannel = S.client.channel('cg-eq-rt')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'equipment_requests' }, function () { loadRequests(); })
             .subscribe();
@@ -802,7 +803,7 @@
       if (S && typeof S.enableWakeLock === 'function' && isEqAlertsActive()) S.enableWakeLock();
       setInterval(function () {
         if (currentUser && provider && provider.is_active && provider.verification_status === 'approved') loadRequests();
-      }, 10000);
+      }, 4000);
     })();
   })();
   </script>

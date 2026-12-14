@@ -409,7 +409,10 @@ let activeAudio = null;
   }
   if (typeof window !== 'undefined') {
     ['pointerdown', 'touchstart', 'click'].forEach((ev) => {
-      window.addEventListener(ev, unlockAudioOnce, { once: true, passive: true });
+      window.addEventListener(ev, unlockAudioOnce, { passive: true });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') unlockAudioOnce();
     });
   }
 
@@ -1431,8 +1434,126 @@ function attachVoiceRecorder(btn, onRecorded) {
     keepScreenAwake();
   }
 
+
+  async function triggerProviderAlert(opts) {
+    const o = opts || {};
+    const title = String(o.title || '🔔 SOINSDAR — طلب جديد');
+    const body = String(o.body || 'لديك طلب خدمة جديد بانتظار عرضك.');
+    const tag = String(o.tag || 'soinsdar-provider-alert');
+    const url = String(o.url || window.location.pathname || './');
+    const playSound = o.sound !== false;
+    const doVibrate = o.vibrate !== false;
+
+    if (doVibrate && navigator.vibrate) {
+      try { navigator.vibrate([500, 200, 500, 200, 700]); } catch (_) {}
+    }
+
+    if (playSound && document.visibilityState !== 'hidden') {
+      try {
+        playStrongRingtone();
+        setTimeout(() => { try { stopRingtone(); } catch (_) {} }, 4500);
+      } catch (_) {}
+    }
+
+    // Native Android APK (Capacitor) notification + sound
+    try {
+      const Cap = window.Capacitor;
+      const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+      if (isNat && Cap.Plugins && Cap.Plugins.LocalNotifications) {
+        const LN = Cap.Plugins.LocalNotifications;
+        await LN.schedule({
+          notifications: [{
+            id: Math.floor(Date.now() % 2147483000),
+            title,
+            body,
+            schedule: { at: new Date(Date.now() + 250) },
+            sound: 'careguard_urgent.wav',
+            smallIcon: 'ic_stat_soinsdar',
+            iconColor: '#0A4D68',
+            extra: { url }
+          }]
+        }).catch(() => {});
+      }
+    } catch (_) {}
+
+    // Web / PWA Service Worker background notification (works even when tab is minimized on Android Chrome)
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, {
+              body,
+              icon: './icon-192.png',
+              badge: './icon-192.png',
+              tag,
+              renotify: true,
+              requireInteraction: true,
+              vibrate: [500, 200, 500, 200, 700],
+              data: { url }
+            });
+            return;
+          }
+        }
+        new Notification(title, { body, icon: './icon-192.png', tag });
+      }
+    } catch (_) {}
+  }
+
+  async function enableProviderBackgroundAlerts(user, role) {
+    if (!user || !user.id) return;
+    try { localStorage.removeItem('cg_bg_guard_off'); } catch (_) {}
+    try { enableWakeLock(); } catch (_) {}
+
+    // 1. Native Android APK: start foreground service + register FCM token + LocalNotifications permission
+    try {
+      const Cap = window.Capacitor;
+      const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+      if (isNat) {
+        const NA = Cap.Plugins && Cap.Plugins.SoinsDarAlarm;
+        const LN = Cap.Plugins && Cap.Plugins.LocalNotifications;
+        if (LN && typeof LN.requestPermissions === 'function') {
+          await LN.requestPermissions().catch(() => {});
+        }
+        if (NA && typeof NA.startBackgroundGuard === 'function') {
+          NA.startBackgroundGuard().catch(() => {});
+        }
+        await initNativeFcm(user.id, role || getRole() || 'provider');
+        return;
+      }
+    } catch (_) {}
+
+    // 2. Web / PWA: subscribe to Web Push if permission granted or not explicitly muted
+    try {
+      if ('Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window) {
+        if (Notification.permission === 'granted' && localStorage.getItem('cg_push_muted') !== '1') {
+          const reg = await navigator.serviceWorker.ready;
+          const existing = await reg.pushManager.getSubscription();
+          if (!existing) {
+            const res = await fetch(CONFIG.SUPABASE_URL + '/functions/v1/notify-alerts-ts?vapid=1');
+            const json = await res.json();
+            if (json && json.publicKey) {
+              const sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlB64ToU8(json.publicKey)
+              });
+              const raw = sub.toJSON();
+              await sbClient.from('push_subscriptions').upsert({
+                user_id: user.id,
+                endpoint: raw.endpoint,
+                p256dh: raw.keys && raw.keys.p256dh ? raw.keys.p256dh : '',
+                auth: raw.keys && raw.keys.auth ? raw.keys.auth : ''
+              }, { onConflict: 'endpoint' });
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   window.CG_SHARED = {
     showToast, onAppResume, enableWakeLock, uploadVerificationPhoto, resolveStorageUrl,
+    triggerProviderAlert, enableProviderBackgroundAlerts,
     CONFIG, $, client: sbClient,
     getLang, setLang, applyDocDir, getRole, setRole, rolePageUrl,
     getSessionUser, requireAuth, signOut, safeTelHref, normalizeTnPhone,

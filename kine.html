@@ -600,7 +600,7 @@
           setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 4000);
         }
       } catch (_) {}
-      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('SOINSDAR — طلب علاج طبيعي جديد', { body: 'لديك طلب علاج طبيعي في المنزل بانتظار عرض السعر.', icon: './icon-192.png' }); } catch (_) {}
+      try { if (S && typeof S.triggerProviderAlert === 'function') S.triggerProviderAlert({ title: '🦵 SOINSDAR — طلب علاج طبيعي جديد', body: 'لديك طلب علاج طبيعي في المنزل بانتظار عرض السعر.', tag: 'soinsdar-kine-req', url: './kine.html', sound: false, vibrate: false }); } catch (_) {}
     }
     if (!rows.length) {
       box.innerHTML = '<div class="cg-card p-4 text-xs font-bold text-slate-500">لا توجد طلبات علاج طبيعي مفتوحة حالياً.</div>';
@@ -784,6 +784,7 @@
     if (!state.profile) switchTab('prof');
     else { loadOpenRequests(); refreshMyGps(true); }
     if (!rtChannel && S && S.client) {
+      if (S && typeof S.enableProviderBackgroundAlerts === 'function') S.enableProviderBackgroundAlerts(user, 'kine');
       rtChannel = S.client.channel('cg-kine-rt-' + user.id)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'kine_requests' }, function () {
           loadOpenRequests();
@@ -802,7 +803,7 @@
         if (state.user && state.profile && state.profile.verification_status === 'approved' && state.profile.is_active) {
           loadOpenRequests();
         }
-      }, 10000);
+      }, 4000);
     }
   }
 
