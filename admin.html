@@ -268,6 +268,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-black text-emerald-200">● مركز المراقبة والإشراف</span>
             <button id="admJoinAlertBtn" type="button" class="inline-flex items-center gap-1 rounded-full border border-cyan-300/50 bg-cyan-500/20 px-2.5 py-0.5 text-[10px] font-black text-cyan-100 hover:bg-cyan-500/30 transition-all">🔔 تنبيه الدخول: مفعّل</button>
+            <button id="admBgModeBtn" type="button" class="inline-flex items-center gap-1 rounded-full border border-emerald-300/50 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-black text-emerald-100 hover:bg-emerald-500/30 transition-all">⚡ الخلفية: مفعّلة</button>
           </div>
           <h1 class="mt-1.5 text-lg sm:text-xl font-black tracking-tight text-white">لوحة القيادة التنفيذية — قابس</h1>
           <p class="text-[11px] font-bold text-sky-200/90">متابعة لحظية للمتّصلين، المرضى، الاستغاثات، والخدمات الميدانية</p>
@@ -833,8 +834,9 @@
 
     playJoinChime();
     showMsg(msg);
-
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    if (S && typeof S.triggerProviderAlert === 'function') {
+      try { S.triggerProviderAlert('SoinsDar • دخول مستخدم جديد', `${name} (${rLbl}) — ${item.page || 'التطبيق'}`, 'cg-join-' + uid); } catch (_) {}
+    } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       const body = `الصفحة: ${item.page || 'التطبيق'}`;
       if (navigator.serviceWorker && navigator.serviceWorker.ready) {
         navigator.serviceWorker.ready.then((reg) => {
@@ -1956,6 +1958,21 @@
     } catch (_) {}
   }, { once: true });
 
+  if ($('admBgModeBtn')) {
+    $('admBgModeBtn').addEventListener('click', async () => {
+      try {
+        if (S && typeof S.unlockAudioOnce === 'function') S.unlockAudioOnce();
+        if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+          await Notification.requestPermission().catch(() => {});
+        }
+        if (user && S && typeof S.enableProviderBackgroundAlerts === 'function') {
+          await S.enableProviderBackgroundAlerts(user, 'admin');
+        }
+        if (S && typeof S.enableWakeLock === 'function') S.enableWakeLock();
+        showMsg('⚡ تم تنشيط التشغيل في الخلفية والإشعارات الفورية');
+      } catch (_) {}
+    });
+  }
   if ($('admBellBtn')) {
     $('admBellBtn').addEventListener('click', () => {
       activeTab = 'alerts';
@@ -1980,6 +1997,26 @@
       return;
     }
     $('admContentWrap').classList.remove('hidden');
+    if (S && typeof S.enableProviderBackgroundAlerts === 'function') {
+      S.enableProviderBackgroundAlerts(user, 'admin').catch(() => {});
+    }
+    if (S && typeof S.enableWakeLock === 'function') {
+      try { S.enableWakeLock(); } catch (_) {}
+    }
+    if (S && typeof S.onAppResume === 'function') {
+      S.onAppResume(() => {
+        if (presenceChannel && user) {
+          presenceChannel.track({
+            user_id: user.id,
+            role: 'admin',
+            email: user.email || '',
+            page: 'admin.html',
+            online_at: new Date().toISOString()
+          }).catch(() => {});
+        }
+        loadAll().catch(() => {});
+      });
+    }
     initOnlinePresence();
     await loadAll();
   })();
