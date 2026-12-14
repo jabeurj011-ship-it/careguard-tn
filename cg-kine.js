@@ -166,7 +166,9 @@
     async function loadMyKineRequests() {
       if (!state.S || !state.user) return;
       statusBox.innerHTML = '';
-      var res = await state.S.client.from('kine_requests').select('*').eq('user_id', state.user.id).order('created_at', { ascending: false }).limit(5);
+      var q = state.S.client.from('kine_requests').select('*').order('created_at', { ascending: false }).limit(5);
+      q = (state.seniorId && state.user && state.user.id) ? q.or('senior_id.eq.' + state.seniorId + ',user_id.eq.' + state.user.id) : (state.seniorId ? q.eq('senior_id', state.seniorId) : q.eq('user_id', state.user.id));
+      var res = await q;
       var rows = res.data || [];
       if (!rows.length) return;
 
@@ -294,6 +296,65 @@
   }
 
   function injectClientButton() {
+
+    var knownKineQuoteIds = new Set(), kineQuotesBooted = false;
+    function updateKineBadge(cnt) {
+      var b = document.getElementById('cgSeniorKineBtn') || document.getElementById('cgFamKineBtn');
+      if (!b) return;
+      var old = document.getElementById('cgKineQuoteBadge');
+      if (old) old.remove();
+      if (cnt > 0) {
+        var sp = document.createElement('span');
+        sp.id = 'cgKineQuoteBadge';
+        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse';
+        sp.textContent = '💰 ' + cnt + ' عرض سعر';
+        b.appendChild(sp);
+      }
+    }
+    async function checkKineQuotesBg() {
+      try {
+        var q = state.S.client.from('kine_requests').select('id, status').eq('status', 'pending').order('created_at', { ascending: false }).limit(5);
+        q = (state.seniorId && state.user && state.user.id) ? q.or('senior_id.eq.' + state.seniorId + ',user_id.eq.' + state.user.id) : (state.seniorId ? q.eq('senior_id', state.seniorId) : q.eq('user_id', state.user.id));
+        var rRes = await q;
+        var pendIds = (rRes.data || []).map(function (r) { return r.id; });
+        if (!pendIds.length) { updateKineBadge(0); kineQuotesBooted = true; return; }
+        var qRes = await state.S.client.from('kine_quotes').select('id, request_id, provider_name, price_dt, eta_note').in('request_id', pendIds);
+        var qRows = qRes.data || [];
+        updateKineBadge(qRows.length);
+        var newOnes = kineQuotesBooted ? qRows.filter(function (qt) { return !knownKineQuoteIds.has(qt.id); }) : [];
+        qRows.forEach(function (qt) { knownKineQuoteIds.add(qt.id); });
+        kineQuotesBooted = true;
+        if (newOnes.length) {
+          try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
+          try { if (state.S && typeof state.S.playStrongRingtone === 'function') { state.S.playStrongRingtone(); setTimeout(function () { try { state.S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
+          var ex = document.getElementById('cgKineQuoteBanner'); if (ex) ex.remove();
+          var ban = document.createElement('button');
+          ban.id = 'cgKineQuoteBanner'; ban.type = 'button';
+          ban.className = 'fixed top-3 left-4 right-4 z-[96] mx-auto max-w-md rounded-2xl border-2 border-emerald-500 bg-emerald-600 px-4 py-3 text-xs font-black text-white shadow-2xl text-center';
+          ban.textContent = '🦵 وصل عرض سعر للعلاج الطبيعي: ' + newOnes[0].price_dt + ' — اضغط هنا للموافقة';
+          ban.addEventListener('click', function () { ban.remove(); openKineModal(); });
+          document.body.appendChild(ban);
+          setTimeout(function () { try { ban.remove(); } catch (_) {} }, 12000);
+          if (!modal.classList.contains('hidden')) loadMyKineRequests();
+        }
+      } catch (_) {}
+    }
+    setTimeout(checkKineQuotesBg, 1000);
+    state.S.client.channel('cg-kine-quotes-client-' + state.user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'kine_quotes' }, function () {
+        checkKineQuotesBg();
+        if (!modal.classList.contains('hidden')) loadMyKineRequests();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'kine_requests' }, function () {
+        checkKineQuotesBg();
+        if (!modal.classList.contains('hidden')) loadMyKineRequests();
+      })
+      .subscribe();
+    setInterval(function () {
+      checkKineQuotesBg();
+      if (!modal.classList.contains('hidden')) loadMyKineRequests();
+    }, 10000);
+
     if (isFamilyPage()) {
       var anchor = document.getElementById('cgFamEqBtn') || document.getElementById('cgFamAmbBtn') || document.getElementById('cgFamVideoCallBtn') || document.getElementById('famThinkBar');
       if (!anchor || document.getElementById('cgFamKineBtn')) return;

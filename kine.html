@@ -200,6 +200,32 @@
   'use strict';
   var S = window.CG_SHARED || window.CareGuard;
   var state = { user: null, profile: null, photoData: '', activeReqForQuote: null, activeReqForPin: null, lang: 'ar' };
+  var knownPendingIds = new Set(), firstLoadDone = false, rtChannel = null;
+
+  (function unlockMobileAudio() {
+    var unlocked = false;
+    function unlock() {
+      if (unlocked) return;
+      unlocked = true;
+      try {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          var ctx = new Ctx();
+          if (ctx.state === 'suspended') ctx.resume();
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          gain.gain.value = 0.0001;
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(0); osc.stop(ctx.currentTime + 0.01);
+        }
+      } catch (_) {}
+      document.removeEventListener('touchstart', unlock, true);
+      document.removeEventListener('click', unlock, true);
+    }
+    document.addEventListener('touchstart', unlock, true);
+    document.addEventListener('click', unlock, true);
+  })();
+
 
   function $(id) { return document.getElementById(id); }
   function toast(msg) {
@@ -483,6 +509,18 @@
     (qRes.data || []).forEach(function (q) { qMap[q.request_id] = q; });
     box.innerHTML = '';
     var rows = reqRes.data || [];
+    var hasNew = false;
+    if (firstLoadDone) {
+      hasNew = rows.some(function (r) { return !knownPendingIds.has(r.id); });
+    }
+    knownPendingIds = new Set(rows.map(function (r) { return r.id; }));
+    firstLoadDone = true;
+    if (hasNew) {
+      toast('🔔 وصلك طلب علاج طبيعي جديد! قدّم عرض سعرك الآن.');
+      try { if (localStorage.getItem('cg_kine_vibrate') !== '0' && navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); } catch (_) {}
+      try { if (localStorage.getItem('cg_kine_sound') !== '0' && S && S.playStrongRingtone) S.playStrongRingtone(); } catch (_) {}
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('SOINSDAR — طلب علاج طبيعي جديد', { body: 'وصلك طلب علاج طبيعي في المنزل. افتح التطبيق لتقديم عرض السعر.', icon: './icon-192.png' }); } catch (_) {}
+    }
     if (!rows.length) {
       box.innerHTML = '<div class="cg-card p-4 text-xs font-bold text-slate-500">لا توجد طلبات علاج طبيعي مفتوحة حالياً.</div>';
       return;
@@ -650,6 +688,20 @@
     renderBanner();
     if (!state.profile) switchTab('prof');
     else loadOpenRequests();
+    if (!rtChannel && S && S.client) {
+      rtChannel = S.client.channel('cg-kine-rt-' + user.id)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'kine_requests' }, function () {
+          loadOpenRequests();
+        })
+        .subscribe();
+    }
+    if (!window._cgKinePoll) {
+      window._cgKinePoll = setInterval(function () {
+        if (state.user && state.profile && state.profile.verification_status === 'approved' && state.profile.is_active) {
+          loadOpenRequests();
+        }
+      }, 10000);
+    }
   }
 
   boot();

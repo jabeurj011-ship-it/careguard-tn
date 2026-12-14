@@ -262,8 +262,9 @@
 
     async function fetchMyRequests() {
       var q = S.client.from('ambulance_requests').select('*').order('created_at', { ascending: false }).limit(10);
-      if (ctx.seniorId) q = q.eq('senior_id', ctx.seniorId);
-      else q = q.eq('user_id', user.id);
+      if (ctx.seniorId && user && user.id) q = q.or('senior_id.eq.' + ctx.seniorId + ',user_id.eq.' + user.id);
+      else if (ctx.seniorId) q = q.eq('senior_id', ctx.seniorId);
+      else if (user && user.id) q = q.eq('user_id', user.id);
       var res = await q;
       return res.data || [];
     }
@@ -573,6 +574,72 @@
         btn.disabled = false;
       }
     });
+
+
+    var knownAmbQuoteIds = new Set(), ambQuotesBooted = false;
+    function updateAmbLauncherBadge(cnt) {
+      var b = document.getElementById('cgAmbLaunchBtn');
+      if (!b) return;
+      var old = document.getElementById('cgAmbQuoteBadge');
+      if (old) old.remove();
+      if (cnt > 0) {
+        var sp = document.createElement('span');
+        sp.id = 'cgAmbQuoteBadge';
+        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse';
+        sp.textContent = '💰 ' + cnt + ' عرض سعر';
+        b.appendChild(sp);
+      }
+    }
+    function showAmbQuoteBanner(text) {
+      var ex = document.getElementById('cgQuoteAlertBanner');
+      if (ex) ex.remove();
+      var ban = document.createElement('button');
+      ban.id = 'cgQuoteAlertBanner';
+      ban.type = 'button';
+      ban.className = 'fixed top-3 left-4 right-4 z-[96] mx-auto max-w-md rounded-2xl border-2 border-emerald-500 bg-emerald-600 px-4 py-3 text-xs font-black text-white shadow-2xl text-center';
+      ban.textContent = text + ' — اضغط هنا للموافقة';
+      ban.addEventListener('click', function () { ban.remove(); openModal(); });
+      document.body.appendChild(ban);
+      setTimeout(function () { try { ban.remove(); } catch (_) {} }, 12000);
+    }
+    async function checkAmbQuotesBackground() {
+      try {
+        var q = S.client.from('ambulance_requests').select('id, status').eq('status', 'pending').order('created_at', { ascending: false }).limit(5);
+        if (ctx.seniorId && user && user.id) q = q.or('senior_id.eq.' + ctx.seniorId + ',user_id.eq.' + user.id);
+        else if (ctx.seniorId) q = q.eq('senior_id', ctx.seniorId);
+        else if (user && user.id) q = q.eq('user_id', user.id);
+        var rRes = await q;
+        var pendIds = (rRes.data || []).map(function (r) { return r.id; });
+        if (!pendIds.length) { updateAmbLauncherBadge(0); ambQuotesBooted = true; return; }
+        var qRes = await S.client.from('ambulance_quotes').select('id, request_id, provider_name, price_dt, eta_note').in('request_id', pendIds);
+        var qRows = qRes.data || [];
+        updateAmbLauncherBadge(qRows.length);
+        var newOnes = ambQuotesBooted ? qRows.filter(function (qt) { return !knownAmbQuoteIds.has(qt.id); }) : [];
+        qRows.forEach(function (qt) { knownAmbQuoteIds.add(qt.id); });
+        ambQuotesBooted = true;
+        if (newOnes.length) {
+          try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
+          try { if (S && typeof S.playStrongRingtone === 'function') { S.playStrongRingtone(); setTimeout(function () { try { S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
+          showAmbQuoteBanner('🚑 وصل عرض سعر لسيارة الإسعاف: ' + newOnes[0].price_dt + ' (' + newOnes[0].eta_note + ')');
+          if (!modal.classList.contains('hidden')) loadHistory();
+        }
+      } catch (_) {}
+    }
+    setTimeout(checkAmbQuotesBackground, 900);
+    S.client.channel('cg-amb-quotes-client-' + (user ? user.id : 'u'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ambulance_quotes' }, function () {
+        checkAmbQuotesBackground();
+        if (!modal.classList.contains('hidden')) loadHistory();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ambulance_requests' }, function () {
+        checkAmbQuotesBackground();
+        if (!modal.classList.contains('hidden')) loadHistory();
+      })
+      .subscribe();
+    setInterval(function () {
+      checkAmbQuotesBackground();
+      if (!modal.classList.contains('hidden')) loadHistory();
+    }, 10000);
 
     // Inject launcher button
     if (isFamilyPage()) {

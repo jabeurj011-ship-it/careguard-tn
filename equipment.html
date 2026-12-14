@@ -204,6 +204,31 @@
     var storePhoto = '', completingReq = null, reportingReq = null, quotingReq = null, myQuotes = {}, selectedStars = 5;
     var rtChannel = null, knownPendingIds = new Set(), firstLoadDone = false;
 
+  (function unlockMobileAudio() {
+    var unlocked = false;
+    function unlock() {
+      if (unlocked) return;
+      unlocked = true;
+      try {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          var ctx = new Ctx();
+          if (ctx.state === 'suspended') ctx.resume();
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          gain.gain.value = 0.0001;
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(0); osc.stop(ctx.currentTime + 0.01);
+        }
+      } catch (_) {}
+      document.removeEventListener('touchstart', unlock, true);
+      document.removeEventListener('click', unlock, true);
+    }
+    document.addEventListener('touchstart', unlock, true);
+    document.addEventListener('click', unlock, true);
+  })();
+
+
     function toast(msg) {
       var el = $('eqToast');
       el.textContent = msg;
@@ -671,9 +696,14 @@
       (resQuotes.data || []).forEach(function (q) { myQuotes[q.request_id] = q; });
       requests = [].concat(resPend.data || [], resMine.data || []);
       var pend = requests.filter(function (r) { return r.status === 'pending'; });
-      if (firstLoadDone && localStorage.getItem('cg_eq_sound') !== '0') {
+      if (firstLoadDone) {
         var hasNew = pend.some(function (r) { return !knownPendingIds.has(r.id); });
-        if (hasNew) { try { if (S && S.playStrongRingtone) S.playStrongRingtone(); } catch (_) {} }
+        if (hasNew) {
+          toast('🔔 وصلك طلب كراء جهاز طبي جديد! قدّم عرض سعرك الآن.');
+          try { if (localStorage.getItem('cg_eq_vibrate') !== '0' && navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); } catch (_) {}
+          try { if (localStorage.getItem('cg_eq_sound') !== '0' && S && S.playStrongRingtone) S.playStrongRingtone(); } catch (_) {}
+          try { if ('Notification' in window && Notification.permission === 'granted') new Notification('SOINSDAR — طلب جهاز طبي جديد', { body: 'وصلك طلب كراء جهاز طبي. افتح التطبيق لتقديم عرض السعر.', icon: './icon-192.png' }); } catch (_) {}
+        }
       }
       knownPendingIds = new Set(pend.map(function (r) { return r.id; }));
       firstLoadDone = true;
@@ -717,6 +747,9 @@
       if (!S || !S.client) return;
       var u = await S.getSessionUser();
       if (u) { currentUser = u; routeSession(); }
+      setInterval(function () {
+        if (currentUser && provider && provider.is_active && provider.verification_status === 'approved') loadRequests();
+      }, 10000);
     })();
   })();
   </script>

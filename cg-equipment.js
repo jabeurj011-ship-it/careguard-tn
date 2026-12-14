@@ -181,7 +181,7 @@
       if (!state.S || !state.user) return;
       var fr = isFr();
       var q = state.S.client.from('equipment_requests').select('*').order('created_at', { ascending: false }).limit(5);
-      q = state.seniorId ? q.eq('senior_id', state.seniorId) : q.eq('user_id', state.user.id);
+      q = (state.seniorId && state.user && state.user.id) ? q.or('senior_id.eq.' + state.seniorId + ',user_id.eq.' + state.user.id) : (state.seniorId ? q.eq('senior_id', state.seniorId) : q.eq('user_id', state.user.id));
       var res = await q;
       statusBox.innerHTML = '';
       var rows = res.data || [];
@@ -376,6 +376,65 @@
   }
 
   function injectClientButton() {
+
+    var knownEqQuoteIds = new Set(), eqQuotesBooted = false;
+    function updateEqBadge(cnt) {
+      var b = document.getElementById('cgSeniorEqBtn') || document.getElementById('cgFamEqBtn');
+      if (!b) return;
+      var old = document.getElementById('cgEqQuoteBadge');
+      if (old) old.remove();
+      if (cnt > 0) {
+        var sp = document.createElement('span');
+        sp.id = 'cgEqQuoteBadge';
+        sp.className = 'inline-block mr-1.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black text-white animate-pulse';
+        sp.textContent = '💰 ' + cnt + ' عرض سعر';
+        b.appendChild(sp);
+      }
+    }
+    async function checkEqQuotesBg() {
+      try {
+        var q = state.S.client.from('equipment_requests').select('id, status').eq('status', 'pending').order('created_at', { ascending: false }).limit(5);
+        q = (state.seniorId && state.user && state.user.id) ? q.or('senior_id.eq.' + state.seniorId + ',user_id.eq.' + state.user.id) : (state.seniorId ? q.eq('senior_id', state.seniorId) : q.eq('user_id', state.user.id));
+        var rRes = await q;
+        var pendIds = (rRes.data || []).map(function (r) { return r.id; });
+        if (!pendIds.length) { updateEqBadge(0); eqQuotesBooted = true; return; }
+        var qRes = await state.S.client.from('equipment_quotes').select('id, request_id, provider_name, price_dt, duration_note').in('request_id', pendIds);
+        var qRows = qRes.data || [];
+        updateEqBadge(qRows.length);
+        var newOnes = eqQuotesBooted ? qRows.filter(function (qt) { return !knownEqQuoteIds.has(qt.id); }) : [];
+        qRows.forEach(function (qt) { knownEqQuoteIds.add(qt.id); });
+        eqQuotesBooted = true;
+        if (newOnes.length) {
+          try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (_) {}
+          try { if (state.S && typeof state.S.playStrongRingtone === 'function') { state.S.playStrongRingtone(); setTimeout(function () { try { state.S.stopRingtone(); } catch (_) {} }, 3000); } } catch (_) {}
+          var ex = document.getElementById('cgEqQuoteBanner'); if (ex) ex.remove();
+          var ban = document.createElement('button');
+          ban.id = 'cgEqQuoteBanner'; ban.type = 'button';
+          ban.className = 'fixed top-3 left-4 right-4 z-[96] mx-auto max-w-md rounded-2xl border-2 border-emerald-500 bg-emerald-600 px-4 py-3 text-xs font-black text-white shadow-2xl text-center';
+          ban.textContent = '🛏️ وصل عرض سعر لجهاز طبي: ' + newOnes[0].price_dt + ' — اضغط هنا للموافقة';
+          ban.addEventListener('click', function () { ban.remove(); openEqModal(); });
+          document.body.appendChild(ban);
+          setTimeout(function () { try { ban.remove(); } catch (_) {} }, 12000);
+          if (!modal.classList.contains('hidden')) loadMyEqRequests();
+        }
+      } catch (_) {}
+    }
+    setTimeout(checkEqQuotesBg, 1000);
+    state.S.client.channel('cg-eq-quotes-client-' + state.user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'equipment_quotes' }, function () {
+        checkEqQuotesBg();
+        if (!modal.classList.contains('hidden')) loadMyEqRequests();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'equipment_requests' }, function () {
+        checkEqQuotesBg();
+        if (!modal.classList.contains('hidden')) loadMyEqRequests();
+      })
+      .subscribe();
+    setInterval(function () {
+      checkEqQuotesBg();
+      if (!modal.classList.contains('hidden')) loadMyEqRequests();
+    }, 10000);
+
     if (isFamilyPage()) {
       var anchor = document.getElementById('cgFamAmbBtn') || document.getElementById('cgFamVideoCallBtn') || document.getElementById('famThinkBar');
       if (!anchor || document.getElementById('cgFamEqBtn')) return;
