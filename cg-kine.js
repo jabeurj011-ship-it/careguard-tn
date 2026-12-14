@@ -39,7 +39,8 @@
     { v: '1', ar: 'حصة واحدة', fr: '1 séance' },
     { v: '5', ar: '5 حصص', fr: '5 séances' },
     { v: '10', ar: '10 حصص', fr: '10 séances' },
-    { v: '20', ar: '20 حصة (برنامج كامل)', fr: '20 séances' }
+    { v: '20', ar: '20 حصة (برنامج كامل)', fr: '20 séances' },
+    { v: 'other', ar: '✏️ أخرى (تحديد عدد الحصص)', fr: '✏️ Autre (préciser le nombre)' }
   ];
 
   var GENDERS = [
@@ -85,7 +86,7 @@
     box.className = 'flex max-h-[92vh] w-full max-w-lg flex-col gap-2.5 overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl border border-[#CFE3F5]';
 
     var hdr = document.createElement('div');
-    hdr.className = 'flex items-center justify-between gap-2';
+    hdr.className = 'shrink-0 flex items-center justify-between gap-2';
     var h3 = document.createElement('h3');
     h3.className = 'text-base font-black text-[#0A4D68]';
     var closeBtn = document.createElement('button');
@@ -95,24 +96,39 @@
     hdr.append(h3, closeBtn);
 
     var warn = document.createElement('p');
-    warn.className = 'rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-[11px] font-bold text-[#0A4D68]';
+    warn.className = 'shrink-0 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-[11px] font-bold text-[#0A4D68]';
 
     var typeSel = document.createElement('select');
-    typeSel.className = 'w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold';
+    typeSel.className = 'shrink-0 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold';
 
     var sessSel = document.createElement('select');
-    sessSel.className = 'w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold';
+    sessSel.className = 'shrink-0 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold';
+
+    var customSessInp = document.createElement('input');
+    customSessInp.type = 'number';
+    customSessInp.min = '1';
+    customSessInp.max = '200';
+    customSessInp.inputMode = 'numeric';
+    customSessInp.className = 'hidden shrink-0 w-full rounded-xl border border-[#0A4D68]/40 bg-sky-50/40 px-3 py-2.5 text-sm font-bold';
+    sessSel.addEventListener('change', function () {
+      if (sessSel.value === 'other') {
+        customSessInp.classList.remove('hidden');
+        customSessInp.focus();
+      } else {
+        customSessInp.classList.add('hidden');
+      }
+    });
 
     var genSel = document.createElement('select');
-    genSel.className = 'w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold';
+    genSel.className = 'shrink-0 w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm font-bold';
 
     var phoneInp = document.createElement('input');
     phoneInp.type = 'tel';
     phoneInp.dir = 'ltr';
-    phoneInp.className = 'w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold';
+    phoneInp.className = 'shrink-0 w-full rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold';
 
     var addrRow = document.createElement('div');
-    addrRow.className = 'flex gap-2';
+    addrRow.className = 'shrink-0 flex gap-2';
     var addrInp = document.createElement('input');
     addrInp.type = 'text';
     addrInp.className = 'flex-1 rounded-xl border border-[#CBD5E1] px-3 py-2.5 text-sm font-bold';
@@ -122,17 +138,17 @@
     addrRow.append(addrInp, gpsBtn);
 
     var notesInp = document.createElement('textarea');
-    notesInp.rows = 2;
-    notesInp.className = 'w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-sm font-bold';
+    notesInp.rows = 3;
+    notesInp.className = 'shrink-0 min-h-[76px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-bold';
 
     var submitBtn = document.createElement('button');
     submitBtn.type = 'button';
-    submitBtn.className = 'tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow';
+    submitBtn.className = 'shrink-0 tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow';
 
     var statusBox = document.createElement('div');
-    statusBox.className = 'space-y-2 pt-2 border-t border-slate-200';
+    statusBox.className = 'shrink-0 space-y-2 pt-2 border-t border-slate-200';
 
-    box.append(hdr, warn, typeSel, sessSel, genSel, phoneInp, addrRow, notesInp, submitBtn, statusBox);
+    box.append(hdr, warn, typeSel, sessSel, customSessInp, genSel, phoneInp, addrRow, notesInp, submitBtn, statusBox);
     ov.appendChild(box);
     document.body.appendChild(ov);
 
@@ -148,6 +164,7 @@
       phoneInp.placeholder = fr ? 'Téléphone * (+216 ...)' : 'رقم الهاتف للتواصل * (+216 ...)';
       addrInp.placeholder = fr ? 'Quartier / Adresse à Gabès' : 'الحي أو العنوان في قابس *';
       gpsBtn.textContent = fr ? '📍 GPS' : '📍 موقعي';
+      customSessInp.placeholder = fr ? 'Nombre de séances souhaité (ex: 12)' : 'اكتب عدد الحصص المطلوبة (مثلاً: 12)';
       notesInp.placeholder = fr ? 'Détails médicaux (AVC, fracture, ordonnance...)' : 'تفاصيل الحالة (جلطة، كسر، وصفة طبية...)';
       submitBtn.textContent = fr ? '📨 Demander des devis' : '📨 إرسال الطلب واستقبال عروض الأسعار';
 
@@ -282,6 +299,16 @@
         alert(isFr() ? 'Veuillez saisir le téléphone et l\'adresse.' : 'يرجى إدخال رقم الهاتف والعنوان.');
         return;
       }
+      var sessionsVal = sessSel.value;
+      if (sessionsVal === 'other') {
+        var customNum = parseInt(String(customSessInp.value || '').trim(), 10);
+        if (!customNum || customNum < 1) {
+          alert(isFr() ? 'Veuillez saisir le nombre de séances souhaité.' : 'يرجى كتابة عدد الحصص المطلوبة.');
+          customSessInp.focus();
+          return;
+        }
+        sessionsVal = String(customNum);
+      }
       submitBtn.disabled = true;
       try {
         var res = await state.S.client.from('kine_requests').insert({
@@ -292,7 +319,7 @@
           senior_name: state.seniorName || state.requesterName || 'مريض',
           phone: phone,
           kine_type: typeSel.value,
-          sessions_count: sessSel.value,
+          sessions_count: sessionsVal,
           preferred_gender: genSel.value,
           city: 'قابس',
           pickup_address: addr,
@@ -304,6 +331,7 @@
         });
         if (res.error) throw res.error;
         notesInp.value = '';
+        customSessInp.value = '';
         await loadMyKineRequests();
       } catch (err) {
         alert('⚠️ ' + ((err && err.message) || 'Erreur'));
