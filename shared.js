@@ -1224,13 +1224,23 @@ function attachVoiceRecorder(btn, onRecorded) {
     msg.className = 'text-[11px] font-bold text-[#4A657A] line-clamp-2 leading-snug';
     txtCol.append(topMeta, ttl, msg);
 
+    const actCol = document.createElement('div');
+    actCol.className = 'flex flex-col items-end gap-1.5 shrink-0';
+
     const cta = document.createElement('a');
     cta.target = '_blank';
     cta.rel = 'noopener noreferrer';
-    cta.className = 'hidden shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-[11px] font-black text-white shadow-sm whitespace-nowrap';
+    cta.className = 'hidden rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white shadow-sm whitespace-nowrap';
     cta.textContent = isFr ? '🔗 Ouvrir' : '🔗 تواصل';
 
-    cardRow.append(thumb, txtCol, cta);
+    const detBtn = document.createElement('button');
+    detBtn.type = 'button';
+    detBtn.className = 'rounded-xl border border-[#B6D8F2] bg-white px-2.5 py-1 text-[10px] font-black text-[#0A4D68] whitespace-nowrap';
+    detBtn.textContent = isFr ? '👁️ Détails' : '👁️ التفاصيل';
+
+    actCol.append(cta, detBtn);
+    cardRow.classList.add('cursor-pointer');
+    cardRow.append(thumb, txtCol, actCol);
 
     const navRow = document.createElement('div');
     navRow.className = 'flex items-center justify-between gap-2 pt-0.5';
@@ -1255,11 +1265,86 @@ function attachVoiceRecorder(btn, onRecorded) {
     const viewedInSession = window.__cgSliderViewed || (window.__cgSliderViewed = new Set());
     let currentAnn = null;
 
-    cta.addEventListener('click', () => {
+    function openSliderAdModal(ann) {
+      if (!ann || $('cgAnnModal')) return;
+      const modal = document.createElement('div');
+      modal.id = 'cgAnnModal';
+      modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4';
+      const card = document.createElement('div');
+      card.className = 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] border-2 border-[#38BDF8] bg-slate-900 p-5 sm:p-6 shadow-2xl space-y-4 text-center text-white';
+
+      const topBar = document.createElement('div');
+      topBar.className = 'flex items-center justify-between gap-2';
+      const badge = document.createElement('span');
+      badge.className = 'inline-block rounded-full bg-sky-400 px-3.5 py-1 text-xs font-black text-slate-950';
+      badge.textContent = isFr ? '📢 Annonce SoinsDar' : '📢 إعلان من إدارة SoinsDar';
+      const clsTop = document.createElement('button');
+      clsTop.type = 'button';
+      clsTop.className = 'rounded-xl bg-slate-800 px-2.5 py-1 text-sm font-black text-slate-200';
+      clsTop.textContent = '✕';
+      clsTop.addEventListener('click', () => modal.remove());
+      topBar.append(badge, clsTop);
+
+      const mTtl = document.createElement('h3');
+      mTtl.className = 'text-xl sm:text-2xl font-black text-white leading-snug';
+      mTtl.textContent = ann.title || '';
+
+      card.append(topBar, mTtl);
+      if (ann.image_url) {
+        const mImg = document.createElement('img');
+        mImg.src = ann.image_url;
+        mImg.alt = ann.title || 'Ad';
+        mImg.className = 'w-full max-h-[45vh] rounded-2xl object-contain bg-[#F2F8FF] border border-[#CFE3F5] mx-auto';
+        card.appendChild(mImg);
+      }
+      const mBody = document.createElement('p');
+      mBody.dir = 'auto';
+      mBody.className = 'rounded-2xl border border-slate-700 bg-slate-800 p-4 text-sm sm:text-base font-extrabold text-white leading-relaxed whitespace-pre-line text-start';
+      mBody.textContent = ann.message || '';
+      card.appendChild(mBody);
+
+      if (ann.link_url) {
+        const mCta = document.createElement('a');
+        mCta.href = ann.link_url;
+        mCta.target = '_blank';
+        mCta.rel = 'noopener noreferrer';
+        mCta.className = 'tap-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3 text-base font-black text-slate-950 shadow-md';
+        mCta.textContent = isFr ? '🔗 Ouvrir le lien / Contacter' : '🔗 فتح الرابط / التواصل الآن';
+        mCta.addEventListener('click', () => {
+          try { sbClient.rpc('increment_ann_click', { p_id: ann.id }).then(() => {}).catch(() => {}); } catch (_) {}
+        });
+        card.appendChild(mCta);
+      }
+
+      const mTm = document.createElement('p');
+      mTm.className = 'text-xs font-bold text-slate-400';
+      mTm.textContent = formatChatTimestamp(ann.created_at);
+
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.className = 'tap-btn w-full rounded-2xl bg-[#0A4D68] px-4 py-3 text-sm font-black text-white shadow';
+      okBtn.textContent = isFr ? '✓ Fermer' : '✓ إغلاق';
+      okBtn.addEventListener('click', () => modal.remove());
+
+      card.append(mTm, okBtn);
+      modal.appendChild(card);
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) modal.remove();
+      });
+      document.body.appendChild(modal);
+    }
+
+    cta.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (currentAnn && currentAnn.id) {
         try { sbClient.rpc('increment_ann_click', { p_id: currentAnn.id }).then(() => {}).catch(() => {}); } catch (_) {}
       }
     });
+    detBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openSliderAdModal(currentAnn);
+    });
+    cardRow.addEventListener('click', () => openSliderAdModal(currentAnn));
 
     function showSlide(idx) {
       cur = ((idx % ads.length) + ads.length) % ads.length;
