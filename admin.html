@@ -80,6 +80,56 @@
     body:not(.adm-light) #admList .cg-card > div > p.text-\[\#4A657A\] {
       color: #9EC0DF !important;
     }
+    /* Ensure every light-background badge/button inside #admList keeps dark legible text in dark mode */
+    #admList [class*="bg-white"],
+    #admList [class*="bg-slate-100"],
+    #admList [class*="bg-slate-200"],
+    #admList [class*="bg-rose-50"],
+    #admList [class*="bg-rose-100"],
+    #admList [class*="bg-sky-50"],
+    #admList [class*="bg-sky-100"],
+    #admList [class*="bg-emerald-50"],
+    #admList [class*="bg-emerald-100"],
+    #admList [class*="bg-amber-50"],
+    #admList [class*="bg-amber-100"],
+    #admList [class*="bg-[#E8F4FD]"],
+    #admList [class*="bg-[#F2F8FF]"] {
+      color: #0B2538 !important;
+    }
+    #admList [class*="bg-[#0A4D68]"],
+    #admList [class*="bg-rose-600"],
+    #admList [class*="bg-rose-700"],
+    #admList [class*="bg-amber-500"] {
+      color: #FFFFFF !important;
+    }
+    /* Force uniform 2-col pill styling on ALL buttons in #admTabNav including dynamically injected desk tabs */
+    #admTabNav > button {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 0.35rem !important;
+      width: 100% !important;
+      border-radius: 9999px !important;
+      padding: 0.6rem 0.75rem !important;
+      font-size: 0.75rem !important;
+      font-weight: 800 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      background: var(--adm-pill-bg) !important;
+      border: 1px solid var(--adm-pill-border) !important;
+      color: var(--adm-pill-text) !important;
+      box-shadow: 0 4px 12px -4px rgba(2, 12, 27, 0.25) !important;
+      transition: all 0.16s ease !important;
+    }
+    #admTabNav > button.adm-tab-pill-active,
+    #admTabNav > button[class*="bg-[#0A4D68]"] {
+      font-weight: 900 !important;
+      background: linear-gradient(135deg, #0A4D68 0%, #0E7490 100%) !important;
+      border: 1.5px solid #38BDF8 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 0 16px -2px rgba(56, 189, 248, 0.55) !important;
+    }
     .adm-kpi-pill {
       position: relative;
       display: flex;
@@ -1327,7 +1377,7 @@
         const s1 = document.createElement('span');
         s1.textContent = `📋 ${r.requester_name || 'مريض'} ← ${r.accepted_by_name || r.nurse_name || 'مفتوح'}`;
         const s2 = document.createElement('span');
-        s2.className = 'rounded-full bg-slate-100 px-2 py-0.5 text-[10px]';
+        s2.className = 'rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-black text-slate-800';
         s2.textContent = r.status;
         top.append(s1, s2);
         const p = document.createElement('p');
