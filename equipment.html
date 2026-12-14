@@ -797,6 +797,12 @@
       if (!S || !S.client) return;
       var u = await S.getSessionUser();
       if (u) { currentUser = u; routeSession(); }
+      if (S && typeof S.onAppResume === 'function') {
+        S.onAppResume(function () {
+          if (currentUser && provider && provider.is_active && provider.verification_status === 'approved') loadRequests();
+        });
+      }
+      if (S && typeof S.enableWakeLock === 'function' && isEqAlertsActive()) S.enableWakeLock();
       setInterval(function () {
         if (currentUser && provider && provider.is_active && provider.verification_status === 'approved') loadRequests();
       }, 10000);

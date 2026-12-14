@@ -1395,8 +1395,44 @@ function attachVoiceRecorder(btn, onRecorded) {
     return s;
   }
 
+
+  const _resumeCallbacks = [];
+  function onAppResume(fn) {
+    if (typeof fn !== 'function') return;
+    _resumeCallbacks.push(fn);
+    if (!window.__cgResumeBound) {
+      window.__cgResumeBound = true;
+      const fireAll = () => {
+        if (document.visibilityState === 'hidden') return;
+        _resumeCallbacks.forEach((cb) => { try { cb(); } catch (_) {} });
+      };
+      document.addEventListener('visibilitychange', fireAll);
+      window.addEventListener('focus', fireAll);
+      window.addEventListener('online', fireAll);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (ev) => {
+          if (ev && ev.data && ev.data.type === 'CG_PUSH_ALERT') fireAll();
+        });
+      }
+    }
+  }
+
+  let _wakeLock = null;
+  async function keepScreenAwake() {
+    try {
+      if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+        _wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (_) {}
+  }
+  onAppResume(() => { if (_wakeLock === null && window.__cgWantWakeLock) keepScreenAwake(); });
+  function enableWakeLock() {
+    window.__cgWantWakeLock = true;
+    keepScreenAwake();
+  }
+
   window.CG_SHARED = {
-    showToast, uploadVerificationPhoto, resolveStorageUrl,
+    showToast, onAppResume, enableWakeLock, uploadVerificationPhoto, resolveStorageUrl,
     CONFIG, $, client: sbClient,
     getLang, setLang, applyDocDir, getRole, setRole, rolePageUrl,
     getSessionUser, requireAuth, signOut, safeTelHref, normalizeTnPhone,

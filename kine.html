@@ -87,7 +87,7 @@
     <div id="paneReq" class="space-y-3">
       <div class="flex items-center justify-between">
         <p class="text-xs font-black text-[#4A657A]">🛡️ تُخفى هوية المريض وهاتفه حتى يختار عرضك</p>
-        <div class="flex items-center gap-1.5"><button id="kineMyGpsBtn" type="button" class="tap-btn rounded-xl border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs font-black text-[#0A4D68]">📍 موقعي</button><button id="refreshReqBtn" type="button" class="tap-btn rounded-xl border border-[#CFE3F5] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">🔄 تحديث</button></div>
+        <button id="refreshReqBtn" type="button" class="tap-btn rounded-xl border border-[#CFE3F5] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">🔄 تحديث</button>
       </div>
       <div id="openReqList" class="space-y-3"></div>
     </div>
@@ -199,37 +199,7 @@
 (function () {
   'use strict';
   var S = window.CG_SHARED || window.CareGuard;
-  var state = {
-    user: null, profile: null, photoData: '', activeReqForQuote: null, activeReqForPin: null, lang: 'ar',
-    myLat: parseFloat(localStorage.getItem('cg_kine_my_lat') || '0') || null,
-    myLng: parseFloat(localStorage.getItem('cg_kine_my_lng') || '0') || null
-  };
-  function formatDistLabel(r) {
-    if (!r || !r.pickup_lat || !r.pickup_lng) return '';
-    if (!state.myLat || !state.myLng || !S || typeof S.haversineMeters !== 'function') return '';
-    var m = S.haversineMeters(state.myLat, state.myLng, Number(r.pickup_lat), Number(r.pickup_lng));
-    if (!isFinite(m)) return '';
-    return m < 1000 ? ('📏 المسافة عنك: ~' + Math.round(m) + ' م') : ('📏 المسافة عنك: ~' + (m / 1000).toFixed(1) + ' كم');
-  }
-  function refreshMyGps(silent) {
-    if (!navigator.geolocation) {
-      if (!silent) toast('⚠️ تحديد الموقع غير مدعوم في هذا المتصفح.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      state.myLat = pos.coords.latitude;
-      state.myLng = pos.coords.longitude;
-      try {
-        localStorage.setItem('cg_kine_my_lat', String(state.myLat));
-        localStorage.setItem('cg_kine_my_lng', String(state.myLng));
-      } catch (_) {}
-      if ($('kineMyGpsBtn')) $('kineMyGpsBtn').textContent = '📍 موقعي ✓';
-      if (!silent) toast('✓ تم تحديث موقعك وحساب المسافة للطلبات.');
-      loadOpenRequests();
-    }, function () {
-      if (!silent) toast('⚠️ تعذر قراءة موقعك. فعّل GPS في الهاتف.');
-    }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 120000 });
-  }
+  var state = { user: null, profile: null, photoData: '', activeReqForQuote: null, activeReqForPin: null, lang: 'ar' };
   var knownPendingIds = new Set(), firstLoadDone = false, rtChannel = null;
 
   var pendingOpenAlertSound = false;
@@ -515,7 +485,6 @@
   $('tabProf').addEventListener('click', function () { switchTab('prof'); });
   $('tabSet').addEventListener('click', function () { switchTab('set'); });
   $('refreshReqBtn').addEventListener('click', loadOpenRequests);
-  if ($('kineMyGpsBtn')) $('kineMyGpsBtn').addEventListener('click', function () { refreshMyGps(false); });
 
   $('pPhotoInp').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0];
@@ -579,7 +548,7 @@
       return;
     }
     var [reqRes, qRes] = await Promise.all([
-      S.client.from('kine_requests').select('id, kine_type, sessions_count, preferred_gender, city, pickup_address, pickup_lat, pickup_lng, notes, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(30),
+      S.client.from('kine_requests').select('id, kine_type, sessions_count, preferred_gender, city, pickup_address, notes, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(30),
       S.client.from('kine_quotes').select('request_id, price_dt, eta_note, status').eq('provider_user_id', state.user.id)
     ]);
     var qMap = {};
@@ -617,20 +586,6 @@
       meta.className = 'text-xs font-bold text-[#4A657A]';
       meta.textContent = genderLabel(r.preferred_gender) + ' • 📍 ' + (r.pickup_address || r.city || 'قابس');
       card.append(t, meta);
-      var distTxt = formatDistLabel(r);
-      if (distTxt) {
-        var dp = document.createElement('p');
-        dp.className = 'inline-block rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-xs font-black text-[#0A4D68]';
-        dp.textContent = distTxt;
-        card.appendChild(dp);
-      } else if (r.pickup_lat && r.pickup_lng && (!state.myLat || !state.myLng)) {
-        var askGps = document.createElement('button');
-        askGps.type = 'button';
-        askGps.className = 'tap-btn inline-block rounded-lg bg-amber-50 border border-amber-300 px-2.5 py-1 text-xs font-black text-amber-950';
-        askGps.textContent = '📍 اضغط لتفعيل موقعك وحساب المسافة';
-        askGps.addEventListener('click', function () { refreshMyGps(false); });
-        card.appendChild(askGps);
-      }
       if (r.notes) {
         var n = document.createElement('p');
         n.className = 'text-xs font-bold text-slate-700 bg-slate-50 rounded-xl p-2';
@@ -649,7 +604,7 @@
         btn.textContent = '💰 تقديم عرض سعر وموعد';
         btn.addEventListener('click', function () {
           state.activeReqForQuote = r;
-          var dLbl = formatDistLabel(r); $('qReqSummary').textContent = kineLabel(r.kine_type) + ' • ' + (r.sessions_count || '1') + ' حصة • ' + (r.pickup_address || r.city || 'قابس') + (dLbl ? (' • ' + dLbl) : '');
+          $('qReqSummary').textContent = kineLabel(r.kine_type) + ' • ' + (r.sessions_count || '1') + ' حصة • ' + (r.pickup_address || r.city || 'قابس');
           $('qPriceInp').value = '';
           $('qEtaInp').value = '';
           $('qNotesInp').value = '';
@@ -782,7 +737,7 @@
     }
     renderBanner();
     if (!state.profile) switchTab('prof');
-    else { loadOpenRequests(); refreshMyGps(true); }
+    else loadOpenRequests();
     if (!rtChannel && S && S.client) {
       rtChannel = S.client.channel('cg-kine-rt-' + user.id)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'kine_requests' }, function () {

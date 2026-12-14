@@ -665,6 +665,7 @@
       } catch (_) {}
     }
     setTimeout(checkAmbQuotesBackground, 900);
+    if (S && typeof S.onAppResume === 'function') { S.onAppResume(checkAmbQuotesBackground); }
     S.client.channel('cg-amb-quotes-client-' + (user ? user.id : 'u'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'ambulance_quotes' }, function () {
         checkAmbQuotesBackground();

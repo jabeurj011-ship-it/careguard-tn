@@ -452,6 +452,7 @@
       } catch (_) {}
     }
     setTimeout(checkEqQuotesBg, 1000);
+    if (state.S && typeof state.S.onAppResume === 'function') { state.S.onAppResume(checkEqQuotesBg); }
     state.S.client.channel('cg-eq-quotes-client-' + state.user.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'equipment_quotes' }, function () {
         checkEqQuotesBg();

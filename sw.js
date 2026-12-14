@@ -1,5 +1,10 @@
-const CACHE_NAME = 'soinsdar-tn-v311';
-const SHELL_ASSETS = ['./', './index.html', './manifest.json', './shared.js'];
+const CACHE_NAME = 'soinsdar-tn-v312';
+const SHELL_ASSETS = [
+  './', './index.html', './manifest.json', './shared.js',
+  './senior.html', './family.html', './nurse.html',
+  './ambulance.html', './equipment.html', './kine.html',
+  './icon-192.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -39,7 +44,6 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML, JS and CSS so GitHub Pages updates appear immediately when online
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname.endsWith('/')) {
     event.respondWith(
       fetch(req, { cache: 'no-store' })
@@ -68,16 +72,19 @@ self.addEventListener('message', (event) => {
       self.registration.showNotification(String(data.title || 'SOINSDAR').replace(/CareGuard/gi, 'SOINSDAR'), {
         body: data.body || '',
         tag: data.tag || 'careguard-alert',
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        vibrate: [500, 200, 500, 200, 700],
         renotify: true,
-        requireInteraction: true
+        requireInteraction: true,
+        data: { url: data.url || './' }
       })
     );
   }
 });
 
-
 self.addEventListener('push', (event) => {
-  let payload = { title: '🚨 SOINSDAR', body: 'Nouvelle alerte / New alert', tag: 'soinsdar-push' };
+  let payload = { title: '🚨 SOINSDAR', body: 'تنبيه جديد في التطبيق', tag: 'soinsdar-push', url: './' };
   try {
     if (event.data) payload = Object.assign(payload, event.data.json());
   } catch (_) {
@@ -86,27 +93,41 @@ self.addEventListener('push', (event) => {
   payload.title = String(payload.title || 'SOINSDAR').replace(/CareGuard/gi, 'SOINSDAR');
   payload.body = String(payload.body || '').replace(/CareGuard/gi, 'SOINSDAR').replace(/Missed medication:/gi, 'دواء فائت:');
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      tag: payload.tag || 'careguard-push',
-      icon: './icon-192.png',
-      badge: './icon-192.png',
-      vibrate: [500, 200, 500, 200, 700],
-      renotify: true,
-      requireInteraction: true,
-      silent: false
-    })
+    Promise.all([
+      self.registration.showNotification(payload.title, {
+        body: payload.body,
+        tag: payload.tag || 'careguard-push',
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        vibrate: [500, 200, 500, 200, 700],
+        renotify: true,
+        requireInteraction: true,
+        silent: false,
+        data: { url: payload.url || './' }
+      }),
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        clients.forEach((c) => {
+          try { c.postMessage({ type: 'CG_PUSH_ALERT', payload }); } catch (_) {}
+        });
+      })
+    ])
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      if (clients.length > 0) {
+      for (const c of clients) {
+        if (c.url && c.url.indexOf(targetUrl.replace('./', '')) !== -1 && 'focus' in c) {
+          return c.focus();
+        }
+      }
+      if (clients.length > 0 && 'focus' in clients[0]) {
         return clients[0].focus();
       }
-      return self.clients.openWindow('./');
+      return self.clients.openWindow(targetUrl);
     })
   );
 });

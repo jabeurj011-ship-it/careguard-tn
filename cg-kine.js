@@ -373,6 +373,7 @@
       } catch (_) {}
     }
     setTimeout(checkKineQuotesBg, 1000);
+    if (state.S && typeof state.S.onAppResume === 'function') { state.S.onAppResume(checkKineQuotesBg); }
     state.S.client.channel('cg-kine-quotes-client-' + state.user.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'kine_quotes' }, function () {
         checkKineQuotesBg();
