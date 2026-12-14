@@ -12,90 +12,321 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
-</head>
-<body class="min-h-screen pb-16">
+  <style>
+    :root {
+      --adm-bg: #050D1A;
+      --adm-bg-grad: radial-gradient(circle at 50% 0%, #0C2B4B 0%, #050D1A 65%);
+      --adm-surface: rgba(13, 27, 46, 0.86);
+      --adm-surface-strong: #0D1E35;
+      --adm-border: rgba(56, 189, 248, 0.25);
+      --adm-text: #F0F7FF;
+      --adm-muted: #93B4D4;
+      --adm-pill-bg: linear-gradient(180deg, rgba(19, 39, 66, 0.92) 0%, rgba(10, 22, 40, 0.95) 100%);
+      --adm-pill-border: rgba(103, 232, 249, 0.28);
+      --adm-pill-text: #E2F1FF;
+      --adm-input-bg: rgba(11, 25, 45, 0.92);
+      --adm-card-bg: rgba(12, 27, 48, 0.94);
+      --adm-card-border: rgba(56, 189, 248, 0.24);
+      --adm-subrow-bg: rgba(18, 39, 68, 0.7);
+    }
+    body.adm-light {
+      --adm-bg: #EAF4FF;
+      --adm-bg-grad: radial-gradient(circle at 50% 0%, #CFE7FF 0%, #EDF6FF 65%);
+      --adm-surface: rgba(255, 255, 255, 0.9);
+      --adm-surface-strong: #FFFFFF;
+      --adm-border: rgba(14, 116, 144, 0.22);
+      --adm-text: #0B2538;
+      --adm-muted: #4A657A;
+      --adm-pill-bg: linear-gradient(180deg, #FFFFFF 0%, #EDF6FF 100%);
+      --adm-pill-border: rgba(14, 116, 144, 0.25);
+      --adm-pill-text: #0B2538;
+      --adm-input-bg: #FFFFFF;
+      --adm-card-bg: rgba(255, 255, 255, 0.96);
+      --adm-card-border: rgba(182, 216, 242, 0.95);
+      --adm-subrow-bg: #F2F8FF;
+    }
+    body.adm-shell {
+      background: var(--adm-bg-grad);
+      background-color: var(--adm-bg);
+      color: var(--adm-text);
+      min-height: 100vh;
+      padding-bottom: 6.5rem;
+    }
+    .adm-glass-card {
+      background: var(--adm-card-bg) !important;
+      border: 1px solid var(--adm-card-border) !important;
+      color: var(--adm-text) !important;
+      border-radius: 1.25rem;
+      box-shadow: 0 8px 24px -8px rgba(2, 12, 27, 0.28);
+    }
+    #admList .cg-card {
+      background: var(--adm-card-bg) !important;
+      border: 1px solid var(--adm-card-border) !important;
+      color: var(--adm-text) !important;
+      border-radius: 1.25rem !important;
+      box-shadow: 0 8px 22px -10px rgba(2, 12, 27, 0.25) !important;
+    }
+    #admList .cg-card p,
+    #admList .cg-card span:not([class*="bg-"]),
+    #admList .cg-card h3 {
+      color: inherit;
+    }
+    body:not(.adm-light) #admList .text-\[\#0B2538\],
+    body:not(.adm-light) #admList .text-\[\#0A4D68\],
+    body:not(.adm-light) #admList .text-rose-900 {
+      color: #F0F7FF !important;
+    }
+    body:not(.adm-light) #admList .text-\[\#4A657A\],
+    body:not(.adm-light) #admList .text-\[\#334E63\] {
+      color: #9EC0DF !important;
+    }
+    .adm-kpi-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-radius: 9999px;
+      padding: 0.65rem 0.85rem;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      backdrop-filter: blur(10px);
+    }
+    .adm-kpi-pill:active { transform: scale(0.98); }
+    .adm-kpi-emerald {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 78, 59, 0.35));
+      border: 1.5px solid rgba(52, 211, 153, 0.65);
+      box-shadow: 0 0 18px -4px rgba(16, 185, 129, 0.45);
+    }
+    .adm-kpi-amber {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(120, 53, 15, 0.35));
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 18px -4px rgba(245, 158, 11, 0.45);
+    }
+    .adm-kpi-rose {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.24), rgba(136, 19, 55, 0.38));
+      border: 1.5px solid rgba(251, 113, 133, 0.7);
+      box-shadow: 0 0 18px -4px rgba(244, 63, 94, 0.48);
+    }
+    .adm-kpi-sky {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(12, 74, 110, 0.38));
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 18px -4px rgba(56, 189, 248, 0.42);
+    }
+    .adm-kpi-teal {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.22), rgba(19, 78, 74, 0.38));
+      border: 1.5px solid rgba(45, 212, 191, 0.65);
+      box-shadow: 0 0 18px -4px rgba(20, 184, 166, 0.42);
+    }
+    .adm-kpi-violet {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(88, 28, 135, 0.38));
+      border: 1.5px solid rgba(192, 132, 252, 0.65);
+      box-shadow: 0 0 18px -4px rgba(168, 85, 247, 0.42);
+    }
+    body.adm-light .adm-kpi-emerald { background: linear-gradient(135deg, #DCFCE7, #BBF7D0); color: #064E3B; }
+    body.adm-light .adm-kpi-amber { background: linear-gradient(135deg, #FEF3C7, #FDE68A); color: #78350F; }
+    body.adm-light .adm-kpi-rose { background: linear-gradient(135deg, #FFE4E6, #FECDD3); color: #881337; }
+    body.adm-light .adm-kpi-sky { background: linear-gradient(135deg, #E0F2FE, #BAE6FD); color: #0C4A6E; }
+    body.adm-light .adm-kpi-teal { background: linear-gradient(135deg, #CCFBF1, #99F6E4); color: #134E4A; }
+    body.adm-light .adm-kpi-violet { background: linear-gradient(135deg, #F3E8FF, #E9D5FF); color: #581C87; }
 
-<header class="sticky top-0 z-30 bg-[#F2F8FF]/95 backdrop-blur border-b border-[#CFE3F5] shadow-sm">
-  <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-2.5">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-10 w-auto shrink-0 object-contain" />
+    .adm-tab-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      width: 100%;
+      border-radius: 9999px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: var(--adm-pill-bg);
+      border: 1px solid var(--adm-pill-border);
+      color: var(--adm-pill-text);
+      box-shadow: 0 4px 12px -4px rgba(2, 12, 27, 0.25);
+      transition: all 0.16s ease;
+    }
+    .adm-tab-pill-active {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      width: 100%;
+      border-radius: 9999px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: linear-gradient(135deg, #0A4D68 0%, #0E7490 100%);
+      border: 1.5px solid #38BDF8;
+      color: #FFFFFF;
+      box-shadow: 0 0 16px -2px rgba(56, 189, 248, 0.55);
+      transition: all 0.16s ease;
+    }
+    .adm-input {
+      background: var(--adm-input-bg);
+      border: 1px solid var(--adm-pill-border);
+      color: var(--adm-text);
+    }
+  </style>
+</head>
+<body class="adm-shell">
+
+<header class="sticky top-0 z-30 border-b border-sky-400/20 bg-[#061326]/90 backdrop-blur-md shadow-lg">
+  <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-3.5 py-2.5">
+    <div class="flex items-center gap-2 min-w-0">
+      <img src="./emblem-soinsdar.png" alt="SOINSDAR" class="h-10 w-10 shrink-0 rounded-xl bg-white/95 p-0.5 object-contain shadow" />
       <div class="min-w-0">
-        <h1 class="font-serif-brand text-lg sm:text-xl font-black leading-tight text-[#0A4D68] truncate">لوحة الإدارة</h1>
-        <p class="text-[11px] font-bold text-[#4A657A] whitespace-nowrap truncate">SoinsDar • مراقبة شاملة</p>
+        <div class="flex items-center gap-1 leading-none">
+          <span class="font-serif-brand text-base sm:text-lg font-black tracking-tight text-white">SOINS</span><span class="font-serif-brand text-base sm:text-lg font-black tracking-tight text-rose-500">DAR</span>
+        </div>
+        <p class="text-[10px] font-bold text-sky-200/90 whitespace-nowrap truncate">CareGuard TN • معاً لرعاية أفضل</p>
       </div>
     </div>
+
     <div class="flex items-center gap-1.5 shrink-0">
-      <button id="admRefreshBtn" type="button" class="tap-btn inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#0A4D68]/25 bg-white px-3 text-xs font-black text-[#0A4D68] shadow-sm whitespace-nowrap">🔄 تحيين</button>
-      <a href="./index.html?choose=1" class="tap-btn inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-[#0A4D68] px-3 text-xs font-black text-white shadow-sm whitespace-nowrap">🏠 الرئيسية</a>
+      <span class="hidden sm:inline-flex items-center gap-1 rounded-full border border-sky-400/30 bg-sky-950/60 px-2.5 py-1 text-[10px] font-black text-sky-100">📍 قابس</span>
+      <button id="admBellBtn" type="button" title="التنبيهات" class="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-400/30 bg-sky-950/70 text-sm text-white shadow">
+        🔔
+        <span id="admBellBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] rounded-full bg-rose-600 px-1 text-center text-[10px] font-black text-white">0</span>
+      </button>
+      <button id="admThemeBtn" type="button" title="تبديل المظهر (داكن / فاتح)" class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-400/30 bg-sky-950/70 text-sm text-white shadow">☀️</button>
+      <button id="admRefreshBtn" type="button" class="tap-btn inline-flex h-9 items-center justify-center gap-1 rounded-full border border-cyan-400/40 bg-cyan-500/20 px-3 text-xs font-black text-cyan-100 shadow whitespace-nowrap">🔄 تحيين</button>
     </div>
   </div>
 </header>
 
-<main class="mx-auto max-w-3xl space-y-4 px-4 pt-4">
-  <div id="admGuardBox" class="hidden cg-card p-6 text-center space-y-3">
-    <p class="text-base font-black text-rose-800">🔒 هذه الصفحة مخصصة لإدارة التطبيق فقط.</p>
-    <p id="admGuardEmail" class="text-xs font-bold text-[#4A657A]"></p>
-    <a href="./index.html?choose=1" class="inline-block rounded-xl bg-[#0A4D68] px-5 py-2.5 text-xs font-black text-white">العودة للبوابة</a>
+<main class="mx-auto max-w-3xl space-y-4 px-3.5 pt-3.5">
+  <div id="admGuardBox" class="hidden adm-glass-card p-6 text-center space-y-3">
+    <p class="text-base font-black text-rose-400">🔒 هذه الصفحة مخصصة لإدارة التطبيق فقط.</p>
+    <p id="admGuardEmail" class="text-xs font-bold opacity-80"></p>
+    <a href="./index.html?choose=1" class="inline-block rounded-full bg-[#0A4D68] px-5 py-2.5 text-xs font-black text-white">العودة للبوابة</a>
   </div>
 
   <div id="admContentWrap" class="hidden space-y-4">
-    <!-- Executive KPI Summary (clickable) -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-      <button type="button" data-kpi-tab="online" class="cg-card p-3 text-center border-emerald-200 bg-gradient-to-b from-emerald-50/70 to-white hover:border-emerald-400 transition-all cursor-pointer">
-        <div id="kpiOnline" class="text-2xl font-black text-emerald-700">0</div>
-        <div class="text-[11px] font-extrabold text-[#334E63] mt-0.5">🟢 المتّصلون الآن</div>
+    <!-- Command Center Hero Strip -->
+    <div class="relative overflow-hidden rounded-3xl border border-sky-400/30 bg-gradient-to-l from-[#0A2547] via-[#0B3560] to-[#081C38] p-4 shadow-xl text-white">
+      <svg class="pointer-events-none absolute inset-0 h-full w-full opacity-20" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,55 L95,55 L110,30 L125,75 L140,18 L155,65 L170,55 L260,55 L275,38 L290,68 L305,55 L400,55" fill="none" stroke="#38BDF8" stroke-width="2.5" />
+      </svg>
+      <div class="relative flex items-center justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-black text-emerald-200">● مركز المراقبة والإشراف</span>
+          <h1 class="mt-1.5 text-lg sm:text-xl font-black tracking-tight text-white">لوحة القيادة التنفيذية — قابس</h1>
+          <p class="text-[11px] font-bold text-sky-200/90">متابعة لحظية للمتّصلين، المرضى، الاستغاثات، والخدمات الميدانية</p>
+        </div>
+        <div class="hidden sm:flex flex-col items-end text-left shrink-0">
+          <span class="text-xs font-black text-cyan-300">📍 Gabès, TN</span>
+          <span class="text-[10px] font-bold text-sky-200/80">24/7 Live Ops</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 Neon/Glass Pill KPI Cards (2x3) -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <button type="button" data-kpi-tab="online" class="adm-kpi-pill adm-kpi-emerald text-start cursor-pointer">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/25 text-xl">🟢</span>
+        <div class="min-w-0 flex-1 text-center">
+          <div id="kpiOnline" class="text-2xl font-black leading-none">0</div>
+          <div class="mt-1 text-[11px] font-extrabold truncate">المتّصلون الآن</div>
+        </div>
+        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/30 text-xs font-black opacity-80">‹</span>
       </button>
-      <button type="button" data-kpi-tab="watchlist" class="cg-card p-3 text-center border-amber-200 bg-gradient-to-b from-amber-50/70 to-white hover:border-amber-400 transition-all cursor-pointer">
-        <div id="kpiWatchlist" class="text-2xl font-black text-amber-700">0</div>
-        <div class="text-[11px] font-extrabold text-[#334E63] mt-0.5">🩺 متعدّدو الأمراض</div>
+
+      <button type="button" data-kpi-tab="watchlist" class="adm-kpi-pill adm-kpi-amber text-start cursor-pointer">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/25 text-xl">🩺</span>
+        <div class="min-w-0 flex-1 text-center">
+          <div id="kpiWatchlist" class="text-2xl font-black leading-none">0</div>
+          <div class="mt-1 text-[11px] font-extrabold truncate">متعدّدو الأمراض</div>
+        </div>
+        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/30 text-xs font-black opacity-80">‹</span>
       </button>
-      <button type="button" data-kpi-tab="alerts" class="cg-card p-3 text-center border-rose-200 bg-gradient-to-b from-rose-50/60 to-white hover:border-rose-400 transition-all cursor-pointer">
-        <div id="kpiAlerts" class="text-2xl font-black text-rose-700">0</div>
-        <div class="text-[11px] font-extrabold text-[#334E63] mt-0.5">🚨 تنبيهات مفتوحة</div>
+
+      <button type="button" data-kpi-tab="alerts" class="adm-kpi-pill adm-kpi-rose text-start cursor-pointer">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500/25 text-xl">🚨</span>
+        <div class="min-w-0 flex-1 text-center">
+          <div id="kpiAlerts" class="text-2xl font-black leading-none">0</div>
+          <div class="mt-1 text-[11px] font-extrabold truncate">تنبيهات مفتوحة</div>
+        </div>
+        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/30 text-xs font-black opacity-80">‹</span>
       </button>
-      <button type="button" data-kpi-tab="seniors" class="cg-card p-3 text-center hover:border-[#0A4D68]/40 transition-all cursor-pointer">
-        <div id="kpiSeniors" class="text-2xl font-black text-[#0A4D68]">0</div>
-        <div class="text-[11px] font-extrabold text-[#4A657A] mt-0.5">👴 المسنّون</div>
+
+      <button type="button" data-kpi-tab="seniors" class="adm-kpi-pill adm-kpi-sky text-start cursor-pointer">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500/25 text-xl">👴</span>
+        <div class="min-w-0 flex-1 text-center">
+          <div id="kpiSeniors" class="text-2xl font-black leading-none">0</div>
+          <div class="mt-1 text-[11px] font-extrabold truncate">المسنّون</div>
+        </div>
+        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/30 text-xs font-black opacity-80">‹</span>
       </button>
-      <button type="button" data-kpi-tab="nurses" class="cg-card p-3 text-center hover:border-teal-400 transition-all cursor-pointer">
-        <div id="kpiNurses" class="text-2xl font-black text-teal-800">0</div>
-        <div class="text-[11px] font-extrabold text-[#4A657A] mt-0.5">🩺 الممرضون</div>
+
+      <button type="button" data-kpi-tab="nurses" class="adm-kpi-pill adm-kpi-teal text-start cursor-pointer">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-500/25 text-xl">🩺</span>
+        <div class="min-w-0 flex-1 text-center">
+          <div id="kpiNurses" class="text-2xl font-black leading-none">0</div>
+          <div class="mt-1 text-[11px] font-extrabold truncate">الممرضون</div>
+        </div>
+        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/30 text-xs font-black opacity-80">‹</span>
       </button>
-      <button type="button" data-kpi-tab="requests" class="cg-card p-3 text-center hover:border-indigo-400 transition-all cursor-pointer">
-        <div id="kpiReqs" class="text-2xl font-black text-indigo-800">0</div>
-        <div class="text-[11px] font-extrabold text-[#4A657A] mt-0.5">📋 الطلبات</div>
+
+      <button type="button" data-kpi-tab="requests" class="adm-kpi-pill adm-kpi-violet text-start cursor-pointer">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-purple-500/25 text-xl">📋</span>
+        <div class="min-w-0 flex-1 text-center">
+          <div id="kpiReqs" class="text-2xl font-black leading-none">0</div>
+          <div class="mt-1 text-[11px] font-extrabold truncate">الطلبات</div>
+        </div>
+        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/30 text-xs font-black opacity-80">‹</span>
       </button>
     </div>
 
-    <!-- Clean Unified Tab Navigation -->
-    <div id="admTabNav" class="flex flex-wrap gap-1.5 rounded-2xl border border-[#CFE3F5] bg-[#E8F3FC]/90 p-2 shadow-sm">
-      <button type="button" data-adm-tab="online" class="rounded-xl bg-[#0A4D68] text-white px-3 py-2 text-xs font-black whitespace-nowrap shadow-sm transition-all">🟢 المتّصلون الآن</button>
-      <button type="button" data-adm-tab="watchlist" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">🩺 متعدّدو الأمراض</button>
-      <button type="button" data-adm-tab="nurses" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">🩺 الممرضون</button>
-      <button type="button" data-adm-tab="seniors" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">👴 المسنّون / المرضى</button>
-      <button type="button" data-adm-tab="families" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">👨‍👩‍👧 العائلات</button>
-      <button type="button" data-adm-tab="requests" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">📋 الطلبات</button>
-      <button type="button" data-adm-tab="reviews" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">⭐ التقييمات</button>
-      <button type="button" data-adm-tab="alerts" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">🚨 التنبيهات</button>
-      <button type="button" data-adm-tab="feedback" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">📩 البلاغات</button>
-      <button type="button" data-adm-tab="announcements" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">📢 الإعلانات</button>
-      <button type="button" data-adm-tab="delegations" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">📜 أرشيف التفويضات</button>
-      <button type="button" data-adm-tab="med_audit" class="rounded-xl border border-transparent bg-white/80 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap transition-all">📋 أرشيف الأدوية</button>
+    <!-- 2-Column Pill Tab Grid -->
+    <div id="admTabNav" class="grid grid-cols-2 gap-2">
+      <button type="button" data-adm-tab="online" class="adm-tab-pill-active">🟢 المتّصلون الآن</button>
+      <button type="button" data-adm-tab="watchlist" class="adm-tab-pill">🩺 متعدّدو الأمراض</button>
+      <button type="button" data-adm-tab="nurses" class="adm-tab-pill">🩺 الممرضون</button>
+      <button type="button" data-adm-tab="seniors" class="adm-tab-pill">👴 المسنّون / المرضى</button>
+      <button type="button" data-adm-tab="families" class="adm-tab-pill">👨‍👩‍👧 العائلات</button>
+      <button type="button" data-adm-tab="requests" class="adm-tab-pill">📋 الطلبات</button>
+      <button type="button" data-adm-tab="reviews" class="adm-tab-pill">⭐ التقييمات</button>
+      <button type="button" data-adm-tab="alerts" class="adm-tab-pill">🚨 التنبيهات</button>
+      <button type="button" data-adm-tab="feedback" class="adm-tab-pill">📩 البلاغات</button>
+      <button type="button" data-adm-tab="announcements" class="adm-tab-pill">📢 الإعلانات</button>
+      <button type="button" data-adm-tab="delegations" class="adm-tab-pill">📜 أرشيف التفويضات</button>
+      <button type="button" data-adm-tab="med_audit" class="adm-tab-pill">📋 أرشيف الأدوية</button>
     </div>
 
-    <div id="admToast" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-center text-xs font-black text-[#0A4D68]"></div>
+    <div id="admToast" class="hidden rounded-2xl border border-emerald-400/50 bg-emerald-500/20 px-3 py-2 text-center text-xs font-black text-emerald-200"></div>
+
+    <!-- Search & Time Filter -->
     <div class="flex items-center gap-2">
-      <input id="admSearchInp" type="search" placeholder="🔍 ابحث بالاسم، رقم الهاتف، الولاية، أو الرمز..." class="w-full min-w-0 flex-1 rounded-2xl border border-[#C2DBF0] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0B2538] shadow-sm" aria-label="بحث في المشتركين" />
-      <select id="admTimeFilterSel" aria-label="تصفية حسب وقت الإضافة" class="shrink-0 rounded-2xl border border-[#C2DBF0] bg-white px-2.5 py-2.5 text-xs font-black text-[#0A4D68] shadow-sm">
+      <input id="admSearchInp" type="search" placeholder="🔍 ابحث بالاسم، رقم الهاتف، الولاية..." class="adm-input w-full min-w-0 flex-1 rounded-full px-4 py-2.5 text-xs font-bold shadow-sm" aria-label="بحث في المشتركين" />
+      <select id="admTimeFilterSel" aria-label="تصفية حسب وقت الإضافة" class="adm-input shrink-0 rounded-full px-3.5 py-2.5 text-xs font-black shadow-sm">
         <option value="all">الكل</option>
         <option value="1h">🕒 آخر ساعة</option>
         <option value="24h">📅 آخر 24 ساعة</option>
         <option value="7d">📆 آخر 7 أيام</option>
       </select>
     </div>
+
     <div id="admList" class="space-y-2.5"></div>
   </div>
 </main>
+
+<!-- Floating Bottom Command Dock -->
+<footer class="fixed bottom-0 inset-x-0 z-30 border-t border-sky-400/25 bg-[#061326]/95 backdrop-blur-md">
+  <div class="mx-auto flex max-w-3xl items-center justify-between px-4 py-2 text-white">
+    <span class="text-[11px] font-bold text-sky-200/90 truncate">SoinsDar .. رعاية آمنة لحياة أفضل</span>
+    <a href="./index.html?choose=1" class="tap-btn -mt-5 inline-flex flex-col items-center justify-center rounded-full border-2 border-cyan-300 bg-gradient-to-b from-[#0E7490] to-[#0A4D68] px-4 py-2 text-xs font-black text-white shadow-[0_0_20px_rgba(56,189,248,0.55)]">
+      <span class="text-base leading-none">🏠</span>
+      <span class="text-[10px] mt-0.5">الرئيسية</span>
+    </a>
+    <span class="text-[11px] font-black text-cyan-300">💓 مراقبة 24/7</span>
+  </div>
+</footer>
 
 <script src="./shared.js?v=311"></script>
 <script>
@@ -408,8 +639,8 @@
   let onlineUsers = [];
   let presenceChannel = null;
 
-  const TAB_ACTIVE_CLS = 'rounded-xl bg-[#0A4D68] text-white px-3 py-2 text-xs font-black whitespace-nowrap shadow-sm transition-all';
-  const TAB_IDLE_CLS = 'rounded-xl border border-transparent bg-white/85 text-[#334E63] px-3 py-2 text-xs font-extrabold whitespace-nowrap hover:bg-white transition-all';
+  const TAB_ACTIVE_CLS = 'adm-tab-pill-active';
+  const TAB_IDLE_CLS = 'adm-tab-pill';
   const ALL_TAB_SELECTOR = '[data-adm-tab], #admCallDeskTabBtn, #admSosDeskTabBtn, #cgAdmAmbTabBtn, #tabEqAdmin, #tabKineAdmin';
 
   function syncTabBarClasses(activeEl) {
@@ -570,6 +801,11 @@
     $('kpiNurses').textContent = String(dataState.nurses.length);
     $('kpiReqs').textContent = String(dataState.reqs.length);
     $('kpiAlerts').textContent = String(dataState.alerts.filter((a) => a.status === 'open').length);
+    const openAlCnt = dataState.alerts.filter((a) => a.status === 'open').length;
+    if ($('admBellBadge')) {
+      $('admBellBadge').textContent = String(openAlCnt);
+      $('admBellBadge').classList.toggle('hidden', openAlCnt === 0);
+    }
     if ($('kpiWatchlist')) $('kpiWatchlist').textContent = String(getWatchlistPatients().length);
     if ($('kpiOnline')) $('kpiOnline').textContent = String(onlineUsers.length);
     renderTab();
@@ -1526,6 +1762,29 @@
   });
   if ($('admSearchInp')) $('admSearchInp').addEventListener('input', renderTab);
   if ($('admTimeFilterSel')) $('admTimeFilterSel').addEventListener('change', renderTab);
+
+  const savedTheme = localStorage.getItem('cg_adm_theme') || 'dark';
+  if (savedTheme === 'light') {
+    document.body.classList.add('adm-light');
+    if ($('admThemeBtn')) $('admThemeBtn').textContent = '🌙';
+  } else {
+    if ($('admThemeBtn')) $('admThemeBtn').textContent = '☀️';
+  }
+  if ($('admThemeBtn')) {
+    $('admThemeBtn').addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('adm-light');
+      localStorage.setItem('cg_adm_theme', isLight ? 'light' : 'dark');
+      $('admThemeBtn').textContent = isLight ? '🌙' : '☀️';
+    });
+  }
+  if ($('admBellBtn')) {
+    $('admBellBtn').addEventListener('click', () => {
+      activeTab = 'alerts';
+      renderTab();
+      const listEl = $('admList');
+      if (listEl) listEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 
   (async function init() {
     user = await S.getSessionUser();
