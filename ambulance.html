@@ -718,7 +718,7 @@
       var lockEl = $('ambLockBanner');
       if (blocker) {
         lockEl.classList.remove('hidden');
-        lockEl.textContent = '🔒 لا يمكنك استقبال بلاغ جديد حتى إتمام المهمة الحالية بإدخال كود التنفيذ (4 أرقام) والتقييم من تبويب «📋 طلباتي».';
+        lockEl.textContent = '📌 لديك مهمة جارية في «📋 طلباتي» بانتظار كود التنفيذ (4 أرقام) — يمكنك مع ذلك تصفّح البلاغات الجديدة وتقديم عروض أسعار.';
       } else {
         lockEl.classList.add('hidden');
       }
@@ -745,12 +745,7 @@
       setPanel.classList.add('hidden');
       box.classList.remove('hidden');
       box.innerHTML = '';
-      if (isPend && blocker) {
-        box.innerHTML = '<div class="cg-card p-5 text-center space-y-2 border-amber-300 bg-amber-50/70"><p class="text-xs font-black text-amber-950">🔒 تم إخفاء الطلبات الجديدة وبياناتها حتى إتمام المهمة الحالية بإدخال كود التنفيذ والتقييم.</p><button type="button" id="goToMineBtn" class="tap-btn rounded-xl bg-[#0A4D68] px-4 py-2 text-xs font-black text-white">📋 الانتقال إلى طلباتي</button></div>';
-        var gBtn = $('goToMineBtn');
-        if (gBtn) gBtn.addEventListener('click', function () { activeView = 'mine'; renderRequests(); });
-        return;
-      }
+
 
       var list = isPend ? pending : mine;
       if (!list.length) {

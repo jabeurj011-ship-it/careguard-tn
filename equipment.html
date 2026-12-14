@@ -607,7 +607,7 @@
       var blocker = getBlocker();
       if (blocker) {
         $('eqLockBanner').classList.remove('hidden');
-        $('eqLockBanner').textContent = '🔒 أكمل تسليم الطلب الحالي بكود التسليم (4 أرقام) من «📋 طلباتي» قبل قبول طلب جديد.';
+        $('eqLockBanner').textContent = '📌 لديك طلب قيد التسليم في «📋 طلباتي» بانتظار كود التسليم (4 أرقام) — يمكنك مع ذلك تصفّح الطلبات الجديدة وتقديم عروض أسعار.';
       } else $('eqLockBanner').classList.add('hidden');
 
       $('btnTabPending').className = activeView === 'pending' ? 'rounded-xl bg-rose-600 py-2 text-xs font-black text-white' : 'rounded-xl py-2 text-xs font-black text-[#334E63]';
@@ -628,10 +628,7 @@
       $('eqList').classList.remove('hidden');
       $('eqList').innerHTML = '';
 
-      if (activeView === 'pending' && blocker) {
-        $('eqList').innerHTML = '<div class="cg-card p-5 text-center text-xs font-black text-amber-950 bg-amber-50">🔒 تم إخفاء الطلبات الجديدة حتى إتمام الطلب الحالي من «طلباتي».</div>';
-        return;
-      }
+
 
       var list = activeView === 'pending' ? pend : mine;
       if (!list.length) {
@@ -742,7 +739,7 @@
       (resQuotes.data || []).forEach(function (q) { myQuotes[q.request_id] = q; });
       requests = [].concat(resPend.data || [], resMine.data || []);
       var pend = requests.filter(function (r) { return r.status === 'pending'; });
-      var hasNew = firstLoadDone ? pend.some(function (r) { return !knownPendingIds.has(r.id); }) : (pend.length > 0 && !getBlocker());
+      var hasNew = firstLoadDone ? pend.some(function (r) { return !knownPendingIds.has(r.id); }) : (pend.length > 0);
       if (hasNew) {
         if (!firstLoadDone) pendingOpenAlertSound = true;
         toast(firstLoadDone ? '🔔 وصلك طلب كراء جهاز طبي جديد! قدّم عرض سعرك الآن.' : ('🔔 لديك ' + pend.length + ' طلب كراء جهاز طبي بانتظار عرض السعر!'));
