@@ -1559,6 +1559,51 @@ function attachVoiceRecorder(btn, onRecorded) {
     } catch (_) {}
   }
 
+
+  // Live Online Presence for Admin Dashboard
+  (function initOnlinePresence() {
+    if (!sbClient) return;
+    let presCh = null;
+    let trackedUid = null;
+    async function joinPresence() {
+      try {
+        const u = await getSessionUser();
+        if (!u || !u.id) return;
+        if (presCh && trackedUid === u.id) {
+          try {
+            await presCh.track({
+              user_id: u.id,
+              role: getRole() || 'visitor',
+              email: u.email || '',
+              page: (window.location.pathname.split('/').pop() || 'index.html'),
+              online_at: new Date().toISOString()
+            });
+          } catch (_) {}
+          return;
+        }
+        trackedUid = u.id;
+        presCh = sbClient.channel('cg-online-presence', { config: { presence: { key: u.id } } });
+        presCh.subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            try {
+              await presCh.track({
+                user_id: u.id,
+                role: getRole() || 'visitor',
+                email: u.email || '',
+                page: (window.location.pathname.split('/').pop() || 'index.html'),
+                online_at: new Date().toISOString()
+              });
+            } catch (_) {}
+          }
+        });
+      } catch (_) {}
+    }
+    setTimeout(joinPresence, 900);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') joinPresence();
+    });
+  })();
+
   window.CG_SHARED = {
     showToast, onAppResume, enableWakeLock, uploadVerificationPhoto, resolveStorageUrl,
     triggerProviderAlert, enableProviderBackgroundAlerts,
