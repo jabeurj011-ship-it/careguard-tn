@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soinsdar-tn-v312';
+const CACHE_NAME = 'soinsdar-tn-v313';
 const SHELL_ASSETS = [
   './', './index.html', './manifest.json', './shared.js',
   './senior.html', './family.html', './nurse.html',
@@ -130,4 +130,16 @@ self.addEventListener('notificationclick', (event) => {
       return self.clients.openWindow(targetUrl);
     })
   );
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'soinsdar-bg-sync') {
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        clients.forEach((c) => {
+          try { c.postMessage({ type: 'CG_PUSH_ALERT', payload: { source: 'periodicsync' } }); } catch (_) {}
+        });
+      })
+    );
+  }
 });

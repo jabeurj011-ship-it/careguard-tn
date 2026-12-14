@@ -1328,6 +1328,14 @@ function attachVoiceRecorder(btn, onRecorded) {
   (function autoStartNativeBackgroundService() {
     try {
       if (localStorage.getItem('cg_bg_guard_off') === '1') return;
+      enableWakeLock();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready.then((reg) => {
+          if (reg && reg.periodicSync && typeof reg.periodicSync.register === 'function') {
+            reg.periodicSync.register('soinsdar-bg-sync', { minInterval: 15 * 60 * 1000 }).catch(() => {});
+          }
+        }).catch(() => {});
+      }
       const Cap = window.Capacitor;
       const isNat = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
       const NA = isNat && Cap.Plugins && Cap.Plugins.SoinsDarAlarm;

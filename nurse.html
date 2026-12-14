@@ -2109,5 +2109,16 @@
   })();
 })();
 </script>
+
+<script>
+(function(){
+  var S = window.CG_SHARED;
+  if (!S) return;
+  if (typeof S.enableWakeLock === 'function') S.enableWakeLock();
+  if (typeof S.onAppResume === 'function') {
+    S.onAppResume(function () { try { if (typeof refreshAll === 'function') refreshAll(); else if (typeof loadRequests === 'function') loadRequests(); } catch (_) {} });
+  }
+})();
+</script>
 </body>
 </html>
