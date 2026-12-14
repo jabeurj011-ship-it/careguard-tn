@@ -382,7 +382,7 @@
   </div>
 </footer>
 
-<script src="./shared.js?v=311"></script>
+<script src="./shared.js?v=314"></script>
 <script>
 /* SoinsDar — Admin Commercial Ads & Announcements Manager */
 (function () {
@@ -884,6 +884,83 @@
     onlineUsers = nextList;
     if ($('kpiOnline')) $('kpiOnline').textContent = String(onlineUsers.length);
     if (activeTab === 'online') renderTab();
+  }
+
+
+  let liveAlertsChannel = null;
+  function playSosChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = window.__admJoinAudioCtx || (window.__admJoinAudioCtx = new AC());
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      [880, 660, 880, 990].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.24, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.12);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.13);
+      });
+    } catch (_) {}
+  }
+
+  function refreshAlertCounters() {
+    const openAlCnt = dataState.alerts.filter((a) => a.status === 'open').length;
+    if ($('kpiAlerts')) $('kpiAlerts').textContent = String(openAlCnt);
+    if ($('admBellBadge')) {
+      $('admBellBadge').textContent = String(openAlCnt);
+      $('admBellBadge').classList.toggle('hidden', openAlCnt === 0);
+    }
+    if ($('kpiWatchlist')) $('kpiWatchlist').textContent = String(getWatchlistPatients().length);
+  }
+
+  function initRealtimeAlerts() {
+    if (!S || !S.client || liveAlertsChannel) return;
+    try {
+      liveAlertsChannel = S.client.channel('cg-admin-live-alerts')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'alerts' }, (payload) => {
+          const al = payload && payload.new;
+          if (!al) return;
+          if (!dataState.alerts.some((x) => x.id === al.id)) {
+            dataState.alerts.unshift(al);
+          }
+          refreshAlertCounters();
+          const sen = dataState.seniors.find((s) => (al.senior_id && s.id === al.senior_id) || (al.user_id && s.user_id === al.user_id));
+          const senName = (sen && sen.display_name) ? sen.display_name : 'مسنّ';
+          const body = `${senName}: ${al.message || al.alert_type || 'استغاثة فورية'}`;
+          playSosChime();
+          showMsg('🚨 استغاثة جديدة — ' + body);
+          if (S && typeof S.triggerProviderAlert === 'function') {
+            try { S.triggerProviderAlert('🚨 استغاثة جديدة في SoinsDar', body, 'cg-adm-sos-' + (al.id || Date.now())); } catch (_) {}
+          }
+          if (activeTab === 'alerts' || activeTab === 'watchlist') renderTab();
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'alerts' }, (payload) => {
+          const al = payload && payload.new;
+          if (!al) return;
+          const idx = dataState.alerts.findIndex((x) => x.id === al.id);
+          if (idx >= 0) dataState.alerts[idx] = al;
+          refreshAlertCounters();
+          if (activeTab === 'alerts' || activeTab === 'watchlist') renderTab();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'nurse_visit_requests' }, (payload) => {
+          const rq = payload && payload.new;
+          if (!rq) return;
+          if (!dataState.reqs.some((x) => x.id === rq.id)) {
+            dataState.reqs.unshift(rq);
+          }
+          if ($('kpiReqs')) $('kpiReqs').textContent = String(dataState.reqs.length);
+          if (activeTab === 'requests') renderTab();
+        })
+        .subscribe();
+    } catch (_) {}
   }
 
   function initOnlinePresence() {
@@ -2018,6 +2095,7 @@
       });
     }
     initOnlinePresence();
+    initRealtimeAlerts();
     await loadAll();
   })();
 })();
