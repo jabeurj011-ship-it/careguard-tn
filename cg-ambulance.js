@@ -582,7 +582,7 @@
           pickup_lng: coords.lng,
           destination: dest,
           notes: notes || null,
-          trip_pin: String(Math.floor(1000 + Math.random() * 9000)),
+          trip_pin: String(Math.floor(100 + Math.random() * 900)),
           status: 'pending'
         });
         if (ins.error) throw ins.error;

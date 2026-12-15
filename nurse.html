@@ -937,8 +937,8 @@
         doneBtn.addEventListener('click', async () => {
           if (r.visit_pin) {
             const entered = prompt(isFr
-              ? '🔐 Entrez le code PIN à 4 chiffres affiché chez le patient/la famille :'
-              : '🔐 أدخل رمز التحقق (4 أرقام) الظاهر لدى المريض أو العائلة لإنهاء الزيارة:');
+              ? '🔐 Entrez le code PIN à 3 chiffres affiché chez le patient/la famille :'
+              : '🔐 أدخل رمز التحقق (3 أرقام) الظاهر لدى المريض أو العائلة لإنهاء الزيارة:');
             if (entered === null) return;
             if (entered.trim() !== String(r.visit_pin).trim()) {
               return alert(isFr ? '⚠️ Code PIN incorrect !' : '⚠️ رمز التحقق غير صحيح! اطلب الرمز من المريض أو العائلة.');

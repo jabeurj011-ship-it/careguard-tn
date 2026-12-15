@@ -72,7 +72,7 @@
   }
 
   function genPin() {
-    return String(Math.floor(1000 + Math.random() * 9000));
+    return String(Math.floor(100 + Math.random() * 900));
   }
 
   function ensureRequestModal() {
