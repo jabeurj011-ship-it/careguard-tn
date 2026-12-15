@@ -246,6 +246,17 @@
       <span id="tileAdhkarBtn" class="shrink-0 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-black text-white">افتح ←</span>
     </a>
 
+    <a id="tileArchive" href="./archive.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-[#D49B2A] bg-gradient-to-r from-[#FFFDF7] via-[#FEF7E0] to-[#F2F8FF] px-4 py-3.5 text-start shadow-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-2xl">🗂️</span>
+        <div class="min-w-0">
+          <h3 id="tileArchiveLbl" class="text-base font-black text-[#0A4D68]">أرشيف المسنّ الطبي</h3>
+          <p id="tileArchiveSub" class="text-xs font-bold text-[#4A657A] break-words">حفظ التقارير الطبية، التحاليل، والوصفات القديمة (تصوير ورفع)</p>
+        </div>
+      </div>
+      <span id="tileArchiveBtn" class="shrink-0 rounded-full bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white">افتح ←</span>
+    </a>
+
   </section>
 
   <!-- TAB 2: MEDICATIONS -->
@@ -727,6 +738,9 @@
     if ($('tileAdhkarLbl')) $('tileAdhkarLbl').textContent = isFr ? 'Adhkar & Sérénité' : 'أذكار وراحة البال';
     if ($('tileAdhkarSub')) $('tileAdhkarSub').textContent = isFr ? 'Invocations du matin, soir, guérison & chapelet' : 'أذكار الصباح والمساء وأدعية الشفاء ومسبحة لمسية';
     if ($('tileAdhkarBtn')) $('tileAdhkarBtn').textContent = isFr ? 'Ouvrir →' : 'افتح ←';
+    if ($('tileArchiveLbl')) $('tileArchiveLbl').textContent = isFr ? 'Archive Médicale' : 'أرشيف المسنّ الطبي';
+    if ($('tileArchiveSub')) $('tileArchiveSub').textContent = isFr ? 'Rapports, analyses & anciennes ordonnances (photo / galerie)' : 'حفظ التقارير الطبية، التحاليل، والوصفات القديمة (تصوير ورفع)';
+    if ($('tileArchiveBtn')) $('tileArchiveBtn').textContent = isFr ? 'Ouvrir →' : 'افتح ←';
     if ($('srRefreshLbl')) $('srRefreshLbl').textContent = isFr ? 'Actualiser' : 'تحديث';
     if ($('sosModalTitle')) $('sosModalTitle').textContent = isFr ? '🚨 Urgences & SOS' : '🚨 الطوارئ والاستغاثة';
     if ($('sendSosBtn')) $('sendSosBtn').textContent = isFr ? '🚨 Envoyer un SOS avec ma position (Famille & Infirmier)' : '🚨 إرسال استغاثة SOS مع موقعي للعائلة والممرض';

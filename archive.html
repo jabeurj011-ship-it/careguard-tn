@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self';" />
+  <meta name="theme-color" content="#0A4D68" />
+  <title>SOINSDAR — أرشيف المسنّ الطبي</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./shared.js?v=318"></script>
+  <style>
+    body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; background: #F0F6FB; color: #0B2538; }
+    .font-serif-brand { font-family: 'Fraunces', 'Cairo', serif; }
+    .cg-card { background: #FFFFFF; border: 1.5px solid #CFE3F5; border-radius: 24px; box-shadow: 0 10px 24px -14px rgba(10,77,104,.22); }
+    .tap-btn { transition: transform .12s ease, opacity .12s ease; }
+    .tap-btn:active { transform: scale(.97); opacity: .92; }
+    .cat-chip-active { background: #0A4D68 !important; color: #FFFFFF !important; border-color: #0A4D68 !important; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+<header class="sticky top-0 z-30 border-b border-[#CFE3F5] bg-gradient-to-b from-[#E3F2FD] via-[#F2F8FF] to-white/95 backdrop-blur">
+  <div class="mx-auto max-w-2xl px-4 py-3 space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <a id="backBtn" href="./senior.html" class="tap-btn inline-flex items-center gap-1.5 rounded-full border border-[#B6D8F2] bg-white px-3.5 py-2 text-xs font-black text-[#0A4D68] shadow-sm">
+        <span>←</span>
+        <span id="backLbl">العودة لفضاء المسنّ</span>
+      </a>
+      <div class="flex items-center gap-1.5">
+        <span id="storageBadge" class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-800">☁️ جاهز</span>
+        <button id="langBtn" type="button" class="tap-btn rounded-full border border-[#B6D8F2] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68] shadow-sm">FR</button>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#D49B2A] bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] text-2xl shadow-sm">🗂️</span>
+        <div class="min-w-0">
+          <h1 id="pageTitle" class="truncate text-lg sm:text-xl font-black text-[#0A4D68]">أرشيف المسنّ الطبي</h1>
+          <p id="pageSub" class="truncate text-xs font-bold text-[#4A657A]">حفظ آمن للتقارير، التحاليل، والوصفات الطبية القديمة</p>
+        </div>
+      </div>
+      <button id="openAddBtn" type="button" class="tap-btn shrink-0 rounded-full border-2 border-[#D49B2A] bg-gradient-to-r from-[#8E0A16] via-[#B91C1C] to-[#D97706] px-4 py-2 text-xs font-black text-white shadow-md">
+        + إضافة وثيقة
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-2xl px-4 pt-4 space-y-4">
+
+  <!-- Auth Guard Banner (only if guest) -->
+  <section id="guestBanner" class="hidden cg-card border-amber-300 bg-amber-50 p-4 text-center space-y-2">
+    <p id="guestTxt" class="text-xs font-black text-amber-950">أنت تتصفح كضيف — يتم الحفظ على هذا الهاتف فقط. سجّل الدخول لحفظ وثائقك في السحابة بأمان دائم.</p>
+    <a href="./index.html?choose=1" class="tap-btn inline-block rounded-full bg-[#0A4D68] px-4 py-2 text-xs font-black text-white">تسجيل الدخول</a>
+  </section>
+
+  <!-- Add / Edit Document Panel -->
+  <section id="addDocPanel" class="hidden cg-card border-2 border-[#D49B2A]/70 p-4 space-y-3 bg-gradient-to-b from-white to-[#F7FBFF]">
+    <div class="flex items-center justify-between gap-2">
+      <h2 id="formHeading" class="text-base font-black text-[#0A4D68]">📥 حفظ وثيقة طبية جديدة</h2>
+      <button id="closeAddBtn" type="button" class="tap-btn rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-black text-slate-600">✕ إغلاق</button>
+    </div>
+
+    <!-- Big Senior-Friendly Camera & Gallery Capture Buttons -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <label for="camCaptureInp" class="tap-btn cursor-pointer flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[#0A4D68] bg-[#EAF4FF] p-3.5 text-center shadow-sm">
+        <span class="text-2xl">📷</span>
+        <span id="camBtnLbl" class="text-xs font-black text-[#0A4D68]">تصوير بالكاميرا</span>
+        <span id="camBtnSub" class="text-[10px] font-bold text-[#4A657A]">تقرير أو وصفة مباشرة</span>
+      </label>
+      <input id="camCaptureInp" type="file" accept="image/*" capture="environment" class="hidden" />
+
+      <label for="galleryPickInp" class="tap-btn cursor-pointer flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[#D49B2A] bg-[#FFFBEB] p-3.5 text-center shadow-sm">
+        <span class="text-2xl">🖼️</span>
+        <span id="galBtnLbl" class="text-xs font-black text-[#92400E]">من الاستوديو</span>
+        <span id="galBtnSub" class="text-[10px] font-bold text-[#92400E]/80">اختيار صورة أو أكثر</span>
+      </label>
+      <input id="galleryPickInp" type="file" accept="image/*" multiple class="hidden" />
+    </div>
+
+    <!-- Selected Pages Preview Strip -->
+    <div id="previewStripWrap" class="hidden space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span id="previewCountLbl" class="text-xs font-black text-[#0A4D68]">الصفحات المجهزة:</span>
+        <span class="text-[10px] font-bold text-[#4A657A]">حتى 8 صفحات لكل وثيقة</span>
+      </div>
+      <div id="previewStrip" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- Category Selector -->
+    <div class="space-y-1">
+      <label class="block text-xs font-black text-[#0A4D68]" id="catFieldLbl">نوع الوثيقة *</label>
+      <select id="docCatSel" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold text-[#0B2538]">
+        <option value="report">🩺 تقرير طبي</option>
+        <option value="lab">🧪 أوراق تحاليل مخبرية</option>
+        <option value="prescription">💊 وصفة طبية قديمة</option>
+        <option value="imaging">🩻 أشعة / سكانير / IRM</option>
+        <option value="other">📄 وثيقة أخرى</option>
+      </select>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <input id="docTitleInp" type="text" placeholder="عنوان الوثيقة (مثال: تحليل السكري والخزان) *" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
+      <input id="docDoctorInp" type="text" placeholder="اسم الطبيب أو المخبر (اختياري)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold" />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+      <div>
+        <label for="docDateInp" id="docDateLbl" class="block text-[11px] font-black text-[#4A657A] mb-1">تاريخ الوثيقة / الفحص</label>
+        <input id="docDateInp" type="date" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold" />
+      </div>
+      <label class="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2.5 text-xs font-black text-amber-950 cursor-pointer mt-2 sm:mt-4">
+        <input id="docImpChk" type="checkbox" class="h-4 w-4 accent-amber-600" />
+        <span id="docImpLbl">⭐ تثبيت كوثيقة مهمة (للوصول السريع)</span>
+      </label>
+    </div>
+
+    <textarea id="docNotesInp" rows="2" placeholder="ملاحظات إضافية (مثال: الجرعة الجديدة أو توصية الطبيب)..." class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-sm font-bold"></textarea>
+
+    <div class="flex items-center gap-2 pt-1">
+      <button id="saveDocBtn" type="button" class="tap-btn flex-1 rounded-2xl bg-[#0A4D68] px-4 py-3 text-sm font-black text-white shadow-md">
+        💾 حفظ الوثيقة في الأرشيف
+      </button>
+      <button id="cancelEditBtn" type="button" class="hidden tap-btn rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-black text-slate-700">
+        إلغاء
+      </button>
+    </div>
+  </section>
+
+  <!-- Search & Category Filter Bar -->
+  <section class="cg-card p-3.5 space-y-3">
+    <div class="flex items-center gap-2">
+      <input id="searchInp" type="search" placeholder="🔍 ابحث بعنوان الوثيقة، اسم الطبيب، أو الملاحظات..." class="w-full rounded-2xl border border-[#C2DBF0] bg-[#F6FAFF] px-3.5 py-2.5 text-sm font-bold" />
+    </div>
+    <div id="catFilters" class="flex flex-wrap gap-1.5">
+      <button type="button" data-cat="all" class="cat-btn cat-chip-active tap-btn rounded-full border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">الكل (<span id="cntAll">0</span>)</button>
+      <button type="button" data-cat="important" class="cat-btn tap-btn rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-900">⭐ المهمة (<span id="cntImp">0</span>)</button>
+      <button type="button" data-cat="report" class="cat-btn tap-btn rounded-full border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">🩺 تقارير</button>
+      <button type="button" data-cat="lab" class="cat-btn tap-btn rounded-full border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">🧪 تحاليل</button>
+      <button type="button" data-cat="prescription" class="cat-btn tap-btn rounded-full border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">💊 وصفات</button>
+      <button type="button" data-cat="imaging" class="cat-btn tap-btn rounded-full border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">🩻 أشعة</button>
+      <button type="button" data-cat="other" class="cat-btn tap-btn rounded-full border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">📄 أخرى</button>
+    </div>
+  </section>
+
+  <!-- Documents List -->
+  <section id="docsList" class="space-y-3"></section>
+
+</main>
+
+<!-- Full-Screen Zoomable Document Viewer Modal -->
+<div id="viewerModal" class="hidden fixed inset-0 z-50 flex flex-col bg-slate-950/95 text-white">
+  <div class="flex items-center justify-between gap-2 border-b border-white/15 px-4 py-3 bg-slate-900/90">
+    <div class="min-w-0">
+      <h3 id="vwTitle" class="truncate text-sm sm:text-base font-black text-white"></h3>
+      <p id="vwMeta" class="truncate text-[11px] font-bold text-slate-300"></p>
+    </div>
+    <button id="vwCloseBtn" type="button" class="tap-btn shrink-0 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-black text-white">✕ إغلاق</button>
+  </div>
+
+  <div id="vwStage" class="flex-1 overflow-auto flex items-center justify-center p-4">
+    <img id="vwImg" src="" alt="document" class="max-h-full max-w-full rounded-xl object-contain transition-transform duration-150 origin-center shadow-2xl" />
+  </div>
+
+  <div class="border-t border-white/15 bg-slate-900/95 px-3 py-3 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 max-w-2xl mx-auto">
+      <div class="flex items-center gap-1.5">
+        <button id="vwPrevBtn" type="button" class="tap-btn rounded-xl bg-white/15 px-3 py-2 text-xs font-black text-white">‹ السابق</button>
+        <span id="vwPageLbl" class="px-2 text-xs font-black text-amber-300">1 / 1</span>
+        <button id="vwNextBtn" type="button" class="tap-btn rounded-xl bg-white/15 px-3 py-2 text-xs font-black text-white">التالي ›</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="vwZoomOutBtn" type="button" class="tap-btn rounded-xl bg-white/15 px-3 py-2 text-xs font-black text-white">🔍-</button>
+        <button id="vwZoomInBtn" type="button" class="tap-btn rounded-xl bg-white/15 px-3 py-2 text-xs font-black text-white">🔍+</button>
+        <button id="vwRotateBtn" type="button" class="tap-btn rounded-xl bg-white/15 px-3 py-2 text-xs font-black text-white">↻ تدوير</button>
+        <a id="vwDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" download="soinsdar-doc.jpg" class="tap-btn rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white">⬇️ حفظ</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const S = window.SoinsDarShared || {};
+  const $ = (id) => document.getElementById(id);
+
+  let currentUser = null;
+  let seniorProfileId = null;
+  let allDocs = [];
+  let activeCategory = 'all';
+  let editingDocId = null;
+  let stagedImages = []; // Array of { src, isNew }
+  let cloudMode = true;
+  let lang = localStorage.getItem('cg_lang') || 'ar';
+
+  const CAT_LABELS = {
+    ar: { report: '🩺 تقرير طبي', lab: '🧪 تحاليل مخبرية', prescription: '💊 وصفة طبية', imaging: '🩻 أشعة / سكانير', other: '📄 وثيقة أخرى' },
+    fr: { report: '🩺 Rapport médical', lab: '🧪 Analyses labo', prescription: '💊 Ordonnance', imaging: '🩻 Radio / Scanner', other: '📄 Autre document' }
+  };
+
+  function localKey() {
+    return 'cg_patient_archive_' + (currentUser ? currentUser.id : 'guest');
+  }
+
+  function loadLocalDocs() {
+    try {
+      const raw = localStorage.getItem(localKey());
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+
+  function saveLocalDocs(arr) {
+    try { localStorage.setItem(localKey(), JSON.stringify(arr || [])); } catch (_) {}
+  }
+
+  function applyLang() {
+    const isFr = lang === 'fr';
+    document.documentElement.lang = isFr ? 'fr' : 'ar';
+    document.documentElement.dir = isFr ? 'ltr' : 'rtl';
+    $('langBtn').textContent = isFr ? 'AR' : 'FR';
+    $('backLbl').textContent = isFr ? 'Retour Espace Senior' : 'العودة لفضاء المسنّ';
+    $('pageTitle').textContent = isFr ? 'Archive Médicale' : 'أرشيف المسنّ الطبي';
+    $('pageSub').textContent = isFr ? 'Rapports, analyses et anciennes ordonnances en sécurité' : 'حفظ آمن للتقارير، التحاليل، والوصفات الطبية القديمة';
+    $('openAddBtn').textContent = isFr ? '+ Ajouter un document' : '+ إضافة وثيقة';
+    $('camBtnLbl').textContent = isFr ? 'Prendre une photo' : 'تصوير بالكاميرا';
+    $('camBtnSub').textContent = isFr ? 'Ordonnance ou rapport' : 'تقرير أو وصفة مباشرة';
+    $('galBtnLbl').textContent = isFr ? 'Depuis la galerie' : 'من الاستوديو';
+    $('galBtnSub').textContent = isFr ? 'Une ou plusieurs photos' : 'اختيار صورة أو أكثر';
+    $('searchInp').placeholder = isFr ? '🔍 Rechercher par titre, médecin ou note...' : '🔍 ابحث بعنوان الوثيقة، اسم الطبيب، أو الملاحظات...';
+    $('docTitleInp').placeholder = isFr ? 'Titre du document (ex: Bilan glycémie) *' : 'عنوان الوثيقة (مثال: تحليل السكري والخزان) *';
+    $('docDoctorInp').placeholder = isFr ? 'Médecin ou laboratoire (optionnel)' : 'اسم الطبيب أو المخبر (اختياري)';
+    $('docNotesInp').placeholder = isFr ? 'Notes supplémentaires...' : 'ملاحظات إضافية (مثال: الجرعة الجديدة أو توصية الطبيب)...';
+    $('docDateLbl').textContent = isFr ? 'Date du document' : 'تاريخ الوثيقة / الفحص';
+    $('docImpLbl').textContent = isFr ? '⭐ Épingler comme document important' : '⭐ تثبيت كوثيقة مهمة (للوصول السريع)';
+    $('saveDocBtn').textContent = editingDocId
+      ? (isFr ? '💾 Enregistrer les modifications' : '💾 حفظ التعديلات')
+      : (isFr ? '💾 Enregistrer dans l’archive' : '💾 حفظ الوثيقة في الأرشيف');
+    renderDocs();
+  }
+
+  function toast(msg, isErr) {
+    if (S && typeof S.showToast === 'function') S.showToast(msg, isErr ? 'error' : 'info');
+    else alert(msg);
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const rd = new FileReader();
+      rd.onerror = () => reject(new Error('read_error'));
+      rd.onload = () => {
+        const im = new Image();
+        im.onerror = () => reject(new Error('img_error'));
+        im.onload = () => {
+          const maxDim = 1400;
+          const sc = Math.max(im.width, im.height) > maxDim ? (maxDim / Math.max(im.width, im.height)) : 1;
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(im.width * sc);
+          cv.height = Math.round(im.height * sc);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          resolve(cv.toDataURL('image/jpeg', 0.82));
+        };
+        im.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    });
+  }
+
+  function rotateDataUrl(dataUrl) {
+    return new Promise((resolve) => {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        const cv = document.createElement('canvas');
+        cv.width = im.height;
+        cv.height = im.width;
+        const ctx = cv.getContext('2d');
+        ctx.translate(cv.width / 2, cv.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(im, -im.width / 2, -im.height / 2);
+        resolve(cv.toDataURL('image/jpeg', 0.84));
+      };
+      im.onerror = () => resolve(dataUrl);
+      im.src = dataUrl;
+    });
+  }
+
+  function renderPreviewStrip() {
+    const wrap = $('previewStripWrap');
+    const strip = $('previewStrip');
+    strip.replaceChildren();
+    if (!stagedImages.length) {
+      wrap.classList.add('hidden');
+      return;
+    }
+    wrap.classList.remove('hidden');
+    $('previewCountLbl').textContent = (lang === 'fr' ? 'Pages prêtes : ' : 'الصفحات المجهزة: ') + stagedImages.length;
+    stagedImages.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'relative h-20 w-20 rounded-2xl overflow-hidden border-2 border-[#B6D8F2] bg-white shadow-sm';
+      const img = document.createElement('img');
+      img.src = item.displayUrl || item.raw;
+      img.className = 'h-full w-full object-cover';
+
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-rose-600 text-[10px] font-black text-white leading-none';
+      rmBtn.textContent = '✕';
+      rmBtn.addEventListener('click', () => {
+        stagedImages.splice(idx, 1);
+        renderPreviewStrip();
+      });
+
+      const rotBtn = document.createElement('button');
+      rotBtn.type = 'button';
+      rotBtn.className = 'absolute bottom-0.5 left-0.5 h-5 w-5 rounded-full bg-[#0A4D68]/90 text-[10px] font-black text-white leading-none';
+      rotBtn.textContent = '↻';
+      rotBtn.addEventListener('click', async () => {
+        const rotated = await rotateDataUrl(item.displayUrl || item.raw);
+        stagedImages[idx] = { raw: rotated, displayUrl: rotated, isNew: true };
+        renderPreviewStrip();
+      });
+
+      card.append(img, rmBtn, rotBtn);
+      strip.appendChild(card);
+    });
+  }
+
+  async function handlePickedFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const avail = Math.max(0, 8 - stagedImages.length);
+    if (!avail) {
+      toast(lang === 'fr' ? 'Maximum 8 pages par document' : 'الحد الأقصى 8 صفحات لكل وثيقة', true);
+      return;
+    }
+    for (const f of files.slice(0, avail)) {
+      try {
+        const dataUrl = await compressImageFile(f);
+        stagedImages.push({ raw: dataUrl, displayUrl: dataUrl, isNew: true });
+      } catch (_) {}
+    }
+    renderPreviewStrip();
+    toast(lang === 'fr' ? `✓ ${stagedImages.length} page(s) prête(s)` : `✓ تم تجهيز ${stagedImages.length} صفحة بنجاح`);
+  }
+
+  $('camCaptureInp').addEventListener('change', (e) => { handlePickedFiles(e.target.files); e.target.value = ''; });
+  $('galleryPickInp').addEventListener('change', (e) => { handlePickedFiles(e.target.files); e.target.value = ''; });
+
+  function resetForm() {
+    editingDocId = null;
+    stagedImages = [];
+    $('docTitleInp').value = '';
+    $('docDoctorInp').value = '';
+    $('docDateInp').value = new Date().toISOString().slice(0, 10);
+    $('docNotesInp').value = '';
+    $('docCatSel').value = 'report';
+    $('docImpChk').checked = false;
+    $('cancelEditBtn').classList.add('hidden');
+    $('formHeading').textContent = lang === 'fr' ? '📥 Enregistrer un document médical' : '📥 حفظ وثيقة طبية جديدة';
+    $('saveDocBtn').textContent = lang === 'fr' ? '💾 Enregistrer dans l’archive' : '💾 حفظ الوثيقة في الأرشيف';
+    renderPreviewStrip();
+  }
+
+  $('openAddBtn').addEventListener('click', () => {
+    resetForm();
+    $('addDocPanel').classList.remove('hidden');
+    $('addDocPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('closeAddBtn').addEventListener('click', () => { $('addDocPanel').classList.add('hidden'); resetForm(); });
+  $('cancelEditBtn').addEventListener('click', () => { $('addDocPanel').classList.add('hidden'); resetForm(); });
+
+  async function resolveDocUrls(urls) {
+    const arr = Array.isArray(urls) ? urls : [];
+    const out = [];
+    for (const u of arr) {
+      if (S && typeof S.resolveStorageUrl === 'function') {
+        out.push(await S.resolveStorageUrl(u));
+      } else {
+        out.push(u);
+      }
+    }
+    return out;
+  }
+
+  async function loadDocuments() {
+    $('docsList').innerHTML = '<div class="cg-card p-6 text-center text-sm font-black text-[#4A657A]">⏳ جاري تحميل الأرشيف...</div>';
+    if (currentUser && S.client) {
+      try {
+        const { data, error } = await S.client
+          .from('patient_documents')
+          .select('*')
+          .order('is_important', { ascending: false })
+          .order('doc_date', { ascending: false, nullsFirst: false })
+          .order('created_at', { ascending: false })
+          .limit(200);
+        if (!error && Array.isArray(data)) {
+          cloudMode = true;
+          $('storageBadge').textContent = lang === 'fr' ? '☁️ Cloud sécurisé' : '☁️ حفظ سحابي آمن';
+          $('storageBadge').className = 'rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-800';
+          allDocs = await Promise.all(data.map(async (d) => ({
+            ...d,
+            resolved_urls: await resolveDocUrls(d.file_urls)
+          })));
+          saveLocalDocs(allDocs);
+          renderDocs();
+          return;
+        }
+      } catch (_) {}
+    }
+    cloudMode = false;
+    $('storageBadge').textContent = lang === 'fr' ? '📱 Stockage local' : '📱 حفظ محلي على الجهاز';
+    $('storageBadge').className = 'rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-black text-amber-800';
+    allDocs = loadLocalDocs();
+    allDocs = await Promise.all(allDocs.map(async (d) => ({
+      ...d,
+      resolved_urls: await resolveDocUrls(d.file_urls || d.resolved_urls || [])
+    })));
+    renderDocs();
+  }
+
+  $('saveDocBtn').addEventListener('click', async () => {
+    const title = $('docTitleInp').value.trim();
+    if (!title) {
+      toast(lang === 'fr' ? 'Veuillez saisir un titre' : 'يرجى كتابة عنوان الوثيقة', true);
+      return;
+    }
+    if (!stagedImages.length) {
+      toast(lang === 'fr' ? 'Veuillez prendre ou choisir au moins une photo' : 'يرجى تصوير أو اختيار صورة واحدة على الأقل', true);
+      return;
+    }
+    const btn = $('saveDocBtn');
+    btn.disabled = true;
+    btn.textContent = lang === 'fr' ? '⏳ Enregistrement sécurisé...' : '⏳ جاري الرفع والحفظ الآمن...';
+
+    try {
+      const uploadedPaths = [];
+      for (let i = 0; i < stagedImages.length; i++) {
+        const it = stagedImages[i];
+        if (it.isNew && currentUser && S && typeof S.uploadVerificationPhoto === 'function') {
+          const path = await S.uploadVerificationPhoto(currentUser.id, `archive_${Date.now()}_${i}`, it.raw);
+          uploadedPaths.push(path);
+        } else {
+          uploadedPaths.push(it.raw);
+        }
+      }
+
+      const payload = {
+        category: $('docCatSel').value || 'report',
+        title,
+        doctor_or_lab: $('docDoctorInp').value.trim() || null,
+        doc_date: $('docDateInp').value || new Date().toISOString().slice(0, 10),
+        notes: $('docNotesInp').value.trim() || null,
+        file_urls: uploadedPaths,
+        is_important: !!$('docImpChk').checked,
+        updated_at: new Date().toISOString()
+      };
+
+      if (cloudMode && currentUser && S.client) {
+        if (editingDocId) {
+          const { error } = await S.client.from('patient_documents').update(payload).eq('id', editingDocId).eq('owner_user_id', currentUser.id);
+          if (error) throw error;
+        } else {
+          const { error } = await S.client.from('patient_documents').insert({
+            ...payload,
+            owner_user_id: currentUser.id,
+            senior_id: seniorProfileId
+          });
+          if (error) throw error;
+        }
+      } else {
+        const cur = loadLocalDocs();
+        if (editingDocId) {
+          const idx = cur.findIndex((x) => x.id === editingDocId);
+          if (idx >= 0) cur[idx] = { ...cur[idx], ...payload };
+        } else {
+          cur.unshift({
+            id: 'loc_' + Date.now(),
+            owner_user_id: currentUser ? currentUser.id : 'guest',
+            senior_id: seniorProfileId,
+            ...payload,
+            created_at: new Date().toISOString()
+          });
+        }
+        saveLocalDocs(cur);
+      }
+
+      toast(lang === 'fr' ? '✓ Document archivé avec succès' : '✓ تم حفظ الوثيقة في أرشيفك الطبي بنجاح');
+      $('addDocPanel').classList.add('hidden');
+      resetForm();
+      await loadDocuments();
+    } catch (err) {
+      toast((lang === 'fr' ? 'Erreur : ' : 'تعذر الحفظ: ') + (err && err.message ? err.message : ''), true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = editingDocId
+        ? (lang === 'fr' ? '💾 Enregistrer les modifications' : '💾 حفظ التعديلات')
+        : (lang === 'fr' ? '💾 Enregistrer dans l’archive' : '💾 حفظ الوثيقة في الأرشيف');
+    }
+  });
+
+  // Viewer Modal State
+  let vwUrls = [];
+  let vwIdx = 0;
+  let vwZoom = 1;
+  let vwRot = 0;
+
+  function updateViewerFrame() {
+    $('vwImg').src = vwUrls[vwIdx] || '';
+    $('vwImg').style.transform = `scale(${vwZoom}) rotate(${vwRot}deg)`;
+    $('vwPageLbl').textContent = `${vwIdx + 1} / ${vwUrls.length}`;
+    $('vwPrevBtn').disabled = vwIdx <= 0;
+    $('vwNextBtn').disabled = vwIdx >= vwUrls.length - 1;
+    $('vwDownloadBtn').href = vwUrls[vwIdx] || '#';
+  }
+
+  function openViewer(doc, startIdx) {
+    vwUrls = (doc.resolved_urls && doc.resolved_urls.length) ? doc.resolved_urls : (doc.file_urls || []);
+    if (!vwUrls.length) return;
+    vwIdx = startIdx || 0;
+    vwZoom = 1;
+    vwRot = 0;
+    $('vwTitle').textContent = doc.title || '';
+    $('vwMeta').textContent = [doc.doctor_or_lab, doc.doc_date].filter(Boolean).join(' • ');
+    updateViewerFrame();
+    $('viewerModal').classList.remove('hidden');
+  }
+
+  $('vwCloseBtn').addEventListener('click', () => $('viewerModal').classList.add('hidden'));
+  $('vwPrevBtn').addEventListener('click', () => { if (vwIdx > 0) { vwIdx--; vwZoom = 1; vwRot = 0; updateViewerFrame(); } });
+  $('vwNextBtn').addEventListener('click', () => { if (vwIdx < vwUrls.length - 1) { vwIdx++; vwZoom = 1; vwRot = 0; updateViewerFrame(); } });
+  $('vwZoomInBtn').addEventListener('click', () => { vwZoom = Math.min(3, +(vwZoom + 0.5).toFixed(1)); updateViewerFrame(); });
+  $('vwZoomOutBtn').addEventListener('click', () => { vwZoom = Math.max(1, +(vwZoom - 0.5).toFixed(1)); updateViewerFrame(); });
+  $('vwRotateBtn').addEventListener('click', () => { vwRot = (vwRot + 90) % 360; updateViewerFrame(); });
+
+  function renderDocs() {
+    const q = ($('searchInp').value || '').trim().toLowerCase();
+    $('cntAll').textContent = allDocs.length;
+    $('cntImp').textContent = allDocs.filter((d) => d.is_important).length;
+
+    const filtered = allDocs.filter((d) => {
+      if (activeCategory === 'important' && !d.is_important) return false;
+      if (activeCategory !== 'all' && activeCategory !== 'important' && d.category !== activeCategory) return false;
+      if (q) {
+        const hay = [d.title, d.doctor_or_lab, d.notes, d.doc_date].filter(Boolean).join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const list = $('docsList');
+    list.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'cg-card p-8 text-center space-y-2';
+      empty.innerHTML = `<div class="text-4xl">🗂️</div><p class="text-sm font-black text-[#0A4D68]">${lang === 'fr' ? 'Aucun document trouvé dans cette catégorie' : 'لا توجد وثائق محفوظة في هذا القسم بعد'}</p><p class="text-xs font-bold text-[#4A657A]">${lang === 'fr' ? 'Appuyez sur "+ Ajouter un document" pour photographier ou importer vos documents.' : 'اضغط على "+ إضافة وثيقة" بالاعلى لتصوير أو رفع تقاريرك ووصفاتك.'}</p>`;
+      list.appendChild(empty);
+      return;
+    }
+
+    const catMap = CAT_LABELS[lang] || CAT_LABELS.ar;
+    filtered.forEach((doc) => {
+      const card = document.createElement('article');
+      card.className = 'cg-card p-4 space-y-3 ' + (doc.is_important ? 'border-2 border-[#D49B2A] bg-gradient-to-br from-[#FFFDF7] to-white' : '');
+
+      const top = document.createElement('div');
+      top.className = 'flex items-start justify-between gap-2';
+      const left = document.createElement('div');
+      left.className = 'min-w-0 space-y-1';
+
+      const badges = document.createElement('div');
+      badges.className = 'flex flex-wrap items-center gap-1.5';
+      const catBadge = document.createElement('span');
+      catBadge.className = 'rounded-full bg-[#EAF4FF] px-2.5 py-0.5 text-[11px] font-black text-[#0A4D68]';
+      catBadge.textContent = catMap[doc.category] || catMap.other;
+      badges.appendChild(catBadge);
+
+      if (doc.is_important) {
+        const impB = document.createElement('span');
+        impB.className = 'rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-black text-amber-900';
+        impB.textContent = lang === 'fr' ? '⭐ Important' : '⭐ مهمة';
+        badges.appendChild(impB);
+      }
+
+      const urls = (doc.resolved_urls && doc.resolved_urls.length) ? doc.resolved_urls : (doc.file_urls || []);
+      const pgBadge = document.createElement('span');
+      pgBadge.className = 'rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-700';
+      pgBadge.textContent = `${urls.length} ${lang === 'fr' ? 'page(s)' : 'صفحة'}`;
+      badges.appendChild(pgBadge);
+
+      const h3 = document.createElement('h3');
+      h3.className = 'text-base font-black text-[#0B2538] break-words';
+      h3.textContent = doc.title;
+
+      const meta = document.createElement('p');
+      meta.className = 'text-xs font-bold text-[#4A657A]';
+      meta.textContent = [doc.doctor_or_lab ? `🏥 ${doc.doctor_or_lab}` : '', doc.doc_date ? `📅 ${doc.doc_date}` : ''].filter(Boolean).join('  •  ');
+
+      left.append(badges, h3);
+      if (meta.textContent) left.appendChild(meta);
+
+      // Thumbnails strip
+      const thumbRow = document.createElement('div');
+      thumbRow.className = 'flex flex-wrap gap-2';
+      urls.slice(0, 4).forEach((u, idx) => {
+        const thBtn = document.createElement('button');
+        thBtn.type = 'button';
+        thBtn.className = 'tap-btn relative h-20 w-20 rounded-2xl overflow-hidden border border-[#CFE3F5] bg-slate-50 shadow-sm';
+        const im = document.createElement('img');
+        im.src = u;
+        im.alt = doc.title;
+        im.className = 'h-full w-full object-cover';
+        thBtn.appendChild(im);
+        if (idx === 3 && urls.length > 4) {
+          const ov = document.createElement('span');
+          ov.className = 'absolute inset-0 flex items-center justify-center bg-slate-900/60 text-xs font-black text-white';
+          ov.textContent = `+${urls.length - 4}`;
+          thBtn.appendChild(ov);
+        }
+        thBtn.addEventListener('click', () => openViewer(doc, idx));
+        thumbRow.appendChild(thBtn);
+      });
+
+      top.appendChild(left);
+      card.appendChild(top);
+      if (doc.notes) {
+        const np = document.createElement('p');
+        np.className = 'rounded-xl bg-[#F6FAFF] px-3 py-2 text-xs font-bold text-[#334E68]';
+        np.textContent = doc.notes;
+        card.appendChild(np);
+      }
+      if (urls.length) card.appendChild(thumbRow);
+
+      // Actions
+      const actRow = document.createElement('div');
+      actRow.className = 'flex flex-wrap items-center gap-2 pt-1 border-t border-[#E6F0FA]';
+
+      const viewBtn = document.createElement('button');
+      viewBtn.type = 'button';
+      viewBtn.className = 'tap-btn rounded-full bg-[#0A4D68] px-3.5 py-1.5 text-xs font-black text-white shadow-sm';
+      viewBtn.textContent = lang === 'fr' ? '👁️ Ouvrir' : '👁️ عرض وتكبير';
+      viewBtn.addEventListener('click', () => openViewer(doc, 0));
+
+      const pinBtn = document.createElement('button');
+      pinBtn.type = 'button';
+      pinBtn.className = 'tap-btn rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-900';
+      pinBtn.textContent = doc.is_important ? (lang === 'fr' ? '★ Épinglé' : '★ مثبتة') : (lang === 'fr' ? '☆ Épingler' : '☆ تثبيت');
+      pinBtn.addEventListener('click', async () => {
+        const nextVal = !doc.is_important;
+        if (cloudMode && currentUser && S.client) {
+          await S.client.from('patient_documents').update({ is_important: nextVal }).eq('id', doc.id);
+        } else {
+          const cur = loadLocalDocs();
+          const f = cur.find((x) => x.id === doc.id);
+          if (f) { f.is_important = nextVal; saveLocalDocs(cur); }
+        }
+        await loadDocuments();
+      });
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'tap-btn rounded-full border border-[#CFE3F5] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]';
+      editBtn.textContent = lang === 'fr' ? '✏️ Modifier' : '✏️ تعديل';
+      editBtn.addEventListener('click', () => {
+        editingDocId = doc.id;
+        $('docTitleInp').value = doc.title || '';
+        $('docDoctorInp').value = doc.doctor_or_lab || '';
+        $('docDateInp').value = doc.doc_date || '';
+        $('docNotesInp').value = doc.notes || '';
+        $('docCatSel').value = doc.category || 'report';
+        $('docImpChk').checked = !!doc.is_important;
+        const rawList = Array.isArray(doc.file_urls) ? doc.file_urls : [];
+        const dispList = Array.isArray(doc.resolved_urls) ? doc.resolved_urls : rawList;
+        stagedImages = rawList.map((r, i) => ({ raw: r, displayUrl: dispList[i] || r, isNew: false }));
+        renderPreviewStrip();
+        $('cancelEditBtn').classList.remove('hidden');
+        $('formHeading').textContent = lang === 'fr' ? '✏️ Modifier le document' : '✏️ تعديل بيانات الوثيقة';
+        $('saveDocBtn').textContent = lang === 'fr' ? '💾 Enregistrer les modifications' : '💾 حفظ التعديلات';
+        $('addDocPanel').classList.remove('hidden');
+        $('addDocPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'tap-btn rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-700 ms-auto';
+      delBtn.textContent = lang === 'fr' ? '🗑️ Supprimer' : '🗑️ حذف';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm(lang === 'fr' ? 'Supprimer ce document définitivement ?' : 'هل تريد حذف هذه الوثيقة نهائياً من الأرشيف؟')) return;
+        if (cloudMode && currentUser && S.client) {
+          const storagePaths = (doc.file_urls || [])
+            .filter((u) => typeof u === 'string' && u.startsWith('storage:verification-docs/'))
+            .map((u) => u.slice('storage:verification-docs/'.length));
+          if (storagePaths.length) {
+            try { await S.client.storage.from('verification-docs').remove(storagePaths); } catch (_) {}
+          }
+          await S.client.from('patient_documents').delete().eq('id', doc.id);
+        } else {
+          const cur = loadLocalDocs().filter((x) => x.id !== doc.id);
+          saveLocalDocs(cur);
+        }
+        toast(lang === 'fr' ? '✓ Document supprimé' : '✓ تم حذف الوثيقة');
+        await loadDocuments();
+      });
+
+      actRow.append(viewBtn, pinBtn, editBtn, delBtn);
+      card.appendChild(actRow);
+      list.appendChild(card);
+    });
+  }
+
+  $('catFilters').addEventListener('click', (e) => {
+    const btn = e.target.closest('.cat-btn');
+    if (!btn) return;
+    activeCategory = btn.dataset.cat || 'all';
+    document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('cat-chip-active'));
+    btn.classList.add('cat-chip-active');
+    renderDocs();
+  });
+
+  $('searchInp').addEventListener('input', () => renderDocs());
+  $('langBtn').addEventListener('click', () => {
+    lang = lang === 'ar' ? 'fr' : 'ar';
+    localStorage.setItem('cg_lang', lang);
+    applyLang();
+  });
+
+  (async function init() {
+    $('docDateInp').value = new Date().toISOString().slice(0, 10);
+    if (S && S.client) {
+      try {
+        const { data: { user } } = await S.client.auth.getUser();
+        currentUser = user || null;
+        if (currentUser) {
+          const { data: sp } = await S.client.from('senior_profiles').select('id').eq('user_id', currentUser.id).maybeSingle();
+          if (sp && sp.id) seniorProfileId = sp.id;
+        }
+      } catch (_) {}
+    }
+    if (!currentUser) {
+      $('guestBanner').classList.remove('hidden');
+    }
+    applyLang();
+    await loadDocuments();
+  })();
+})();
+</script>
+</body>
+</html>
