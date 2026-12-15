@@ -1183,6 +1183,19 @@ function attachVoiceRecorder(btn, onRecorded) {
 
   let annRealtimeStarted = false;
 
+  function parseAdImages(raw) {
+    if (!raw) return [];
+    const str = String(raw).trim();
+    if (!str) return [];
+    if (str.startsWith('[')) {
+      try {
+        const arr = JSON.parse(str);
+        if (Array.isArray(arr)) return arr.map((x) => String(x || '').trim()).filter(Boolean);
+      } catch (_) {}
+    }
+    return [str];
+  }
+
   function renderInlineAdSlider(ads, uid) {
     if (!ads || !ads.length) return;
     const host = document.querySelector('main');
@@ -1197,66 +1210,90 @@ function attachVoiceRecorder(btn, onRecorded) {
     const isFr = getLang() === 'fr';
     const wrap = document.createElement('section');
     wrap.id = 'cgAdSliderWrap';
-    wrap.className = 'rounded-2xl border border-[#B6D8F2] bg-gradient-to-l from-[#E8F4FD] via-white to-[#F2F8FF] p-3 shadow-sm space-y-2';
+    wrap.className = 'space-y-2';
 
-    const cardRow = document.createElement('div');
-    cardRow.className = 'flex items-center gap-3';
+    const card = document.createElement('div');
+    card.className = 'relative overflow-hidden rounded-[24px] border-2 border-[#D49B2A] bg-gradient-to-br from-[#FFFDF8] via-white to-[#FFF1F3] shadow-md cursor-pointer';
 
-    const thumb = document.createElement('img');
-    thumb.className = 'hidden h-16 w-16 shrink-0 rounded-xl border border-[#CFE3F5] bg-white object-cover';
-    thumb.alt = 'Ad';
+    // Top row: Crimson-gold ribbon on start + counter
+    const topStrip = document.createElement('div');
+    topStrip.className = 'flex items-center justify-between gap-2';
+
+    const ribbon = document.createElement('div');
+    ribbon.className = 'inline-flex items-center gap-1.5 rounded-bl-2xl border-b-2 border-l-2 border-[#FBBF24] bg-gradient-to-l from-[#991B1B] via-[#DC2626] to-[#B91C1C] px-4 py-1 text-xs font-black text-white shadow';
+    ribbon.textContent = isFr ? '📢 Annonce' : '📢 إعلان';
+
+    const counter = document.createElement('span');
+    counter.className = 'px-3 text-[11px] font-black text-[#991B1B]';
+    topStrip.append(ribbon, counter);
+
+    // Body row: Text + Megaphone illustration
+    const bodyRow = document.createElement('div');
+    bodyRow.className = 'flex items-center justify-between gap-2 px-3.5 pt-2 pb-1.5';
 
     const txtCol = document.createElement('div');
-    txtCol.className = 'min-w-0 flex-1 space-y-0.5';
-
-    const topMeta = document.createElement('div');
-    topMeta.className = 'flex items-center justify-between gap-2';
-    const tag = document.createElement('span');
-    tag.className = 'inline-flex items-center gap-1 rounded-full bg-[#0A4D68] px-2 py-0.5 text-[10px] font-black text-white';
-    tag.textContent = isFr ? '📢 Annonce' : '📢 إعلان';
-    const counter = document.createElement('span');
-    counter.className = 'text-[10px] font-black text-[#4A657A]';
-    topMeta.append(tag, counter);
-
+    txtCol.className = 'min-w-0 flex-1 space-y-1';
     const ttl = document.createElement('p');
-    ttl.className = 'text-xs sm:text-sm font-black text-[#0B2538] truncate';
+    ttl.className = 'text-sm sm:text-base font-black text-[#0B2538] leading-snug truncate';
     const msg = document.createElement('p');
-    msg.className = 'text-[11px] font-bold text-[#4A657A] line-clamp-2 leading-snug';
-    txtCol.append(topMeta, ttl, msg);
+    msg.className = 'text-xs font-bold text-[#1E3A5F] leading-relaxed line-clamp-2';
+    txtCol.append(ttl, msg);
 
-    const actCol = document.createElement('div');
-    actCol.className = 'flex flex-col items-end gap-1.5 shrink-0';
+    const megaSvg = document.createElement('div');
+    megaSvg.className = 'shrink-0 opacity-90';
+    megaSvg.setAttribute('aria-hidden', 'true');
+    megaSvg.innerHTML = '<svg class="h-14 w-14 sm:h-16 sm:w-16" viewBox="0 0 64 64" fill="none"><path d="M14 26L44 14V44L14 34V26Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/><path d="M44 14C48 14 50 20 50 29C50 38 48 44 44 44V14Z" fill="#DC2626"/><path d="M14 25H10C8 25 7 27 7 30C7 33 8 35 10 35H14V25Z" fill="#DC2626"/><path d="M18 35L22 48H16L13 35" fill="#B91C1C"/><path d="M53 20L59 16M54 29H61M53 38L59 42" stroke="#EF4444" stroke-width="3" stroke-linecap="round"/></svg>';
+
+    bodyRow.append(txtCol, megaSvg);
+
+    // Bottom buttons row inside card: تواصل + التفاصيل + pulse icon
+    const actBar = document.createElement('div');
+    actBar.className = 'flex items-center justify-between gap-2 px-3.5 pb-3 pt-1';
+
+    const btnsGroup = document.createElement('div');
+    btnsGroup.className = 'flex flex-wrap items-center gap-2';
 
     const cta = document.createElement('a');
     cta.target = '_blank';
     cta.rel = 'noopener noreferrer';
-    cta.className = 'hidden rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-black text-white shadow-sm whitespace-nowrap';
+    cta.className = 'hidden tap-btn inline-flex items-center gap-1 rounded-full border-2 border-[#FBBF24] bg-gradient-to-b from-[#EF4444] via-[#DC2626] to-[#991B1B] px-4 py-1.5 text-xs font-black text-white shadow-md whitespace-nowrap';
     cta.textContent = isFr ? '🔗 Ouvrir' : '🔗 تواصل';
 
     const detBtn = document.createElement('button');
     detBtn.type = 'button';
-    detBtn.className = 'rounded-xl border border-[#B6D8F2] bg-white px-2.5 py-1 text-[10px] font-black text-[#0A4D68] whitespace-nowrap';
+    detBtn.className = 'tap-btn inline-flex items-center gap-1 rounded-full border-2 border-[#D49B2A] bg-gradient-to-b from-white to-[#F1F5F9] px-3.5 py-1.5 text-xs font-black text-[#0A4D68] shadow-sm whitespace-nowrap';
     detBtn.textContent = isFr ? '👁️ Détails' : '👁️ التفاصيل';
 
-    actCol.append(cta, detBtn);
-    cardRow.classList.add('cursor-pointer');
-    cardRow.append(thumb, txtCol, actCol);
+    btnsGroup.append(cta, detBtn);
 
+    const heartPulse = document.createElement('span');
+    heartPulse.className = 'text-base leading-none select-none';
+    heartPulse.textContent = '💓';
+
+    actBar.append(btnsGroup, heartPulse);
+
+    // Bottom red-gold accent line
+    const bottomWave = document.createElement('div');
+    bottomWave.className = 'h-1.5 w-full bg-gradient-to-l from-[#991B1B] via-[#DC2626] to-[#D49B2A]';
+
+    card.append(topStrip, bodyRow, actBar, bottomWave);
+
+    // External bottom navigation row (circular arrows + red active dot)
     const navRow = document.createElement('div');
-    navRow.className = 'flex items-center justify-between gap-2 pt-0.5';
+    navRow.className = 'flex items-center justify-between px-1';
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
-    prevBtn.className = 'rounded-lg border border-[#CFE3F5] bg-white px-2 py-0.5 text-xs font-black text-[#0A4D68]';
+    prevBtn.className = 'tap-btn flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-sm font-black text-[#0B2538] shadow';
     prevBtn.textContent = '›';
     const dotsWrap = document.createElement('div');
     dotsWrap.className = 'flex items-center justify-center gap-1.5';
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
-    nextBtn.className = 'rounded-lg border border-[#CFE3F5] bg-white px-2 py-0.5 text-xs font-black text-[#0A4D68]';
+    nextBtn.className = 'tap-btn flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-sm font-black text-[#0B2538] shadow';
     nextBtn.textContent = '‹';
     navRow.append(prevBtn, dotsWrap, nextBtn);
 
-    wrap.append(cardRow);
+    wrap.append(card);
     if (ads.length > 1) wrap.append(navRow);
 
     host.insertBefore(wrap, host.firstChild);
@@ -1270,13 +1307,13 @@ function attachVoiceRecorder(btn, onRecorded) {
       const modal = document.createElement('div');
       modal.id = 'cgAnnModal';
       modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4';
-      const card = document.createElement('div');
-      card.className = 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] border-2 border-[#38BDF8] bg-slate-900 p-5 sm:p-6 shadow-2xl space-y-4 text-center text-white';
+      const mCard = document.createElement('div');
+      mCard.className = 'w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[28px] border-2 border-[#D49B2A] bg-slate-900 p-5 sm:p-6 shadow-2xl space-y-4 text-center text-white';
 
       const topBar = document.createElement('div');
       topBar.className = 'flex items-center justify-between gap-2';
       const badge = document.createElement('span');
-      badge.className = 'inline-block rounded-full bg-sky-400 px-3.5 py-1 text-xs font-black text-slate-950';
+      badge.className = 'inline-block rounded-full bg-gradient-to-l from-[#991B1B] to-[#DC2626] border border-[#FBBF24] px-3.5 py-1 text-xs font-black text-white';
       badge.textContent = isFr ? '📢 Annonce SoinsDar' : '📢 إعلان من إدارة SoinsDar';
       const clsTop = document.createElement('button');
       clsTop.type = 'button';
@@ -1289,31 +1326,37 @@ function attachVoiceRecorder(btn, onRecorded) {
       mTtl.className = 'text-xl sm:text-2xl font-black text-white leading-snug';
       mTtl.textContent = ann.title || '';
 
-      card.append(topBar, mTtl);
-      if (ann.image_url) {
-        const mImg = document.createElement('img');
-        mImg.src = ann.image_url;
-        mImg.alt = ann.title || 'Ad';
-        mImg.className = 'w-full max-h-[45vh] rounded-2xl object-contain bg-[#F2F8FF] border border-[#CFE3F5] mx-auto';
-        card.appendChild(mImg);
+      mCard.append(topBar, mTtl);
+      const mImgs = parseAdImages(ann.image_url);
+      if (mImgs.length) {
+        const gal = document.createElement('div');
+        gal.className = 'space-y-2.5';
+        mImgs.forEach((srcUrl) => {
+          const mImg = document.createElement('img');
+          mImg.src = srcUrl;
+          mImg.alt = ann.title || 'Ad';
+          mImg.className = 'w-full max-h-[44vh] rounded-2xl object-contain bg-[#F2F8FF] border border-[#CFE3F5] mx-auto';
+          gal.appendChild(mImg);
+        });
+        mCard.appendChild(gal);
       }
       const mBody = document.createElement('p');
       mBody.dir = 'auto';
       mBody.className = 'rounded-2xl border border-slate-700 bg-slate-800 p-4 text-sm sm:text-base font-extrabold text-white leading-relaxed whitespace-pre-line text-start';
       mBody.textContent = ann.message || '';
-      card.appendChild(mBody);
+      mCard.appendChild(mBody);
 
       if (ann.link_url) {
         const mCta = document.createElement('a');
         mCta.href = ann.link_url;
         mCta.target = '_blank';
         mCta.rel = 'noopener noreferrer';
-        mCta.className = 'tap-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3 text-base font-black text-slate-950 shadow-md';
+        mCta.className = 'tap-btn inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#FBBF24] bg-gradient-to-b from-[#EF4444] to-[#991B1B] px-5 py-3 text-base font-black text-white shadow-md';
         mCta.textContent = isFr ? '🔗 Ouvrir le lien / Contacter' : '🔗 فتح الرابط / التواصل الآن';
         mCta.addEventListener('click', () => {
           try { sbClient.rpc('increment_ann_click', { p_id: ann.id }).then(() => {}).catch(() => {}); } catch (_) {}
         });
-        card.appendChild(mCta);
+        mCard.appendChild(mCta);
       }
 
       const mTm = document.createElement('p');
@@ -1322,12 +1365,12 @@ function attachVoiceRecorder(btn, onRecorded) {
 
       const okBtn = document.createElement('button');
       okBtn.type = 'button';
-      okBtn.className = 'tap-btn w-full rounded-2xl bg-[#0A4D68] px-4 py-3 text-sm font-black text-white shadow';
+      okBtn.className = 'tap-btn w-full rounded-full bg-[#0A4D68] px-4 py-3 text-sm font-black text-white shadow';
       okBtn.textContent = isFr ? '✓ Fermer' : '✓ إغلاق';
       okBtn.addEventListener('click', () => modal.remove());
 
-      card.append(mTm, okBtn);
-      modal.appendChild(card);
+      mCard.append(mTm, okBtn);
+      modal.appendChild(mCard);
       modal.addEventListener('click', (ev) => {
         if (ev.target === modal) modal.remove();
       });
@@ -1344,7 +1387,7 @@ function attachVoiceRecorder(btn, onRecorded) {
       e.stopPropagation();
       openSliderAdModal(currentAnn);
     });
-    cardRow.addEventListener('click', () => openSliderAdModal(currentAnn));
+    card.addEventListener('click', () => openSliderAdModal(currentAnn));
 
     function showSlide(idx) {
       cur = ((idx % ads.length) + ads.length) % ads.length;
@@ -1360,11 +1403,11 @@ function attachVoiceRecorder(btn, onRecorded) {
       msg.textContent = currentAnn.message || '';
       counter.textContent = ads.length > 1 ? `${cur + 1}/${ads.length}` : '';
 
-      if (currentAnn.image_url) {
-        thumb.src = currentAnn.image_url;
-        thumb.classList.remove('hidden');
+      const slideImgs = parseAdImages(currentAnn.image_url);
+      if (slideImgs.length) {
+        detBtn.textContent = isFr ? `🖼️ Détails (${slideImgs.length})` : `🖼️ التفاصيل (${slideImgs.length})`;
       } else {
-        thumb.classList.add('hidden');
+        detBtn.textContent = isFr ? '👁️ التفاصيل' : '👁️ التفاصيل';
       }
 
       if (currentAnn.link_url) {
@@ -1380,7 +1423,7 @@ function attachVoiceRecorder(btn, onRecorded) {
           const d = document.createElement('button');
           d.type = 'button';
           d.setAttribute('aria-label', String(di + 1));
-          d.className = di === cur ? 'h-2 w-4 rounded-full bg-[#0A4D68] transition-all' : 'h-2 w-2 rounded-full bg-[#B6D8F2] transition-all';
+          d.className = di === cur ? 'h-2.5 w-6 rounded-full bg-[#DC2626] transition-all' : 'h-2.5 w-2.5 rounded-full bg-slate-300 transition-all';
           d.addEventListener('click', () => showSlide(di));
           dotsWrap.appendChild(d);
         });
@@ -1517,12 +1560,15 @@ function attachVoiceRecorder(btn, onRecorded) {
         ttl.className = isPriv ? 'text-xl font-black text-white leading-snug' : 'text-3xl font-black text-white leading-snug';
         ttl.textContent = ann.title || '';
         card.append(iconWrap, badge, ttl);
-        if (ann.image_url) {
-          const img = document.createElement('img');
-          img.src = ann.image_url;
-          img.alt = ann.title || 'Ad';
-          img.className = isPriv ? 'w-full max-h-48 rounded-2xl object-cover border border-amber-400' : 'w-full max-h-[45vh] rounded-2xl object-contain bg-[#F2F8FF] border border-[#CFE3F5] mx-auto';
-          card.appendChild(img);
+        const annImgs = parseAdImages(ann.image_url);
+        if (annImgs.length) {
+          annImgs.forEach((srcUrl) => {
+            const img = document.createElement('img');
+            img.src = srcUrl;
+            img.alt = ann.title || 'Ad';
+            img.className = isPriv ? 'w-full max-h-48 rounded-2xl object-cover border border-amber-400' : 'w-full max-h-[45vh] rounded-2xl object-contain bg-[#F2F8FF] border border-[#CFE3F5] mx-auto';
+            card.appendChild(img);
+          });
         }
         const body = document.createElement('p');
         body.dir = 'auto';

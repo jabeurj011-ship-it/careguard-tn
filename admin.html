@@ -382,7 +382,7 @@
   </div>
 </footer>
 
-<script src="./shared.js?v=316"></script>
+<script src="./shared.js?v=318"></script>
 <script>
 /* SoinsDar — Admin Commercial Ads & Announcements Manager */
 (function () {
@@ -420,31 +420,81 @@
       imgInp.setAttribute('aria-label', 'رابط صورة الإعلان');
       imgInp.placeholder = '🖼️ رابط صورة البانر (اختياري) أو ارفع صورة بالأسفل...';
       imgInp.className = 'w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold';
-      let uploadedAdImg = '';
+      const parseAdImgs = (raw) => {
+        if (!raw) return [];
+        const str = String(raw).trim();
+        if (!str) return [];
+        if (str.startsWith('[')) {
+          try {
+            const arr = JSON.parse(str);
+            if (Array.isArray(arr)) return arr.map((x) => String(x || '').trim()).filter(Boolean);
+          } catch (_) {}
+        }
+        return [str];
+      };
+      let uploadedAdImgs = [];
+      const imgStrip = document.createElement('div');
+      imgStrip.className = 'hidden flex flex-wrap gap-2 pt-1';
+      const renderImgStrip = () => {
+        imgStrip.replaceChildren();
+        if (!uploadedAdImgs.length) {
+          imgStrip.classList.add('hidden');
+          return;
+        }
+        imgStrip.classList.remove('hidden');
+        uploadedAdImgs.forEach((srcUrl, idx) => {
+          const boxI = document.createElement('div');
+          boxI.className = 'relative h-14 w-14 rounded-xl overflow-hidden border border-[#B6D8F2] bg-white';
+          const imEl = document.createElement('img');
+          imEl.src = srcUrl;
+          imEl.className = 'h-full w-full object-cover';
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-rose-600 text-[10px] font-black text-white leading-none';
+          rm.textContent = '✕';
+          rm.addEventListener('click', () => {
+            uploadedAdImgs.splice(idx, 1);
+            renderImgStrip();
+          });
+          boxI.append(imEl, rm);
+          imgStrip.appendChild(boxI);
+        });
+      };
+      const getImagesPayload = () => {
+        const urlList = imgInp.value.split(/[\n,]+/).map((u) => u.trim()).filter(Boolean);
+        const all = uploadedAdImgs.concat(urlList).slice(0, 6);
+        if (!all.length) return null;
+        return all.length === 1 ? all[0] : JSON.stringify(all);
+      };
       const imgFile = document.createElement('input');
       imgFile.type = 'file';
       imgFile.accept = 'image/*';
-      imgFile.setAttribute('aria-label', 'رفع صورة البانر');
+      imgFile.multiple = true;
+      imgFile.setAttribute('aria-label', 'رفع صور الإعلان (تظهر عند الضغط للتفاصيل)');
       imgFile.className = 'w-full text-[11px] font-bold text-[#4A657A]';
       imgFile.addEventListener('change', (ev) => {
-        const f = ev.target.files && ev.target.files[0];
-        if (!f) return;
-        const rd = new FileReader();
-        rd.onload = () => {
-          const im = new Image();
-          im.onload = () => {
-            const cv = document.createElement('canvas');
-            const maxW = 720;
-            const sc = im.width > maxW ? (maxW / im.width) : 1;
-            cv.width = Math.round(im.width * sc);
-            cv.height = Math.round(im.height * sc);
-            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-            uploadedAdImg = cv.toDataURL('image/jpeg', 0.72);
-            showMsg('✓ تم تجهيز صورة البانر');
+        const files = Array.from(ev.target.files || []);
+        if (!files.length) return;
+        files.slice(0, 6 - uploadedAdImgs.length).forEach((f) => {
+          const rd = new FileReader();
+          rd.onload = () => {
+            const im = new Image();
+            im.onload = () => {
+              const cv = document.createElement('canvas');
+              const maxW = 720;
+              const sc = im.width > maxW ? (maxW / im.width) : 1;
+              cv.width = Math.round(im.width * sc);
+              cv.height = Math.round(im.height * sc);
+              cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+              uploadedAdImgs.push(cv.toDataURL('image/jpeg', 0.72));
+              renderImgStrip();
+              showMsg(`✓ تم تجهيز ${uploadedAdImgs.length} صورة (تظهر عند الضغط على الإعلان)`);
+            };
+            im.src = rd.result;
           };
-          im.src = rd.result;
-        };
-        rd.readAsDataURL(f);
+          rd.readAsDataURL(f);
+        });
+        imgFile.value = '';
       });
       const linkInp = document.createElement('input');
       linkInp.type = 'url';
@@ -478,12 +528,15 @@
         ttl.className = 'text-3xl font-black text-white leading-snug';
         ttl.textContent = annObj.title || '(بدون عنوان)';
         card.append(badge, ttl);
-        if (annObj.image_url) {
-          const img = document.createElement('img');
-          img.src = annObj.image_url;
-          img.alt = annObj.title || 'Preview';
-          img.className = 'w-full max-h-[44vh] rounded-2xl object-contain bg-slate-800 border border-slate-700 mx-auto';
-          card.appendChild(img);
+        const prevImgs = parseAdImgs(annObj.image_url);
+        if (prevImgs.length) {
+          prevImgs.forEach((srcUrl) => {
+            const img = document.createElement('img');
+            img.src = srcUrl;
+            img.alt = annObj.title || 'Preview';
+            img.className = 'w-full max-h-[44vh] rounded-2xl object-contain bg-slate-800 border border-slate-700 mx-auto';
+            card.appendChild(img);
+          });
         }
         const bdy = document.createElement('p');
         bdy.dir = 'auto';
@@ -519,7 +572,7 @@
         openAnnPreview({
           title: tInp.value.trim(),
           message: bInp.value.trim(),
-          image_url: uploadedAdImg || imgInp.value.trim() || null,
+          image_url: getImagesPayload(),
           link_url: linkInp.value.trim() || null
         });
       });
@@ -536,7 +589,7 @@
       cancelEditBtn.addEventListener('click', () => {
         editingAnnId = null;
         tInp.value = ''; bInp.value = ''; imgInp.value = ''; linkInp.value = ''; expInp.value = '';
-        uploadedAdImg = ''; permChk.checked = false;
+        uploadedAdImgs = []; renderImgStrip(); permChk.checked = false;
         pubBtn.textContent = '📢 نشر الإعلان العائم الآن';
         cancelEditBtn.classList.add('hidden');
       });
@@ -564,7 +617,7 @@
             message,
             target_role: roleSel.value,
             target_region: regSel.value,
-            image_url: uploadedAdImg || imgInp.value.trim() || null,
+            image_url: getImagesPayload(),
             link_url: linkInp.value.trim() || null,
             expires_at: expIso,
             is_permanent: !!permChk.checked,
@@ -594,7 +647,7 @@
         }
       });
       btnRow.append(prevBtn, pubBtn, cancelEditBtn);
-      form.append(fh, tInp, roleSel, regSel, bInp, imgInp, imgFile, linkInp, expInp, permLbl, btnRow, pubSt);
+      form.append(fh, tInp, roleSel, regSel, bInp, imgInp, imgFile, imgStrip, linkInp, expInp, permLbl, btnRow, pubSt);
       box.appendChild(form);
 
       if (!dataState.announcements.length) {
@@ -641,8 +694,10 @@
           bInp.value = ann.message || '';
           roleSel.value = ann.target_role || 'all';
           regSel.value = ann.target_region || 'all';
-          uploadedAdImg = (ann.image_url && ann.image_url.startsWith('data:')) ? ann.image_url : '';
-          imgInp.value = (ann.image_url && !ann.image_url.startsWith('data:')) ? ann.image_url : '';
+          const edImgs = parseAdImgs(ann.image_url);
+          uploadedAdImgs = edImgs.filter((u) => u.startsWith('data:'));
+          imgInp.value = edImgs.filter((u) => !u.startsWith('data:')).join(', ');
+          renderImgStrip();
           linkInp.value = ann.link_url || '';
           permChk.checked = !!ann.is_permanent;
           if (ann.expires_at) {
