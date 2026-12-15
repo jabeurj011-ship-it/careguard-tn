@@ -20,6 +20,13 @@
 <body class="min-h-screen flex flex-col">
 
 <header class="sticky top-0 z-30 border-b border-[#CFE3F5] bg-white/95 backdrop-blur">
+  <div id="coverVisitBar" class="hidden border-b border-[#CFE3F5] bg-[#EAF4FF]/95">
+    <div class="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-1.5 text-[11px] font-black text-[#0A4D68]">
+      <span id="cvTotal">👁️ الزيارات: 0</span>
+      <span id="cvDevices" class="text-emerald-700">📱 الهواتف: 0</span>
+      <span id="cvToday" class="rounded-full bg-white px-2.5 py-0.5 text-[#0A4D68] border border-[#CFE3F5]">اليوم: 0</span>
+    </div>
+  </div>
   <div class="mx-auto flex max-w-md items-center justify-between px-4 py-2.5">
     <div class="flex items-center gap-2.5">
       <img src="./emblem-soinsdar.png" alt="SoinsDar" class="h-9 w-9 rounded-xl border border-[#CFE3F5] bg-[#F2F8FF] object-contain p-0.5 shadow-sm" onerror="this.style.display='none'" />
@@ -33,11 +40,6 @@
 </header>
 
 <main class="mx-auto w-full max-w-md flex-1 space-y-4 px-4 py-4">
-  <div id="coverVisitBar" class="hidden flex items-center justify-between gap-2 rounded-2xl border border-[#CFE3F5] bg-white/95 px-3.5 py-2 text-[11px] font-black text-[#0A4D68] shadow-sm">
-    <span id="cvTotal">👁️ الزيارات: 0</span>
-    <span id="cvDevices" class="text-emerald-700">📱 الهواتف: 0</span>
-    <span id="cvToday" class="rounded-full bg-[#EAF4FF] px-2.5 py-0.5 text-[#0A4D68]">اليوم: 0</span>
-  </div>
   <div class="overflow-hidden rounded-2xl border border-[#CFE3F5] bg-white shadow-sm">
     <img src="./banner-soinsdar.png" alt="SoinsDar — فضاء شامل للرعاية الصحية المنزلية" class="block w-full h-auto object-cover" fetchpriority="high" />
   </div>
