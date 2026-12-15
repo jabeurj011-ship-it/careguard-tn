@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="./shared.js?v=322"></script>
   <style>
     body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; background: #F0F6FB; color: #0B2538; }
@@ -148,6 +149,12 @@
       <button type="button" data-cat="imaging" class="cat-btn tap-btn rounded-full border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">🩻 أشعة</button>
       <button type="button" data-cat="other" class="cat-btn tap-btn rounded-full border border-[#C2DBF0] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68]">📄 أخرى</button>
     </div>
+    <div class="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6F0FA]">
+      <button id="exportPdfBtn" type="button" class="tap-btn w-full sm:w-auto flex items-center justify-center gap-2 rounded-2xl border-2 border-[#0A4D68] bg-[#EAF4FF] px-4 py-2 text-xs font-black text-[#0A4D68] shadow-sm">
+        <span>📄</span>
+        <span id="exportPdfLbl">تنزيل القسم الحالي في ملف PDF واحد للطباعة</span>
+      </button>
+    </div>
   </section>
 
   <!-- Documents List -->
@@ -211,7 +218,8 @@
   };
 
   function localKey() {
-    return 'cg_patient_archive_' + (currentUser ? currentUser.id : 'guest');
+    const scope = paramSeniorId || seniorProfileId || (currentUser ? currentUser.id : 'guest');
+    return 'cg_patient_archive_' + scope;
   }
 
   function loadLocalDocs() {
@@ -405,7 +413,13 @@
     if (currentUser && S.client) {
       try {
         let qDocs = S.client.from('patient_documents').select('*');
-        if (paramSeniorId) qDocs = qDocs.eq('senior_id', paramSeniorId);
+        if (paramSeniorId) {
+          qDocs = qDocs.eq('senior_id', paramSeniorId);
+        } else if (seniorProfileId) {
+          qDocs = qDocs.or(`senior_id.eq.${seniorProfileId},owner_user_id.eq.${currentUser.id}`);
+        } else {
+          qDocs = qDocs.eq('owner_user_id', currentUser.id);
+        }
         const { data, error } = await qDocs
           .order('is_important', { ascending: false })
           .order('doc_date', { ascending: false, nullsFirst: false })
@@ -550,6 +564,128 @@
   $('vwZoomOutBtn').addEventListener('click', () => { vwZoom = Math.max(1, +(vwZoom - 0.5).toFixed(1)); updateViewerFrame(); });
   $('vwRotateBtn').addEventListener('click', () => { vwRot = (vwRot + 90) % 360; updateViewerFrame(); });
 
+  async function urlToJpegDataUrl(src) {
+    if (!src) return null;
+    if (String(src).startsWith('data:image/')) return src;
+    try {
+      const resp = await fetch(src);
+      const blob = await resp.blob();
+      return await new Promise((resolve) => {
+        const rd = new FileReader();
+        rd.onload = () => resolve(rd.result);
+        rd.onerror = () => resolve(null);
+        rd.readAsDataURL(blob);
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function makePdfHeaderDataUrl(title, sub, pageText) {
+    const cv = document.createElement('canvas');
+    cv.width = 1200;
+    cv.height = 110;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#EAF4FF';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#0A4D68';
+    ctx.fillRect(0, cv.height - 4, cv.width, 4);
+    ctx.direction = lang === 'fr' ? 'ltr' : 'rtl';
+    ctx.textAlign = lang === 'fr' ? 'left' : 'right';
+    const xPos = lang === 'fr' ? 24 : cv.width - 24;
+    ctx.fillStyle = '#0A4D68';
+    ctx.font = 'bold 30px Cairo, sans-serif';
+    ctx.fillText(String(title || '').slice(0, 65), xPos, 44);
+    ctx.fillStyle = '#334E68';
+    ctx.font = 'bold 21px Cairo, sans-serif';
+    ctx.fillText(String(sub || '').slice(0, 85), xPos, 84);
+    ctx.textAlign = lang === 'fr' ? 'right' : 'left';
+    ctx.fillStyle = '#8E0A16';
+    ctx.font = 'bold 22px Cairo, sans-serif';
+    ctx.fillText(pageText, lang === 'fr' ? cv.width - 24 : 24, 44);
+    return cv.toDataURL('image/png');
+  }
+
+  async function exportDocsToPdf(docsList, label) {
+    const items = (docsList || []).filter((d) => {
+      const u = (d.resolved_urls && d.resolved_urls.length) ? d.resolved_urls : (d.file_urls || []);
+      return u.length > 0;
+    });
+    if (!items.length) {
+      toast(lang === 'fr' ? 'Aucun document avec image à exporter' : 'لا توجد صور وثائق لتصديرها في هذا القسم', true);
+      return;
+    }
+    const jspdfNS = window.jspdf;
+    if (!jspdfNS || !jspdfNS.jsPDF) {
+      toast(lang === 'fr' ? 'Bibliothèque PDF en chargement, réessayez' : 'جاري تحميل أداة PDF، أعد المحاولة بعد ثوانٍ', true);
+      return;
+    }
+    const btn = $('exportPdfBtn');
+    if (btn) btn.disabled = true;
+    toast(lang === 'fr' ? '⏳ Création du PDF en cours...' : '⏳ جاري تجميع الوثائق في ملف PDF واحد...');
+
+    try {
+      const pdf = new jspdfNS.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = 210;
+      const pageH = 297;
+      const margin = 10;
+      const maxW = pageW - margin * 2;
+      const headerH = 18;
+      const maxImgH = pageH - margin * 2 - headerH - 4;
+      let totalPages = 0;
+      items.forEach((d) => {
+        const u = (d.resolved_urls && d.resolved_urls.length) ? d.resolved_urls : (d.file_urls || []);
+        totalPages += u.length;
+      });
+      let pageNum = 0;
+      let firstPage = true;
+
+      for (const doc of items) {
+        const urls = (doc.resolved_urls && doc.resolved_urls.length) ? doc.resolved_urls : (doc.file_urls || []);
+        const subLine = [paramSeniorName || '', doc.doctor_or_lab || '', doc.doc_date || ''].filter(Boolean).join(' • ');
+        for (const u of urls) {
+          pageNum++;
+          const dataUrl = await urlToJpegDataUrl(u);
+          if (!dataUrl) continue;
+          if (!firstPage) pdf.addPage();
+          firstPage = false;
+
+          const hdrImg = makePdfHeaderDataUrl(`SOINSDAR • ${doc.title || ''}`, subLine, `${pageNum} / ${totalPages}`);
+          pdf.addImage(hdrImg, 'PNG', margin, margin, maxW, headerH);
+
+          const dims = await new Promise((resolve) => {
+            const im = new Image();
+            im.onload = () => resolve({ w: im.naturalWidth || 800, h: im.naturalHeight || 1000 });
+            im.onerror = () => resolve({ w: 800, h: 1000 });
+            im.src = dataUrl;
+          });
+          const ratio = Math.min(maxW / dims.w, maxImgH / dims.h);
+          const drawW = dims.w * ratio;
+          const drawH = dims.h * ratio;
+          const x = (pageW - drawW) / 2;
+          const y = margin + headerH + 4;
+          const imgFmt = dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+          pdf.addImage(dataUrl, imgFmt, x, y, drawW, drawH);
+        }
+      }
+
+      if (firstPage) {
+        toast(lang === 'fr' ? 'Impossible de charger les images' : 'تعذر تحميل الصور لإنشاء PDF', true);
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const safeName = (label || 'archive').replace(/[^a-zA-Z0-9_-]+/g, '-');
+      pdf.save(`SoinsDar-${safeName}-${dateStr}.pdf`);
+      toast(lang === 'fr' ? `✓ PDF prêt (${pageNum} pages)` : `✓ تم تنزيل ملف PDF جاهز للطباعة (${pageNum} صفحة)`);
+    } catch (e) {
+      toast((lang === 'fr' ? 'Erreur PDF : ' : 'تعذر إنشاء ملف PDF: ') + (e && e.message ? e.message : ''), true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  let lastFilteredDocs = [];
+
   function renderDocs() {
     const q = ($('searchInp').value || '').trim().toLowerCase();
     $('cntAll').textContent = allDocs.length;
@@ -565,6 +701,16 @@
       return true;
     });
 
+    lastFilteredDocs = filtered;
+    const expBtn = $('exportPdfBtn');
+    const expLbl = $('exportPdfLbl');
+    if (expBtn && expLbl) {
+      expBtn.disabled = !filtered.length;
+      expBtn.classList.toggle('opacity-50', !filtered.length);
+      expLbl.textContent = lang === 'fr'
+        ? `Télécharger cette sélection en 1 PDF (${filtered.length})`
+        : `تنزيل القسم الحالي في ملف PDF واحد للطباعة (${filtered.length})`;
+    }
     const list = $('docsList');
     list.replaceChildren();
     if (!filtered.length) {
@@ -719,7 +865,13 @@
         await loadDocuments();
       });
 
-      actRow.append(viewBtn, pinBtn, editBtn, delBtn);
+      const pdfOneBtn = document.createElement('button');
+      pdfOneBtn.type = 'button';
+      pdfOneBtn.className = 'tap-btn rounded-full border border-[#0A4D68]/40 bg-[#EAF4FF] px-3 py-1.5 text-xs font-black text-[#0A4D68]';
+      pdfOneBtn.textContent = '📄 PDF';
+      pdfOneBtn.addEventListener('click', () => exportDocsToPdf([doc], doc.category || 'doc'));
+
+      actRow.append(viewBtn, pdfOneBtn, pinBtn, editBtn, delBtn);
       card.appendChild(actRow);
       list.appendChild(card);
     });
@@ -734,6 +886,7 @@
     renderDocs();
   });
 
+  $('exportPdfBtn').addEventListener('click', () => exportDocsToPdf(lastFilteredDocs, activeCategory || 'all'));
   $('searchInp').addEventListener('input', () => renderDocs());
   $('langBtn').addEventListener('click', () => {
     lang = lang === 'ar' ? 'fr' : 'ar';
@@ -743,6 +896,7 @@
 
   (async function init() {
     $('docDateInp').value = new Date().toISOString().slice(0, 10);
+    let accessDenied = false;
     if (S && S.client) {
       try {
         const { data: { user } } = await S.client.auth.getUser();
@@ -751,12 +905,33 @@
           const { data: sp } = await S.client.from('senior_profiles').select('id').eq('user_id', currentUser.id).maybeSingle();
           if (sp && sp.id) seniorProfileId = sp.id;
         }
+        if (currentUser && paramSeniorId) {
+          const { data: ownSp } = await S.client.from('senior_profiles').select('id').eq('id', paramSeniorId).eq('user_id', currentUser.id).maybeSingle();
+          if (!ownSp) {
+            const { data: lnk } = await S.client
+              .from('senior_care_links')
+              .select('id, can_view_archive')
+              .eq('senior_id', paramSeniorId)
+              .eq('requester_user_id', currentUser.id)
+              .eq('status', 'approved')
+              .maybeSingle();
+            if (!lnk || !lnk.can_view_archive) {
+              accessDenied = true;
+            }
+          }
+        }
       } catch (_) {}
     }
     if (!currentUser) {
       $('guestBanner').classList.remove('hidden');
     }
     applyLang();
+    if (accessDenied || (paramSeniorId && !currentUser)) {
+      $('openAddBtn').classList.add('hidden');
+      $('addDocPanel').classList.add('hidden');
+      $('docsList').innerHTML = `<div class="cg-card border-2 border-rose-300 bg-rose-50 p-6 text-center space-y-2"><div class="text-3xl">🔒</div><p class="text-sm font-black text-rose-900">${lang === 'fr' ? 'Accès refusé : le senior doit autoriser la consultation de son archive médicale.' : 'لا تملك صلاحية الاطلاع على الأرشيف الطبي لهذا المسنّ — يجب أن يوافق المسنّ من حسابه أولاً.'}</p></div>`;
+      return;
+    }
     await loadDocuments();
   })();
 })();

@@ -2637,7 +2637,7 @@
     };
     let { data: famLinks, error } = await S.client
       .from('senior_care_links')
-      .select('id, requester_user_id, requester_name, requester_phone, can_edit_meds, med_delegated_at')
+      .select('id, requester_user_id, requester_name, requester_phone, can_edit_meds, med_delegated_at, can_view_archive')
       .eq('senior_id', seniorId)
       .eq('role_type', 'family')
       .eq('status', 'approved')
@@ -2645,7 +2645,7 @@
     if (error) {
       ({ data: famLinks } = await S.client
         .from('senior_care_links')
-        .select('id, requester_user_id, requester_name, requester_phone')
+        .select('id, requester_user_id, requester_name, requester_phone, can_edit_meds, med_delegated_at')
         .eq('senior_id', seniorId)
         .eq('role_type', 'family')
         .eq('status', 'approved'));
@@ -2711,7 +2711,35 @@
           }
           await loadMedDelegation();
         });
-        card.append(info, btn);
+        const canArch = !!r.can_view_archive;
+        if (canArch) {
+          const ast = document.createElement('p');
+          ast.className = 'text-[11px] font-extrabold text-amber-800';
+          ast.textContent = isFr ? '🗂️ Autorisé à consulter l’archive médicale' : '🗂️ موافَق له بالاطلاع على الأرشيف الطبي';
+          info.appendChild(ast);
+        }
+        const archPermBtn = document.createElement('button');
+        archPermBtn.type = 'button';
+        archPermBtn.className = canArch
+          ? 'shrink-0 rounded-xl border border-amber-400 bg-amber-50 px-3 py-1.5 text-[11px] font-black text-amber-950'
+          : 'shrink-0 rounded-xl border border-[#B6D8F2] bg-[#F2F8FF] px-3 py-1.5 text-[11px] font-black text-[#0A4D68]';
+        archPermBtn.textContent = canArch
+          ? (isFr ? '🔒 Retirer Archive' : '🔒 إيقاف الأرشيف')
+          : (isFr ? '🗂️ Autoriser Archive' : '🗂️ السماح بالأرشيف');
+        archPermBtn.addEventListener('click', async () => {
+          archPermBtn.disabled = true;
+          const { error: aErr } = await S.client.from('senior_care_links').update({ can_view_archive: !canArch }).eq('id', r.id);
+          if (aErr) {
+            alert((isFr ? '⚠️ Exécutez careguard_patient_archive.sql d’abord: ' : '⚠️ يرجى تشغيل ملف careguard_patient_archive.sql أولاً: ') + aErr.message);
+            archPermBtn.disabled = false;
+            return;
+          }
+          await loadMedDelegation();
+        });
+        const btnWrap = document.createElement('div');
+        btnWrap.className = 'flex flex-wrap items-center gap-1.5 shrink-0';
+        btnWrap.append(btn, archPermBtn);
+        card.append(info, btnWrap);
         list.appendChild(card);
       });
     }

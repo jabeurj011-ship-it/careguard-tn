@@ -484,7 +484,7 @@
     const isFr = S.getLang() === 'fr';
     let { data: links, error: lErr } = await S.client
       .from('senior_care_links')
-      .select('id, senior_id, status, can_edit_meds, med_delegated_at, senior_profiles(id, display_name, senior_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, avatar_url, water_count, water_date, show_pill_photos, auto_med_reminders)')
+      .select('id, senior_id, status, can_edit_meds, can_view_archive, med_delegated_at, senior_profiles(id, display_name, senior_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, avatar_url, water_count, water_date, show_pill_photos, auto_med_reminders)')
       .eq('requester_user_id', user.id);
     if (lErr) {
       ({ data: links } = await S.client
@@ -545,6 +545,7 @@
         kind: 'approved',
         sp,
         canEditMeds: !!lk.can_edit_meds,
+        canViewArchive: !!lk.can_view_archive,
         medDelegatedAt: lk.med_delegated_at || null,
         lastChk: chk && chk[0] ? new Date(chk[0].checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (isFr ? 'Aucun' : 'لا يوجد'),
         batPct: bat && bat.length ? bat[bat.length === 1 ? 0 : bat.length - 1].battery_percent + '%' : '--%',
@@ -966,7 +967,7 @@
         box.appendChild(pend);
         return;
       }
-      const { sp, canEditMeds, medDelegatedAt, lastChk, batPct, meds, takenSet, takenTimeMap, water, alerts, resolvedAlerts, appts, medAudit, lastDm } = item;
+      const { sp, canEditMeds, canViewArchive, medDelegatedAt, lastChk, batPct, meds, takenSet, takenTimeMap, water, alerts, resolvedAlerts, appts, medAudit, lastDm } = item;
       totalAlerts += alerts.length;
 
       // Alerts tab items + Persistent Home-Departure Banner
@@ -1123,16 +1124,25 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       emDet.appendChild(emBody);
       card.appendChild(emDet);
 
-      const archBtn = document.createElement('a');
-      archBtn.href = `./archive.html?senior_id=${encodeURIComponent(sp.id)}&senior_name=${encodeURIComponent(sp.display_name || '')}&from=family`;
-      archBtn.className = 'tap-btn flex items-center justify-between gap-2 rounded-2xl border-2 border-[#D49B2A] bg-gradient-to-r from-[#FFFDF7] via-[#FEF7E0] to-[#F2F8FF] px-3.5 py-2.5 text-xs font-black text-[#0A4D68] shadow-sm';
-      const archL = document.createElement('span');
-      archL.textContent = isFr ? '🗂️ Archive Médicale (rapports & ordonnances)' : '🗂️ الأرشيف الطبي للمسنّ (تقارير، تحاليل، وصفات)';
-      const archR = document.createElement('span');
-      archR.className = 'shrink-0 rounded-full bg-[#0A4D68] px-2.5 py-1 text-[11px] font-black text-white';
-      archR.textContent = isFr ? 'Ouvrir →' : 'افتح ←';
-      archBtn.append(archL, archR);
-      card.appendChild(archBtn);
+      if (canViewArchive) {
+        const archBtn = document.createElement('a');
+        archBtn.href = `./archive.html?senior_id=${encodeURIComponent(sp.id)}&senior_name=${encodeURIComponent(sp.display_name || '')}&from=family`;
+        archBtn.className = 'tap-btn flex items-center justify-between gap-2 rounded-2xl border-2 border-[#D49B2A] bg-gradient-to-r from-[#FFFDF7] via-[#FEF7E0] to-[#F2F8FF] px-3.5 py-2.5 text-xs font-black text-[#0A4D68] shadow-sm';
+        const archL = document.createElement('span');
+        archL.textContent = isFr ? '🗂️ Archive Médicale (rapports & ordonnances)' : '🗂️ الأرشيف الطبي للمسنّ (تقارير، تحاليل، وصفات)';
+        const archR = document.createElement('span');
+        archR.className = 'shrink-0 rounded-full bg-[#0A4D68] px-2.5 py-1 text-[11px] font-black text-white';
+        archR.textContent = isFr ? 'Ouvrir →' : 'افتح ←';
+        archBtn.append(archL, archR);
+        card.appendChild(archBtn);
+      } else {
+        const archLock = document.createElement('div');
+        archLock.className = 'rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[11px] font-bold text-slate-600';
+        archLock.textContent = isFr
+          ? '🔒 Archive Médicale : nécessite l’autorisation du senior depuis son espace.'
+          : '🔒 الأرشيف الطبي: يتطلب موافقة المسنّ من حسابه للاطلاع عليه.';
+        card.appendChild(archLock);
+      }
 
       // Collapsible Meds Accordion (always visible for delegate so they can add meds)
       if (meds.length || canEditMeds) {
