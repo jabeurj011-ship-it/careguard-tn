@@ -1074,8 +1074,8 @@
     try {
       const vRes = await S.client.from('app_visits').select('id, device_id, user_id, page, device_type, created_at').order('created_at', { ascending: false }).limit(1000);
       if (vRes && !vRes.error && Array.isArray(vRes.data)) dataState.visits = vRes.data;
-      else dataState.visitsErr = true;
-    } catch (_) { dataState.visitsErr = true; }
+      else { dataState.visitsErr = true; dataState.visitsErrMsg = (vRes && vRes.error && vRes.error.message) || ''; }
+    } catch (e) { dataState.visitsErr = true; dataState.visitsErrMsg = (e && e.message) || ''; }
     if (sRes.error && /is_archived/i.test(sRes.error.message || '')) {
       const sFb = await S.client.from('senior_profiles').select('id, user_id, display_name, registration_number, senior_phone, emergency_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, patient_type, created_at').order('created_at', { ascending: false }).limit(200);
       dataState.seniors = (!sFb.error && sFb.data) || [];
@@ -1322,7 +1322,7 @@
       if (dataState.visitsErr) {
         const errP = document.createElement('p');
         errP.className = 'text-xs font-bold text-amber-800';
-        errP.textContent = '⚠️ لتفعيل عدّاد الزيارات والهواتف، شغّل ملف careguard_app_visits.sql في Supabase SQL Editor.';
+        errP.textContent = '⚠️ لتفعيل عدّاد الزيارات والهواتف، شغّل ملف careguard_app_visits.sql في Supabase SQL Editor.' + (dataState.visitsErrMsg ? (' (' + dataState.visitsErrMsg + ')') : '');
         vCard.appendChild(errP);
       } else {
         const vGrid = document.createElement('div');

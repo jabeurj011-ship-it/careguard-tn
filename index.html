@@ -33,6 +33,11 @@
 </header>
 
 <main class="mx-auto w-full max-w-md flex-1 space-y-4 px-4 py-4">
+  <div id="coverVisitBar" class="hidden flex items-center justify-between gap-2 rounded-2xl border border-[#CFE3F5] bg-white/95 px-3.5 py-2 text-[11px] font-black text-[#0A4D68] shadow-sm">
+    <span id="cvTotal">👁️ الزيارات: 0</span>
+    <span id="cvDevices" class="text-emerald-700">📱 الهواتف: 0</span>
+    <span id="cvToday" class="rounded-full bg-[#EAF4FF] px-2.5 py-0.5 text-[#0A4D68]">اليوم: 0</span>
+  </div>
   <div class="overflow-hidden rounded-2xl border border-[#CFE3F5] bg-white shadow-sm">
     <img src="./banner-soinsdar.png" alt="SoinsDar — فضاء شامل للرعاية الصحية المنزلية" class="block w-full h-auto object-cover" fetchpriority="high" />
   </div>
@@ -368,7 +373,7 @@
   (function trackIndexVisit() {
     if (typeof sbClient === 'undefined' || !sbClient) return;
     try {
-      if (sessionStorage.getItem('cg_v_logged_index.html') === '1') return;
+      const alreadyLogged = sessionStorage.getItem('cg_v_logged_index.html') === '1';
       sessionStorage.setItem('cg_v_logged_index.html', '1');
       let did = localStorage.getItem('cg_vid');
       if (!did) {
@@ -380,15 +385,38 @@
         : /android/i.test(ua) ? 'Android'
         : /iphone|ipad|ipod/i.test(ua) ? 'iOS'
         : 'Desktop';
-      setTimeout(() => {
+      const renderCoverStats = (st) => {
+        if (!st) return;
+        const bar = document.getElementById('coverVisitBar');
+        if (!bar) return;
+        const isFr = (localStorage.getItem('cg_lang') || 'ar') === 'fr';
+        document.getElementById('cvTotal').textContent = (isFr ? '👁️ Visites : ' : '👁️ الزيارات: ') + (st.total_visits || 0);
+        document.getElementById('cvDevices').textContent = (isFr ? '📱 Appareils : ' : '📱 الهواتف: ') + (st.unique_devices || 0);
+        document.getElementById('cvToday').textContent = (isFr ? 'Aujourd’hui : ' : 'اليوم: ') + (st.today_visits || 0);
+        bar.classList.remove('hidden');
+      };
+      try {
+        const cachedSt = localStorage.getItem('cg_public_visit_stats');
+        if (cachedSt) renderCoverStats(JSON.parse(cachedSt));
+      } catch (_) {}
+      setTimeout(async () => {
         try {
-          sbClient.from('app_visits').insert({
-            device_id: did,
-            page: 'index.html',
-            device_type: dtype
-          }).then(() => {}).catch(() => {});
+          if (!alreadyLogged) {
+            await sbClient.from('app_visits').insert({
+              device_id: did,
+              page: 'index.html',
+              device_type: dtype
+            });
+          }
         } catch (_) {}
-      }, 500);
+        try {
+          const { data: st } = await sbClient.rpc('get_app_visit_stats');
+          if (st) {
+            localStorage.setItem('cg_public_visit_stats', JSON.stringify(st));
+            renderCoverStats(st);
+          }
+        } catch (_) {}
+      }, 450);
     } catch (_) {}
   })();
 </script>
