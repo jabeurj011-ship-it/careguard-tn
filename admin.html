@@ -382,7 +382,7 @@
   </div>
 </footer>
 
-<script src="./shared.js?v=322"></script>
+<script src="./shared.js?v=326"></script>
 <script>
 /* SoinsDar — Admin Commercial Ads & Announcements Manager */
 (function () {
@@ -1069,6 +1069,13 @@
       const dsRes = await S.client.from('device_status').select('*').order('updated_at', { ascending: false }).limit(50);
       if (dsRes && !dsRes.error && Array.isArray(dsRes.data)) dataState.deviceStatus = dsRes.data;
     } catch (_) {}
+    dataState.visits = [];
+    dataState.visitsErr = false;
+    try {
+      const vRes = await S.client.from('app_visits').select('id, device_id, user_id, page, device_type, created_at').order('created_at', { ascending: false }).limit(1000);
+      if (vRes && !vRes.error && Array.isArray(vRes.data)) dataState.visits = vRes.data;
+      else dataState.visitsErr = true;
+    } catch (_) { dataState.visitsErr = true; }
     if (sRes.error && /is_archived/i.test(sRes.error.message || '')) {
       const sFb = await S.client.from('senior_profiles').select('id, user_id, display_name, registration_number, senior_phone, emergency_phone, blood_type, allergies, conditions, home_address, home_lat, home_lng, patient_type, created_at').order('created_at', { ascending: false }).limit(200);
       dataState.seniors = (!sFb.error && sFb.data) || [];
@@ -1290,6 +1297,65 @@
       }
       summary.append(sh, pillsRow);
       box.appendChild(summary);
+
+      // Visitor & Unique Phones Counter Card
+      const vCard = document.createElement('div');
+      vCard.className = 'cg-card p-4 space-y-2.5 border-[#B6D8F2] bg-gradient-to-l from-[#F2F8FF] to-white';
+      const vRows = dataState.visits || [];
+      const nowD = new Date();
+      const todayPrefix = nowD.toISOString().slice(0, 10);
+      const weekCut = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const todayRows = vRows.filter((v) => String(v.created_at || '').slice(0, 10) === todayPrefix);
+      const weekRows = vRows.filter((v) => new Date(v.created_at || 0).getTime() >= weekCut);
+      const uniqToday = new Set(todayRows.map((v) => v.device_id)).size;
+      const uniqWeek = new Set(weekRows.map((v) => v.device_id)).size;
+      const uniqAll = new Set(vRows.map((v) => v.device_id)).size;
+
+      const vh = document.createElement('div');
+      vh.className = 'flex items-center justify-between gap-2';
+      const vt = document.createElement('p');
+      vt.className = 'text-sm font-black text-[#0A4D68]';
+      vt.textContent = '📊 زيارات التطبيق والهواتف (مسجّلون + ضيوف)';
+      vh.appendChild(vt);
+      vCard.appendChild(vh);
+
+      if (dataState.visitsErr) {
+        const errP = document.createElement('p');
+        errP.className = 'text-xs font-bold text-amber-800';
+        errP.textContent = '⚠️ لتفعيل عدّاد الزيارات والهواتف، شغّل ملف careguard_app_visits.sql في Supabase SQL Editor.';
+        vCard.appendChild(errP);
+      } else {
+        const vGrid = document.createElement('div');
+        vGrid.className = 'grid grid-cols-3 gap-2 text-center';
+        [
+          ['زيارات اليوم', `${todayRows.length}`, `${uniqToday} هاتف`],
+          ['آخر 7 أيام', `${weekRows.length}`, `${uniqWeek} هاتف`],
+          ['الإجمالي المسجّل', `${vRows.length}`, `${uniqAll} هاتف`]
+        ].forEach(([lbl, val, sub]) => {
+          const cell = document.createElement('div');
+          cell.className = 'rounded-xl border border-[#CFE3F5] bg-white p-2';
+          cell.innerHTML = `<p class="text-[10px] font-black text-[#4A657A]">${lbl}</p><p class="text-lg font-black text-[#0A4D68] leading-tight">${val}</p><p class="text-[10px] font-bold text-emerald-700">${sub}</p>`;
+          vGrid.appendChild(cell);
+        });
+        vCard.appendChild(vGrid);
+
+        const devCounts = {};
+        const pageCounts = {};
+        vRows.forEach((v) => {
+          devCounts[v.device_type || 'Android'] = (devCounts[v.device_type || 'Android'] || 0) + 1;
+          pageCounts[v.page || 'index.html'] = (pageCounts[v.page || 'index.html'] || 0) + 1;
+        });
+        const devIcons = { Android: '📱 أندرويد', iOS: '🍏 آيفون', APK: '📲 APK', Desktop: '💻 حاسوب' };
+        const devTxt = Object.entries(devCounts).map(([k, n]) => `${devIcons[k] || k}: ${n}`).join(' • ');
+        const topPages = Object.entries(pageCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([p, n]) => `${p.replace('.html', '')}: ${n}`).join(' • ');
+        if (devTxt || topPages) {
+          const metaP = document.createElement('p');
+          metaP.className = 'text-[11px] font-bold text-[#4A657A] leading-relaxed';
+          metaP.textContent = [devTxt, topPages ? ('📄 ' + topPages) : ''].filter(Boolean).join('  |  ');
+          vCard.appendChild(metaP);
+        }
+      }
+      box.appendChild(vCard);
 
       const filteredOnline = onlineUsers.filter((u) => {
         const nm = resolveUserDisplayName(u.user_id, u.email);

@@ -364,6 +364,33 @@
     }
   });
 })();
+
+  (function trackIndexVisit() {
+    if (typeof sbClient === 'undefined' || !sbClient) return;
+    try {
+      if (sessionStorage.getItem('cg_v_logged_index.html') === '1') return;
+      sessionStorage.setItem('cg_v_logged_index.html', '1');
+      let did = localStorage.getItem('cg_vid');
+      if (!did) {
+        did = 'v_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+        localStorage.setItem('cg_vid', did);
+      }
+      const ua = navigator.userAgent || '';
+      const dtype = window.Capacitor ? 'APK'
+        : /android/i.test(ua) ? 'Android'
+        : /iphone|ipad|ipod/i.test(ua) ? 'iOS'
+        : 'Desktop';
+      setTimeout(() => {
+        try {
+          sbClient.from('app_visits').insert({
+            device_id: did,
+            page: 'index.html',
+            device_type: dtype
+          }).then(() => {}).catch(() => {});
+        } catch (_) {}
+      }, 500);
+    } catch (_) {}
+  })();
 </script>
 </body>
 </html>

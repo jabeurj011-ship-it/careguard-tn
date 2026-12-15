@@ -1928,6 +1928,42 @@ function attachVoiceRecorder(btn, onRecorded) {
     else run();
   })();
 
+  (function trackAppVisit() {
+    if (!sbClient) return;
+    const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (page === 'admin.html') return;
+    try {
+      const sKey = 'cg_v_logged_' + page;
+      if (sessionStorage.getItem(sKey) === '1') return;
+      sessionStorage.setItem(sKey, '1');
+      let did = localStorage.getItem('cg_vid');
+      if (!did) {
+        did = 'v_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+        localStorage.setItem('cg_vid', did);
+      }
+      const ua = navigator.userAgent || '';
+      const dtype = window.Capacitor ? 'APK'
+        : /android/i.test(ua) ? 'Android'
+        : /iphone|ipad|ipod/i.test(ua) ? 'iOS'
+        : 'Desktop';
+      setTimeout(async () => {
+        try {
+          let uid = null;
+          try {
+            const { data } = await sbClient.auth.getSession();
+            uid = data && data.session && data.session.user ? data.session.user.id : null;
+          } catch (_) {}
+          await sbClient.from('app_visits').insert({
+            device_id: did,
+            user_id: uid,
+            page: page,
+            device_type: dtype
+          });
+        } catch (_) {}
+      }, 600);
+    } catch (_) {}
+  })();
+
   window.CG_SHARED = {
     showToast, onAppResume, enableWakeLock, uploadVerificationPhoto, resolveStorageUrl,
     triggerProviderAlert, enableProviderBackgroundAlerts,
