@@ -472,10 +472,12 @@
       imgFile.multiple = true;
       imgFile.setAttribute('aria-label', 'رفع صور الإعلان (تظهر عند الضغط للتفاصيل)');
       imgFile.className = 'w-full text-[11px] font-bold text-[#4A657A]';
+      imgFile.addEventListener('click', () => { window.__cgFilePickerAt = Date.now(); });
       imgFile.addEventListener('change', (ev) => {
+        window.__cgFilePickerAt = Date.now();
         const files = Array.from(ev.target.files || []);
         if (!files.length) return;
-        files.slice(0, 6 - uploadedAdImgs.length).forEach((f) => {
+        files.slice(0, Math.max(0, 6 - uploadedAdImgs.length)).forEach((f) => {
           const rd = new FileReader();
           rd.onload = () => {
             const im = new Image();
@@ -2135,6 +2137,13 @@
     if (S && typeof S.enableWakeLock === 'function') {
       try { S.enableWakeLock(); } catch (_) {}
     }
+    document.addEventListener('click', (ev) => {
+      const t = ev && ev.target;
+      if (t && t.tagName === 'INPUT' && t.type === 'file') {
+        window.__cgFilePickerAt = Date.now();
+      }
+    }, true);
+    let _lastResumeLoadAt = Date.now();
     if (S && typeof S.onAppResume === 'function') {
       S.onAppResume(() => {
         if (presenceChannel && user) {
@@ -2146,6 +2155,21 @@
             online_at: new Date().toISOString()
           }).catch(() => {});
         }
+        const now = Date.now();
+        const ae = document.activeElement;
+        const admListEl = $('admList');
+        const editingInList = !!(ae && admListEl && admListEl.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
+        if (
+          activeTab === 'announcements' ||
+          (now - (window.__cgFilePickerAt || 0) < 120000) ||
+          $('admAnnPreviewModal') ||
+          $('cgAdDetailsModal') ||
+          editingInList ||
+          (now - _lastResumeLoadAt < 30000)
+        ) {
+          return;
+        }
+        _lastResumeLoadAt = now;
         loadAll().catch(() => {});
       });
     }
