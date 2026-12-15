@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./shared.js?v=318"></script>
+  <script src="./shared.js?v=322"></script>
   <style>
     body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; background: #F0F6FB; color: #0B2538; }
     .font-serif-brand { font-family: 'Fraunces', 'Cairo', serif; }
@@ -192,8 +192,12 @@
   const S = window.SoinsDarShared || {};
   const $ = (id) => document.getElementById(id);
 
+  const qs = new URLSearchParams(location.search);
+  const paramSeniorId = (qs.get('senior_id') || '').trim();
+  const paramSeniorName = (qs.get('senior_name') || '').trim();
+  const fromPage = (qs.get('from') || '').trim();
   let currentUser = null;
-  let seniorProfileId = null;
+  let seniorProfileId = paramSeniorId || null;
   let allDocs = [];
   let activeCategory = 'all';
   let editingDocId = null;
@@ -227,8 +231,13 @@
     document.documentElement.lang = isFr ? 'fr' : 'ar';
     document.documentElement.dir = isFr ? 'ltr' : 'rtl';
     $('langBtn').textContent = isFr ? 'AR' : 'FR';
-    $('backLbl').textContent = isFr ? 'Retour Espace Senior' : 'العودة لفضاء المسنّ';
-    $('pageTitle').textContent = isFr ? 'Archive Médicale' : 'أرشيف المسنّ الطبي';
+    $('backBtn').href = fromPage === 'family' ? './family.html' : './senior.html';
+    $('backLbl').textContent = fromPage === 'family'
+      ? (isFr ? 'Retour Espace Famille' : 'العودة لفضاء العائلة')
+      : (isFr ? 'Retour Espace Senior' : 'العودة لفضاء المسنّ');
+    $('pageTitle').textContent = paramSeniorName
+      ? ((isFr ? 'Archive : ' : 'أرشيف: ') + paramSeniorName)
+      : (isFr ? 'Archive Médicale' : 'أرشيف المسنّ الطبي');
     $('pageSub').textContent = isFr ? 'Rapports, analyses et anciennes ordonnances en sécurité' : 'حفظ آمن للتقارير، التحاليل، والوصفات الطبية القديمة';
     $('openAddBtn').textContent = isFr ? '+ Ajouter un document' : '+ إضافة وثيقة';
     $('camBtnLbl').textContent = isFr ? 'Prendre une photo' : 'تصوير بالكاميرا';
@@ -395,9 +404,9 @@
     $('docsList').innerHTML = '<div class="cg-card p-6 text-center text-sm font-black text-[#4A657A]">⏳ جاري تحميل الأرشيف...</div>';
     if (currentUser && S.client) {
       try {
-        const { data, error } = await S.client
-          .from('patient_documents')
-          .select('*')
+        let qDocs = S.client.from('patient_documents').select('*');
+        if (paramSeniorId) qDocs = qDocs.eq('senior_id', paramSeniorId);
+        const { data, error } = await qDocs
           .order('is_important', { ascending: false })
           .order('doc_date', { ascending: false, nullsFirst: false })
           .order('created_at', { ascending: false })
@@ -738,7 +747,7 @@
       try {
         const { data: { user } } = await S.client.auth.getUser();
         currentUser = user || null;
-        if (currentUser) {
+        if (currentUser && !seniorProfileId) {
           const { data: sp } = await S.client.from('senior_profiles').select('id').eq('user_id', currentUser.id).maybeSingle();
           if (sp && sp.id) seniorProfileId = sp.id;
         }

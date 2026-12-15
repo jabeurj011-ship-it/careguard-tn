@@ -655,7 +655,7 @@
     </div>
   </div>
 </div>
-<script src="./shared.js?v=318"></script>
+<script src="./shared.js?v=322"></script>
 <script>
 (() => {
 'use strict';
@@ -4134,6 +4134,7 @@
     applyTexts();
     user = await S.requireAuth(['senior']);
     if (!user) return;
+    S.showActiveAnnouncement('senior', user.id);
     if (S.showOnboardingModal) S.showOnboardingModal('senior', user.id);
     await ensureSenior();
     if (seniorId && seniorProfile && (!seniorProfile.home_lat || !seniorProfile.home_lng)) {
@@ -4404,7 +4405,6 @@
     window.CG_ON_FCM_PUSH = () => { checkRemoteMedRings(); };
     window.CG_ON_FCM_OPEN = () => { checkRemoteMedRings(); };
     S.initNativeFcm(user.id, 'senior');
-    S.showActiveAnnouncement('senior', user.id);
     connectRt();
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && rtCh && !bgGuardRunning) { S.client.removeChannel(rtCh); rtCh = null; }

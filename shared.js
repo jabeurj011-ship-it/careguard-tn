@@ -1200,7 +1200,9 @@ function attachVoiceRecorder(btn, onRecorded) {
     if (!ads || !ads.length) return;
     const host = document.querySelector('main');
     if (!host) return;
+    const sig = ads.map((a) => `${a.id}:${a.title || ''}:${a.message || ''}:${a.link_url || ''}:${a.image_url || ''}`).join('|');
     const old = $('cgAdSliderWrap');
+    if (old && old.dataset.sig === sig && old.dataset.uid === String(uid || 'anon')) return;
     if (old) old.remove();
     if (window.__cgAdSliderTimer) {
       clearInterval(window.__cgAdSliderTimer);
@@ -1210,6 +1212,8 @@ function attachVoiceRecorder(btn, onRecorded) {
     const isFr = getLang() === 'fr';
     const wrap = document.createElement('section');
     wrap.id = 'cgAdSliderWrap';
+    wrap.dataset.sig = sig;
+    wrap.dataset.uid = String(uid || 'anon');
     wrap.className = 'space-y-2';
 
     const card = document.createElement('div');
@@ -1492,10 +1496,20 @@ function attachVoiceRecorder(btn, onRecorded) {
         return true;
       });
 
-      // Render non-intrusive rotating Ad Slider at top of <main> for all active public ads
+      // Render non-intrusive rotating Ad Slider at top of <main> for all active public ads + cache for 0ms next open
       const sliderAds = eligible.filter((a) => !a.target_user_id);
-      if (sliderAds.length && !/admin\.html/i.test(location.pathname || '')) {
-        try { renderInlineAdSlider(sliderAds, uid); } catch (_) {}
+      if (!/admin\.html/i.test(location.pathname || '')) {
+        try {
+          const cacheKey = 'cg_slider_cache_' + role;
+          if (sliderAds.length) {
+            localStorage.setItem(cacheKey, JSON.stringify(sliderAds.slice(0, 10)));
+            renderInlineAdSlider(sliderAds, uid);
+          } else {
+            localStorage.removeItem(cacheKey);
+            const old = $('cgAdSliderWrap');
+            if (old) old.remove();
+          }
+        } catch (_) {}
       }
 
       // Smart modal filter: all unseen private messages + at most 1 unseen public ad per open
@@ -1890,6 +1904,28 @@ function attachVoiceRecorder(btn, onRecorded) {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') joinPresence();
     });
+  })();
+
+  (function bootInstantCachedSlider() {
+    const p = (location.pathname || '').toLowerCase();
+    if (/admin\.html|archive\.html|adhkar\.html|stories\.html|privacy\.html|index\.html/.test(p)) return;
+    const roleGuess = p.includes('family') ? 'family'
+      : p.includes('nurse') ? 'nurse'
+      : p.includes('senior') ? 'senior'
+      : '';
+    if (!roleGuess) return;
+    const run = () => {
+      try {
+        const raw = localStorage.getItem('cg_slider_cache_' + roleGuess);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        const nowMs = Date.now();
+        const valid = (Array.isArray(arr) ? arr : []).filter((a) => a && (!a.expires_at || new Date(a.expires_at).getTime() > nowMs));
+        if (valid.length && !$('cgAdSliderWrap')) renderInlineAdSlider(valid, 'cached');
+      } catch (_) {}
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
+    else run();
   })();
 
   window.CG_SHARED = {
