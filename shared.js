@@ -1932,6 +1932,8 @@ function attachVoiceRecorder(btn, onRecorded) {
     if (!sbClient) return;
     const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     if (page === 'admin.html') return;
+    try { if (localStorage.getItem('cg_ignore_analytics') === '1') return; } catch (_) {}
+    try { if (localStorage.getItem('cg_ignore_analytics') === '1') return; } catch (_) {}
     try {
       const sKey = 'cg_v_logged_' + page;
       if (sessionStorage.getItem(sKey) === '1') return;

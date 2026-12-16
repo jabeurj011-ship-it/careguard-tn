@@ -280,7 +280,8 @@
       </div>
     </div>
 
-    <div id="admTopVisitsSlot"></div>
+    <div id="admTopVisitsSlot" class="space-y-2.5"></div>
+    <div id="admHealthSlot"></div>
 
     <!-- 6 Neon/Glass Pill KPI Cards (2x3) -->
     <div class="grid grid-cols-2 gap-2.5">
@@ -384,7 +385,7 @@
   </div>
 </footer>
 
-<script src="./shared.js?v=326"></script>
+<script src="./shared.js?v=331"></script>
 <script>
 /* SoinsDar — Admin Commercial Ads & Announcements Manager */
 (function () {
@@ -730,7 +731,8 @@
         del.addEventListener('click', async () => {
           await S.client.from('app_announcements').delete().eq('id', ann.id);
           dataState.announcements = dataState.announcements.filter((x) => x.id !== ann.id);
-          renderTab(); showMsg('✓ تم حذف الإعلان');
+          renderTab();
+    runSystemHealthCheck().catch(() => {}); showMsg('✓ تم حذف الإعلان');
         });
         row.append(viewBtn, editBtn, tog, del);
         c.append(h, msg, dt, row);
@@ -1249,68 +1251,170 @@
     return arr.filter(Boolean).join(' ').toLowerCase().includes(q);
   }
 
+  async function runSystemHealthCheck() {
+    const hSlot = $('admHealthSlot');
+    if (!hSlot) return;
+    const items = [
+      { id: 'db', lbl: '🗄️ قاعدة البيانات', ok: null },
+      { id: 'storage', lbl: '📦 التخزين', ok: null },
+      { id: 'rt', lbl: '⚡ البث المباشر', ok: !!(presenceChannel) },
+      { id: 'fcm', lbl: '🔔 الإشعارات', ok: null }
+    ];
+    try {
+      const [dbR, stR, fcmR] = await Promise.all([
+        S.client.from('senior_profiles').select('id', { count: 'exact', head: true }),
+        S.client.storage.from('verification-docs').list('', { limit: 1 }),
+        S.client.from('fcm_tokens').select('user_id', { count: 'exact', head: true })
+      ]);
+      items[0].ok = !(dbR && dbR.error);
+      items[1].ok = !(stR && stR.error);
+      items[3].ok = !(fcmR && fcmR.error);
+    } catch (_) {}
+
+    hSlot.replaceChildren();
+    const bar = document.createElement('div');
+    bar.className = 'cg-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-[#CFE3F5]';
+    const left = document.createElement('div');
+    left.className = 'flex flex-wrap items-center gap-1.5';
+    items.forEach((it) => {
+      const p = document.createElement('span');
+      p.className = it.ok === true
+        ? 'rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black text-emerald-800'
+        : it.ok === false
+          ? 'rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-black text-rose-800'
+          : 'rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-black text-slate-600';
+      p.textContent = `${it.lbl}: ${it.ok === true ? 'سليم' : (it.ok === false ? 'تنبيه' : '...')}`;
+      left.appendChild(p);
+    });
+    const refBtn = document.createElement('button');
+    refBtn.type = 'button';
+    refBtn.className = 'rounded-full border border-[#B6D8F2] bg-[#F2F8FF] px-2.5 py-0.5 text-[10px] font-black text-[#0A4D68]';
+    refBtn.textContent = '🔄 فحص الصحة';
+    refBtn.addEventListener('click', () => runSystemHealthCheck());
+    bar.append(left, refBtn);
+    hSlot.appendChild(bar);
+  }
+
   function renderTopVisitsCard() {
     const slot = $('admTopVisitsSlot');
     if (!slot) return;
     slot.replaceChildren();
-      // Visitor & Unique Phones Counter Card
-      const vCard = document.createElement('div');
-      vCard.className = 'cg-card p-4 space-y-2.5 border-[#B6D8F2] bg-gradient-to-l from-[#F2F8FF] to-white';
-      const vRows = dataState.visits || [];
-      const nowD = new Date();
-      const todayPrefix = nowD.toISOString().slice(0, 10);
-      const weekCut = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      const todayRows = vRows.filter((v) => String(v.created_at || '').slice(0, 10) === todayPrefix);
-      const weekRows = vRows.filter((v) => new Date(v.created_at || 0).getTime() >= weekCut);
-      const uniqToday = new Set(todayRows.map((v) => v.device_id)).size;
-      const uniqWeek = new Set(weekRows.map((v) => v.device_id)).size;
-      const uniqAll = new Set(vRows.map((v) => v.device_id)).size;
 
-      const vh = document.createElement('div');
-      vh.className = 'flex items-center justify-between gap-2';
-      const vt = document.createElement('p');
-      vt.className = 'text-sm font-black text-[#0A4D68]';
-      vt.textContent = '📊 زيارات التطبيق والهواتف (مسجّلون + ضيوف)';
-      vh.appendChild(vt);
-      vCard.appendChild(vh);
+    // 1) SLA Alert for requests pending > 15 min
+    const nowMs = Date.now();
+    const staleReqs = (dataState.reqs || []).filter((r) => {
+      const st = String(r.status || '').toLowerCase();
+      if (st !== 'open' && st !== 'pending') return false;
+      const age = nowMs - new Date(r.created_at || 0).getTime();
+      return age > 15 * 60 * 1000;
+    });
+    if (staleReqs.length) {
+      const maxMin = Math.max(...staleReqs.map((r) => Math.floor((nowMs - new Date(r.created_at || 0).getTime()) / 60000)));
+      const slaBtn = document.createElement('button');
+      slaBtn.type = 'button';
+      slaBtn.className = 'w-full text-start cg-card border-2 border-rose-400 bg-rose-50 px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm';
+      slaBtn.innerHTML = `<span class="text-xs font-black text-rose-900">⏰ تنبيه تأخر: ${staleReqs.length} طلب تمريض معلّق أكثر من 15 دقيقة (أقدمها منذ ${maxMin} دق)</span><span class="shrink-0 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-black text-white">عرض الطلبات ←</span>`;
+      slaBtn.addEventListener('click', () => {
+        activeTab = 'requests';
+        renderTab();
+      });
+      slot.appendChild(slaBtn);
+    }
 
-      if (dataState.visitsErr) {
-        const errP = document.createElement('p');
-        errP.className = 'text-xs font-bold text-amber-800';
-        errP.textContent = '⚠️ لتفعيل عدّاد الزيارات والهواتف، شغّل ملف careguard_app_visits.sql في Supabase SQL Editor.' + (dataState.visitsErrMsg ? (' (' + dataState.visitsErrMsg + ')') : '');
-        vCard.appendChild(errP);
-      } else {
-        const vGrid = document.createElement('div');
-        vGrid.className = 'grid grid-cols-3 gap-2 text-center';
-        [
-          ['زيارات اليوم', `${todayRows.length}`, `${uniqToday} هاتف`],
-          ['آخر 7 أيام', `${weekRows.length}`, `${uniqWeek} هاتف`],
-          ['الإجمالي المسجّل', `${vRows.length}`, `${uniqAll} هاتف`]
-        ].forEach(([lbl, val, sub]) => {
-          const cell = document.createElement('div');
-          cell.className = 'rounded-xl border border-[#CFE3F5] bg-white p-2';
-          cell.innerHTML = `<p class="text-[10px] font-black text-[#4A657A]">${lbl}</p><p class="text-lg font-black text-[#0A4D68] leading-tight">${val}</p><p class="text-[10px] font-bold text-emerald-700">${sub}</p>`;
-          vGrid.appendChild(cell);
-        });
-        vCard.appendChild(vGrid);
+    // 2) Visitor & Phones Counter + Exclude Self Toggle + Live 30 Visits Log
+    const vCard = document.createElement('div');
+    vCard.className = 'cg-card p-4 space-y-2.5 border-[#B6D8F2] bg-gradient-to-l from-[#F2F8FF] to-white';
+    const vRows = dataState.visits || [];
+    const todayPrefix = new Date().toISOString().slice(0, 10);
+    const weekCut = nowMs - 7 * 24 * 60 * 60 * 1000;
+    const todayRows = vRows.filter((v) => String(v.created_at || '').slice(0, 10) === todayPrefix);
+    const weekRows = vRows.filter((v) => new Date(v.created_at || 0).getTime() >= weekCut);
+    const uniqToday = new Set(todayRows.map((v) => v.device_id)).size;
+    const uniqWeek = new Set(weekRows.map((v) => v.device_id)).size;
+    const uniqAll = new Set(vRows.map((v) => v.device_id)).size;
 
-        const devCounts = {};
-        const pageCounts = {};
-        vRows.forEach((v) => {
-          devCounts[v.device_type || 'Android'] = (devCounts[v.device_type || 'Android'] || 0) + 1;
-          pageCounts[v.page || 'index.html'] = (pageCounts[v.page || 'index.html'] || 0) + 1;
-        });
-        const devIcons = { Android: '📱 أندرويد', iOS: '🍏 آيفون', APK: '📲 APK', Desktop: '💻 حاسوب' };
-        const devTxt = Object.entries(devCounts).map(([k, n]) => `${devIcons[k] || k}: ${n}`).join(' • ');
-        const topPages = Object.entries(pageCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([p, n]) => `${p.replace('.html', '')}: ${n}`).join(' • ');
-        if (devTxt || topPages) {
-          const metaP = document.createElement('p');
-          metaP.className = 'text-[11px] font-bold text-[#4A657A] leading-relaxed';
-          metaP.textContent = [devTxt, topPages ? ('📄 ' + topPages) : ''].filter(Boolean).join('  |  ');
-          vCard.appendChild(metaP);
-        }
+    const vh = document.createElement('div');
+    vh.className = 'flex flex-wrap items-center justify-between gap-2';
+    const vt = document.createElement('p');
+    vt.className = 'text-sm font-black text-[#0A4D68]';
+    vt.textContent = '📊 زيارات التطبيق والهواتف (مسجّلون + ضيوف)';
+
+    let isIgnored = false;
+    try { isIgnored = localStorage.getItem('cg_ignore_analytics') === '1'; } catch (_) {}
+    const ignBtn = document.createElement('button');
+    ignBtn.type = 'button';
+    ignBtn.className = isIgnored
+      ? 'rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black text-emerald-800'
+      : 'rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-black text-amber-900';
+    ignBtn.textContent = isIgnored ? '🚫 جهازي مستبعد من العدّاد' : '👁️ جهازي يُحتسب في العدّاد';
+    ignBtn.addEventListener('click', () => {
+      const next = !isIgnored;
+      try { localStorage.setItem('cg_ignore_analytics', next ? '1' : '0'); } catch (_) {}
+      renderTopVisitsCard();
+    });
+    vh.append(vt, ignBtn);
+    vCard.appendChild(vh);
+
+    if (dataState.visitsErr) {
+      const errP = document.createElement('p');
+      errP.className = 'text-xs font-bold text-amber-800';
+      errP.textContent = '⚠️ لتفعيل عدّاد الزيارات والهواتف، شغّل ملف careguard_app_visits.sql في Supabase SQL Editor.' + (dataState.visitsErrMsg ? (' (' + dataState.visitsErrMsg + ')') : '');
+      vCard.appendChild(errP);
+    } else {
+      const vGrid = document.createElement('div');
+      vGrid.className = 'grid grid-cols-3 gap-2 text-center';
+      [
+        ['زيارات اليوم', `${todayRows.length}`, `${uniqToday} هاتف`],
+        ['آخر 7 أيام', `${weekRows.length}`, `${uniqWeek} هاتف`],
+        ['الإجمالي المسجّل', `${vRows.length}`, `${uniqAll} هاتف`]
+      ].forEach(([lbl, val, sub]) => {
+        const cell = document.createElement('div');
+        cell.className = 'rounded-xl border border-[#CFE3F5] bg-white p-2';
+        cell.innerHTML = `<p class="text-[10px] font-black text-[#4A657A]">${lbl}</p><p class="text-lg font-black text-[#0A4D68] leading-tight">${val}</p><p class="text-[10px] font-bold text-emerald-700">${sub}</p>`;
+        vGrid.appendChild(cell);
+      });
+      vCard.appendChild(vGrid);
+
+      const devCounts = {};
+      const pageCounts = {};
+      vRows.forEach((v) => {
+        devCounts[v.device_type || 'Android'] = (devCounts[v.device_type || 'Android'] || 0) + 1;
+        pageCounts[v.page || 'index.html'] = (pageCounts[v.page || 'index.html'] || 0) + 1;
+      });
+      const devIcons = { Android: '📱 أندرويد', iOS: '🍏 آيفون', APK: '📲 APK', Desktop: '💻 حاسوب' };
+      const devTxt = Object.entries(devCounts).map(([k, n]) => `${devIcons[k] || k}: ${n}`).join(' • ');
+      const topPages = Object.entries(pageCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([p, n]) => `${p.replace('.html', '')}: ${n}`).join(' • ');
+      if (devTxt || topPages) {
+        const metaP = document.createElement('p');
+        metaP.className = 'text-[11px] font-bold text-[#4A657A] leading-relaxed';
+        metaP.textContent = [devTxt, topPages ? ('📄 ' + topPages) : ''].filter(Boolean).join('  |  ');
+        vCard.appendChild(metaP);
       }
-      slot.appendChild(vCard);
+
+      if (vRows.length) {
+        const det = document.createElement('details');
+        det.className = 'rounded-xl border border-[#CFE3F5] bg-white/80 px-3 py-2';
+        const sum = document.createElement('summary');
+        sum.className = 'cursor-pointer list-none text-[11px] font-black text-[#0A4D68] flex items-center justify-between';
+        sum.innerHTML = '<span>📋 سجلّ آخر 30 دخولاً بالساعة</span><span>عرض ▾</span>';
+        const logList = document.createElement('div');
+        logList.className = 'mt-2 max-h-48 overflow-y-auto divide-y divide-slate-100 text-[11px]';
+        vRows.slice(0, 30).forEach((v) => {
+          const row = document.createElement('div');
+          row.className = 'py-1.5 flex items-center justify-between gap-2';
+          const dt = new Date(v.created_at || Date.now());
+          const tStr = dt.toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' });
+          const dStr = dt.toISOString().slice(0, 10) === todayPrefix ? 'اليوم' : dt.toLocaleDateString('ar-TN', { month: '2-digit', day: '2-digit' });
+          const who = v.user_id ? ('👤 ' + resolveUserDisplayName(v.user_id, '')) : '🌐 ضيف';
+          const pg = String(v.page || '').replace('.html', '');
+          row.innerHTML = `<span class="font-bold text-[#0B2538] truncate">${who} • <span class="text-[#0A4D68]">${pg}</span></span><span class="shrink-0 text-[10px] font-bold text-[#4A657A]">${devIcons[v.device_type] || v.device_type || ''} • ${dStr} ${tStr}</span>`;
+          logList.appendChild(row);
+        });
+        det.append(sum, logList);
+        vCard.appendChild(det);
+      }
+    }
+    slot.appendChild(vCard);
   }
 
   function renderTab() {
@@ -1585,7 +1689,9 @@
         const nrAddr = n.city_zip || n.city || '—';
         const meta = document.createElement('p');
         meta.className = 'text-xs font-bold text-[#4A657A] leading-relaxed whitespace-pre-line';
-        meta.textContent = `🏛️ الولاية: ${nrGov} • 📍 العنوان: ${nrAddr} • 📞 ⁦${n.phone || '—'}⁩\n📅 تاريخ إنشاء الحساب: ${fmtDate(n.created_at)}`;
+        const isOnlineNow = onlineUsers.some((u) => u.user_id === n.user_id);
+        const lastSeenStr = isOnlineNow ? '🟢 متصل الآن' : ('🕒 آخر نشاط: ' + fmtDate(n.updated_at || n.created_at));
+        meta.textContent = `🏛️ الولاية: ${nrGov} • 📍 العنوان: ${nrAddr} • 📞 ⁦${n.phone || '—'}⁩\n📅 إنشاء الحساب: ${fmtDate(n.created_at)} • ${lastSeenStr}`;
         const docsRow = document.createElement('div');
         docsRow.className = 'flex flex-wrap gap-1.5';
         [['doc_cin_url', '🪪 بطاقة التعريف'], ['doc_diploma_url', '🎓 الشهادة'], ['doc_license_url', '📄 شهادة عمل']].forEach(([col, lbl]) => {
@@ -1696,7 +1802,10 @@
         top.append(s1, s2);
         const p = document.createElement('p');
         p.className = 'text-[11px] font-bold text-[#4A657A]';
-        p.textContent = `${r.care_reason || ''} • ${S.formatGovLabel(r.region) || ''} • ${fmtDate(r.created_at)}` + (r.discrepancy_flag ? ' • ⚠️ تعارض نتيجة' : '');
+        const reqAgeMin = Math.floor((Date.now() - new Date(r.created_at || 0).getTime()) / 60000);
+        const isStaleReq = (r.status === 'open' || r.status === 'pending') && reqAgeMin >= 15;
+        p.textContent = `${r.care_reason || ''} • ${S.formatGovLabel(r.region) || ''} • ${fmtDate(r.created_at)}` + (r.discrepancy_flag ? ' • ⚠️ تعارض نتيجة' : '') + (isStaleReq ? ` • ⏰ متأخر (${reqAgeMin} دق)` : '');
+        if (isStaleReq) c.classList.add('border-2', 'border-rose-300', 'bg-rose-50/40');
         c.append(top, p);
         if (r.status === 'open' || r.status === 'pending' || r.status === 'accepted') {
           const btn = document.createElement('button');
@@ -2207,6 +2316,7 @@
       return;
     }
     $('admContentWrap').classList.remove('hidden');
+    try { if (localStorage.getItem('cg_ignore_analytics') === null) localStorage.setItem('cg_ignore_analytics', '1'); } catch (_) {}
     if (S && typeof S.enableProviderBackgroundAlerts === 'function') {
       S.enableProviderBackgroundAlerts(user, 'admin').catch(() => {});
     }

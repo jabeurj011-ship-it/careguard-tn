@@ -403,7 +403,9 @@
       } catch (_) {}
       setTimeout(async () => {
         try {
-          if (!alreadyLogged) {
+          let ignoreSelf = false;
+          try { ignoreSelf = localStorage.getItem('cg_ignore_analytics') === '1'; } catch (_) {}
+          if (!alreadyLogged && !ignoreSelf) {
             await sbClient.from('app_visits').insert({
               device_id: did,
               page: 'index.html',
