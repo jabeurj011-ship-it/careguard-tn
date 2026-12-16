@@ -2663,8 +2663,8 @@
         const isDel = !!r.can_edit_meds;
         const card = document.createElement('div');
         card.className = isDel
-          ? 'flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-2.5 text-xs'
-          : 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#CFE3F5] bg-white p-2.5 text-xs';
+          ? 'flex flex-col gap-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-3 text-xs'
+          : 'flex flex-col gap-2.5 rounded-xl border border-[#CFE3F5] bg-white p-3 text-xs';
         const info = document.createElement('div');
         info.className = 'min-w-0 flex-1 space-y-0.5';
         const nm = document.createElement('p');

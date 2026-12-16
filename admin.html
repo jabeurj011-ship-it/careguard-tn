@@ -280,6 +280,8 @@
       </div>
     </div>
 
+    <div id="admTopVisitsSlot"></div>
+
     <!-- 6 Neon/Glass Pill KPI Cards (2x3) -->
     <div class="grid grid-cols-2 gap-2.5">
       <button type="button" data-kpi-tab="online" class="adm-kpi-pill adm-kpi-emerald text-start cursor-pointer">
@@ -1247,57 +1249,10 @@
     return arr.filter(Boolean).join(' ').toLowerCase().includes(q);
   }
 
-  function renderTab() {
-    syncTabBarClasses();
-    const box = $('admList');
-    box.replaceChildren();
-
-    if (activeTab === 'online') {
-      const roleMeta = {
-        senior: { label: '👴 مسنّ / مريض', cls: 'bg-sky-100 text-sky-900 border-sky-200' },
-        family: { label: '👨‍👩‍👧 عائلة', cls: 'bg-violet-100 text-violet-900 border-violet-200' },
-        nurse: { label: '🩺 ممرض', cls: 'bg-teal-100 text-teal-900 border-teal-200' },
-        ambulance: { label: '🚑 إسعاف', cls: 'bg-rose-100 text-rose-900 border-rose-200' },
-        equipment: { label: '🛏️ معدات', cls: 'bg-amber-100 text-amber-900 border-amber-200' },
-        kine: { label: '🦵 علاج طبيعي', cls: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
-        admin: { label: '🛡️ الإدارة', cls: 'bg-slate-200 text-slate-800 border-slate-300' },
-        user: { label: '👤 مستخدم', cls: 'bg-slate-100 text-slate-800 border-slate-200' }
-      };
-      const counts = {};
-      onlineUsers.forEach((u) => {
-        const r = u.role || 'user';
-        counts[r] = (counts[r] || 0) + 1;
-      });
-      const summary = document.createElement('div');
-      summary.className = 'cg-card p-4 space-y-2.5 border-emerald-200 bg-gradient-to-l from-emerald-50/60 to-white';
-      const sh = document.createElement('div');
-      sh.className = 'flex items-center justify-between gap-2';
-      const st = document.createElement('p');
-      st.className = 'text-sm font-black text-[#0A4D68]';
-      st.textContent = `🟢 المتّصلون حالياً بالتطبيق (${onlineUsers.length})`;
-      const livePill = document.createElement('span');
-      livePill.className = 'inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black text-emerald-800';
-      livePill.textContent = '● بث مباشر';
-      sh.append(st, livePill);
-
-      const pillsRow = document.createElement('div');
-      pillsRow.className = 'flex flex-wrap gap-1.5';
-      Object.keys(roleMeta).forEach((rk) => {
-        if (!counts[rk]) return;
-        const p = document.createElement('span');
-        p.className = 'rounded-full border px-2.5 py-0.5 text-[11px] font-black ' + roleMeta[rk].cls;
-        p.textContent = `${roleMeta[rk].label}: ${counts[rk]}`;
-        pillsRow.appendChild(p);
-      });
-      if (!pillsRow.childNodes.length) {
-        const emP = document.createElement('span');
-        emP.className = 'text-xs font-bold text-[#4A657A]';
-        emP.textContent = 'يتم رصد المتّصلين لحظياً فور فتحهم للتطبيق.';
-        pillsRow.appendChild(emP);
-      }
-      summary.append(sh, pillsRow);
-      box.appendChild(summary);
-
+  function renderTopVisitsCard() {
+    const slot = $('admTopVisitsSlot');
+    if (!slot) return;
+    slot.replaceChildren();
       // Visitor & Unique Phones Counter Card
       const vCard = document.createElement('div');
       vCard.className = 'cg-card p-4 space-y-2.5 border-[#B6D8F2] bg-gradient-to-l from-[#F2F8FF] to-white';
@@ -1355,7 +1310,62 @@
           vCard.appendChild(metaP);
         }
       }
-      box.appendChild(vCard);
+      slot.appendChild(vCard);
+  }
+
+  function renderTab() {
+    syncTabBarClasses();
+    renderTopVisitsCard();
+    const box = $('admList');
+    box.replaceChildren();
+
+    if (activeTab === 'online') {
+      const roleMeta = {
+        senior: { label: '👴 مسنّ / مريض', cls: 'bg-sky-100 text-sky-900 border-sky-200' },
+        family: { label: '👨‍👩‍👧 عائلة', cls: 'bg-violet-100 text-violet-900 border-violet-200' },
+        nurse: { label: '🩺 ممرض', cls: 'bg-teal-100 text-teal-900 border-teal-200' },
+        ambulance: { label: '🚑 إسعاف', cls: 'bg-rose-100 text-rose-900 border-rose-200' },
+        equipment: { label: '🛏️ معدات', cls: 'bg-amber-100 text-amber-900 border-amber-200' },
+        kine: { label: '🦵 علاج طبيعي', cls: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
+        admin: { label: '🛡️ الإدارة', cls: 'bg-slate-200 text-slate-800 border-slate-300' },
+        user: { label: '👤 مستخدم', cls: 'bg-slate-100 text-slate-800 border-slate-200' }
+      };
+      const counts = {};
+      onlineUsers.forEach((u) => {
+        const r = u.role || 'user';
+        counts[r] = (counts[r] || 0) + 1;
+      });
+      const summary = document.createElement('div');
+      summary.className = 'cg-card p-4 space-y-2.5 border-emerald-200 bg-gradient-to-l from-emerald-50/60 to-white';
+      const sh = document.createElement('div');
+      sh.className = 'flex items-center justify-between gap-2';
+      const st = document.createElement('p');
+      st.className = 'text-sm font-black text-[#0A4D68]';
+      st.textContent = `🟢 المتّصلون حالياً بالتطبيق (${onlineUsers.length})`;
+      const livePill = document.createElement('span');
+      livePill.className = 'inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black text-emerald-800';
+      livePill.textContent = '● بث مباشر';
+      sh.append(st, livePill);
+
+      const pillsRow = document.createElement('div');
+      pillsRow.className = 'flex flex-wrap gap-1.5';
+      Object.keys(roleMeta).forEach((rk) => {
+        if (!counts[rk]) return;
+        const p = document.createElement('span');
+        p.className = 'rounded-full border px-2.5 py-0.5 text-[11px] font-black ' + roleMeta[rk].cls;
+        p.textContent = `${roleMeta[rk].label}: ${counts[rk]}`;
+        pillsRow.appendChild(p);
+      });
+      if (!pillsRow.childNodes.length) {
+        const emP = document.createElement('span');
+        emP.className = 'text-xs font-bold text-[#4A657A]';
+        emP.textContent = 'يتم رصد المتّصلين لحظياً فور فتحهم للتطبيق.';
+        pillsRow.appendChild(emP);
+      }
+      summary.append(sh, pillsRow);
+      box.appendChild(summary);
+
+
 
       const filteredOnline = onlineUsers.filter((u) => {
         const nm = resolveUserDisplayName(u.user_id, u.email);
