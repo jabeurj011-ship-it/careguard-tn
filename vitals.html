@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self';" />
+  <meta name="theme-color" content="#0A4D68" />
+  <title>SOINSDAR — دفتر السكري والضغط</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Fraunces:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="./shared.js?v=331"></script>
+  <style>
+    body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; background: #F0F6FB; color: #0B2538; }
+    .cg-card { background: #FFFFFF; border: 1.5px solid #CFE3F5; border-radius: 24px; box-shadow: 0 10px 24px -14px rgba(10,77,104,.22); }
+    .tap-btn { transition: transform .12s ease, opacity .12s ease; }
+    .tap-btn:active { transform: scale(.97); opacity: .92; }
+    .v-tab-active { background: #0A4D68 !important; color: #FFFFFF !important; border-color: #0A4D68 !important; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+<header class="sticky top-0 z-30 border-b border-[#CFE3F5] bg-gradient-to-b from-[#E3F2FD] via-[#F2F8FF] to-white/95 backdrop-blur">
+  <div class="mx-auto max-w-2xl px-4 py-3 space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <a id="backBtn" href="./senior.html" class="tap-btn inline-flex items-center gap-1.5 rounded-full border border-[#B6D8F2] bg-white px-3.5 py-2 text-xs font-black text-[#0A4D68] shadow-sm">
+        <span>←</span>
+        <span id="backLbl">العودة لفضاء المسنّ</span>
+      </a>
+      <div class="flex items-center gap-1.5">
+        <span id="storageBadge" class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-800">☁️ جاهز</span>
+        <button id="langBtn" type="button" class="tap-btn rounded-full border border-[#B6D8F2] bg-white px-3 py-1.5 text-xs font-black text-[#0A4D68] shadow-sm">FR</button>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-rose-300 bg-gradient-to-br from-rose-50 to-amber-50 text-2xl shadow-sm">🩺</span>
+        <div class="min-w-0">
+          <h1 id="pageTitle" class="truncate text-lg sm:text-xl font-black text-[#0A4D68]">دفتر السكري والضغط</h1>
+          <p id="pageSub" class="truncate text-xs font-bold text-[#4A657A]">تسجيل يومي للقياسات الحيوية مع رسم بياني وتقرير للطبيب</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-2xl px-4 pt-4 space-y-4">
+
+  <!-- Vital Type Selector -->
+  <nav class="grid grid-cols-3 gap-2">
+    <button type="button" data-vt="glucose" class="v-tab-btn v-tab-active tap-btn rounded-2xl border-2 border-[#C2DBF0] bg-white py-2.5 px-2 text-xs sm:text-sm font-black text-[#0A4D68]">🩸 السكري</button>
+    <button type="button" data-vt="bp" class="v-tab-btn tap-btn rounded-2xl border-2 border-[#C2DBF0] bg-white py-2.5 px-2 text-xs sm:text-sm font-black text-[#0A4D68]">❤️ ضغط الدم</button>
+    <button type="button" data-vt="temp_spo2" class="v-tab-btn tap-btn rounded-2xl border-2 border-[#C2DBF0] bg-white py-2.5 px-2 text-xs sm:text-sm font-black text-[#0A4D68]">🌡️ حرارة / O₂</button>
+  </nav>
+
+  <!-- Input Card -->
+  <section class="cg-card border-2 border-[#B6D8F2] p-4 space-y-3">
+    <h2 id="formTitle" class="text-sm font-black text-[#0A4D68]">➕ تسجيل قياس السكري</h2>
+
+    <!-- Glucose Inputs -->
+    <div id="grpGlucose" class="space-y-2.5">
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label id="lblGluVal" class="block text-[11px] font-black text-[#4A657A] mb-1">قيمة السكري *</label>
+          <input id="gluValInp" type="number" step="0.01" inputmode="decimal" placeholder="مثال: 1.15 أو 115" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-base font-black" />
+        </div>
+        <div>
+          <label id="lblGluUnit" class="block text-[11px] font-black text-[#4A657A] mb-1">الوحدة</label>
+          <select id="gluUnitSel" class="w-full rounded-xl border border-[#C2DBF0] bg-[#F6FAFF] px-3 py-2.5 text-sm font-black">
+            <option value="g/L">g/L (تونس: 1.10)</option>
+            <option value="mg/dL">mg/dL (110)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label id="lblGluTime" class="block text-[11px] font-black text-[#4A657A] mb-1">توقيت القياس</label>
+        <select id="gluTimingSel" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-sm font-bold">
+          <option value="fasting">🌅 صائم (على الريق)</option>
+          <option value="after_meal">🍽️ بعد الأكل بساعتين</option>
+          <option value="random">🕒 قياس عشوائي</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- BP Inputs -->
+    <div id="grpBp" class="hidden space-y-2.5">
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label id="lblBpSys" class="block text-[11px] font-black text-[#4A657A] mb-1">العالي (SYS) *</label>
+          <input id="bpSysInp" type="number" inputmode="numeric" placeholder="120" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-base font-black" />
+        </div>
+        <div>
+          <label id="lblBpDia" class="block text-[11px] font-black text-[#4A657A] mb-1">المنخفض (DIA) *</label>
+          <input id="bpDiaInp" type="number" inputmode="numeric" placeholder="80" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-base font-black" />
+        </div>
+        <div>
+          <label id="lblPulse" class="block text-[11px] font-black text-[#4A657A] mb-1">النبض</label>
+          <input id="bpPulseInp" type="number" inputmode="numeric" placeholder="72" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-base font-black" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Temp & SpO2 Inputs -->
+    <div id="grpTemp" class="hidden grid grid-cols-2 gap-2">
+      <div>
+        <label id="lblTemp" class="block text-[11px] font-black text-[#4A657A] mb-1">الحرارة (°C)</label>
+        <input id="tempInp" type="number" step="0.1" inputmode="decimal" placeholder="37.0" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-base font-black" />
+      </div>
+      <div>
+        <label id="lblSpo2" class="block text-[11px] font-black text-[#4A657A] mb-1">الأكسجين (%)</label>
+        <input id="spo2Inp" type="number" inputmode="numeric" placeholder="98" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2.5 text-base font-black" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <input id="measuredAtInp" type="datetime-local" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold" />
+      <input id="vitalNotesInp" type="text" placeholder="ملاحظة (اختياري: بعد الدواء، دوخة...)" class="w-full rounded-xl border border-[#C2DBF0] bg-white px-3 py-2 text-xs font-bold" />
+    </div>
+
+    <button id="saveVitalBtn" type="button" class="tap-btn w-full rounded-2xl bg-[#0A4D68] py-3 text-sm font-black text-white shadow-md">
+      💾 حفظ القياس في الدفتر
+    </button>
+  </section>
+
+  <!-- Trend Chart Card -->
+  <section id="chartCard" class="hidden cg-card p-4 space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="chartTitle" class="text-xs font-black text-[#0A4D68]">📈 منحنى آخر القراءات</h3>
+      <span id="chartRange" class="text-[10px] font-bold text-[#4A657A]"></span>
+    </div>
+    <div id="chartBox" class="w-full overflow-hidden rounded-xl bg-[#F7FBFF] border border-[#E6F0FA] p-2"></div>
+  </section>
+
+  <!-- Export & Share Actions -->
+  <section class="grid grid-cols-2 gap-2">
+    <button id="exportPdfBtn" type="button" class="tap-btn rounded-2xl border-2 border-[#0A4D68] bg-[#EAF4FF] px-3 py-2.5 text-xs font-black text-[#0A4D68]">
+      📄 تنزيل PDF للطبيب
+    </button>
+    <button id="shareWaBtn" type="button" class="tap-btn rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-3 py-2.5 text-xs font-black text-emerald-900">
+      📲 إرسال ملخص واتساب
+    </button>
+  </section>
+
+  <!-- History List -->
+  <section id="vitalsList" class="space-y-2.5"></section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const S = window.SoinsDarShared || {};
+  const $ = (id) => document.getElementById(id);
+
+  const qs = new URLSearchParams(location.search);
+  const paramSeniorId = (qs.get('senior_id') || '').trim();
+  const paramSeniorName = (qs.get('senior_name') || '').trim();
+  const fromPage = (qs.get('from') || '').trim();
+
+  let currentUser = null;
+  let seniorProfileId = paramSeniorId || null;
+  let activeType = 'glucose';
+  let allVitals = [];
+  let cloudMode = true;
+  let lang = localStorage.getItem('cg_lang') || 'ar';
+
+  function localKey() {
+    const scope = paramSeniorId || seniorProfileId || (currentUser ? currentUser.id : 'guest');
+    return 'cg_vitals_' + scope;
+  }
+  function loadLocal() {
+    try {
+      const a = JSON.parse(localStorage.getItem(localKey()) || '[]');
+      return Array.isArray(a) ? a : [];
+    } catch (_) { return []; }
+  }
+  function saveLocal(arr) {
+    try { localStorage.setItem(localKey(), JSON.stringify(arr || [])); } catch (_) {}
+  }
+
+  function toast(msg, isErr) {
+    if (S && typeof S.showToast === 'function') S.showToast(msg, isErr ? 'error' : 'info');
+    else alert(msg);
+  }
+
+  function toNowLocalInput() {
+    const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+    return d.toISOString().slice(0, 16);
+  }
+
+  function evaluateVital(v) {
+    const isFr = lang === 'fr';
+    if (v.vital_type === 'glucose') {
+      const val = Number(v.glucose_val);
+      const mg = v.glucose_unit === 'g/L' ? val * 100 : val;
+      if (mg < 70) return { label: isFr ? '🔵 Bas (Hypo)' : '🔵 منخفض', cls: 'bg-sky-100 text-sky-900 border-sky-300' };
+      const limit = v.glucose_timing === 'after_meal' ? 160 : 126;
+      if (mg <= limit) return { label: isFr ? '🟢 Normal' : '🟢 طبيعي', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+      if (mg <= 200) return { label: isFr ? '🟡 Modéré' : '🟡 مرتفع قليلاً', cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+      return { label: isFr ? '🔴 Élevé' : '🔴 مرتفع', cls: 'bg-rose-100 text-rose-900 border-rose-300' };
+    }
+    if (v.vital_type === 'bp') {
+      const sys = Number(v.bp_sys) < 30 ? Number(v.bp_sys) * 10 : Number(v.bp_sys);
+      const dia = Number(v.bp_dia) < 20 ? Number(v.bp_dia) * 10 : Number(v.bp_dia);
+      if (sys < 90 || dia < 60) return { label: isFr ? '🔵 Tension basse' : '🔵 ضغط منخفض', cls: 'bg-sky-100 text-sky-900 border-sky-300' };
+      if (sys <= 135 && dia <= 85) return { label: isFr ? '🟢 Normal' : '🟢 طبيعي', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+      if (sys <= 155 && dia <= 95) return { label: isFr ? '🟡 Surveiller' : '🟡 مرتفع قليلاً', cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+      return { label: isFr ? '🔴 Tension élevée' : '🔴 ضغط مرتفع', cls: 'bg-rose-100 text-rose-900 border-rose-300' };
+    }
+    const t = Number(v.temp_c || 0);
+    const o2 = Number(v.spo2 || 0);
+    if ((o2 && o2 < 92) || (t && t >= 38.5)) return { label: isFr ? '🔴 Alerte' : '🔴 تنبيه طبي', cls: 'bg-rose-100 text-rose-900 border-rose-300' };
+    if ((o2 && o2 < 95) || (t && t >= 37.6)) return { label: isFr ? '🟡 À surveiller' : '🟡 للمراقبة', cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+    return { label: isFr ? '🟢 Normal' : '🟢 طبيعي', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+  }
+
+  function applyLang() {
+    const isFr = lang === 'fr';
+    document.documentElement.lang = isFr ? 'fr' : 'ar';
+    document.documentElement.dir = isFr ? 'ltr' : 'rtl';
+    $('langBtn').textContent = isFr ? 'AR' : 'FR';
+    $('backBtn').href = fromPage === 'family' ? './family.html' : './senior.html';
+    $('backLbl').textContent = fromPage === 'family'
+      ? (isFr ? 'Retour Espace Famille' : 'العودة لفضاء العائلة')
+      : (isFr ? 'Retour Espace Senior' : 'العودة لفضاء المسنّ');
+    $('pageTitle').textContent = paramSeniorName
+      ? ((isFr ? 'Carnet : ' : 'دفتر: ') + paramSeniorName)
+      : (isFr ? 'Carnet Diabète & Tension' : 'دفتر السكري والضغط');
+    $('pageSub').textContent = isFr ? 'Suivi quotidien, graphiques et rapport médecin PDF' : 'تسجيل يومي للقياسات الحيوية مع رسم بياني وتقرير للطبيب';
+    $('saveVitalBtn').textContent = isFr ? '💾 Enregistrer la mesure' : '💾 حفظ القياس في الدفتر';
+    $('exportPdfBtn').textContent = isFr ? '📄 Télécharger PDF médecin' : '📄 تنزيل PDF للطبيب';
+    $('shareWaBtn').textContent = isFr ? '📲 Envoyer résumé WhatsApp' : '📲 إرسال ملخص واتساب';
+    renderAll();
+  }
+
+  function switchType(t) {
+    activeType = t;
+    document.querySelectorAll('.v-tab-btn').forEach((b) => b.classList.toggle('v-tab-active', b.dataset.vt === t));
+    $('grpGlucose').classList.toggle('hidden', t !== 'glucose');
+    $('grpBp').classList.toggle('hidden', t !== 'bp');
+    $('grpTemp').classList.toggle('hidden', t !== 'temp_spo2');
+    const isFr = lang === 'fr';
+    $('formTitle').textContent = t === 'glucose'
+      ? (isFr ? '➕ Mesure de glycémie' : '➕ تسجيل قياس السكري')
+      : t === 'bp'
+        ? (isFr ? '➕ Mesure de tension artérielle' : '➕ تسجيل قياس ضغط الدم')
+        : (isFr ? '➕ Température & Oxygène (SpO2)' : '➕ تسجيل الحرارة والأكسجين');
+    renderAll();
+  }
+
+  document.querySelectorAll('.v-tab-btn').forEach((b) => b.addEventListener('click', () => switchType(b.dataset.vt)));
+
+  function renderChart(rows) {
+    const card = $('chartCard');
+    const box = $('chartBox');
+    const pts = rows.slice(0, 12).reverse();
+    if (pts.length < 2 || activeType === 'temp_spo2') {
+      card.classList.add('hidden');
+      return;
+    }
+    card.classList.remove('hidden');
+    const vals = pts.map((r) => activeType === 'glucose'
+      ? (r.glucose_unit === 'g/L' ? Number(r.glucose_val) * 100 : Number(r.glucose_val))
+      : (Number(r.bp_sys) < 30 ? Number(r.bp_sys) * 10 : Number(r.bp_sys))
+    );
+    const minV = Math.min(...vals) * 0.9;
+    const maxV = Math.max(...vals) * 1.1 || 100;
+    const W = 320, H = 90, pad = 12;
+    const coords = vals.map((v, i) => {
+      const x = pad + (i * (W - pad * 2)) / Math.max(1, vals.length - 1);
+      const y = H - pad - ((v - minV) / Math.max(1, maxV - minV)) * (H - pad * 2);
+      return [Math.round(x), Math.round(y)];
+    });
+    const poly = coords.map((c) => c.join(',')).join(' ');
+    const dots = coords.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#0A4D68" stroke="#fff" stroke-width="1.5" />`).join('');
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-24"><polyline fill="none" stroke="#0EA5E9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />${dots}</svg>`;
+    $('chartRange').textContent = `${pts.length} ${lang === 'fr' ? 'dernières mesures' : 'قراءات أخيرة'}`;
+  }
+
+  function renderAll() {
+    const rows = allVitals.filter((v) => v.vital_type === activeType);
+    renderChart(rows);
+
+    const list = $('vitalsList');
+    list.replaceChildren();
+    if (!rows.length) {
+      const emp = document.createElement('div');
+      emp.className = 'cg-card p-6 text-center text-xs font-black text-[#4A657A]';
+      emp.textContent = lang === 'fr' ? 'Aucune mesure enregistrée dans cette catégorie.' : 'لا توجد قياسات مسجّلة في هذا القسم بعد.';
+      list.appendChild(emp);
+      return;
+    }
+
+    const tMap = { fasting: 'صائم', after_meal: 'بعد الأكل', random: 'عشوائي' };
+    rows.forEach((v) => {
+      const ev = evaluateVital(v);
+      const card = document.createElement('div');
+      card.className = 'cg-card p-3.5 flex items-center justify-between gap-2';
+
+      const left = document.createElement('div');
+      left.className = 'min-w-0 space-y-1';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'flex flex-wrap items-center gap-1.5';
+      const valSpan = document.createElement('span');
+      valSpan.className = 'text-base font-black text-[#0A4D68]';
+      if (v.vital_type === 'glucose') {
+        valSpan.textContent = `🩸 ${v.glucose_val} ${v.glucose_unit || 'g/L'} (${tMap[v.glucose_timing] || ''})`;
+      } else if (v.vital_type === 'bp') {
+        valSpan.textContent = `❤️ ${v.bp_sys} / ${v.bp_dia}` + (v.pulse ? ` • 💓 ${v.pulse}` : '');
+      } else {
+        valSpan.textContent = [v.temp_c ? `🌡️ ${v.temp_c}°C` : '', v.spo2 ? `💨 ${v.spo2}%` : ''].filter(Boolean).join(' • ');
+      }
+      const stBdg = document.createElement('span');
+      stBdg.className = 'rounded-full border px-2 py-0.5 text-[10px] font-black ' + ev.cls;
+      stBdg.textContent = ev.label;
+      topRow.append(valSpan, stBdg);
+
+      const dt = new Date(v.measured_at || v.created_at);
+      const dtTxt = dt.toLocaleString(lang === 'fr' ? 'fr-TN' : 'ar-TN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const meta = document.createElement('p');
+      meta.className = 'text-[11px] font-bold text-[#4A657A]';
+      meta.textContent = `🕒 ${dtTxt}` + (v.notes ? ` • ${v.notes}` : '');
+
+      left.append(topRow, meta);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'shrink-0 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-black text-rose-700';
+      delBtn.textContent = '🗑️';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm(lang === 'fr' ? 'Supprimer cette mesure ?' : 'حذف هذا القياس؟')) return;
+        if (cloudMode && currentUser && S.client) {
+          await S.client.from('patient_vitals').delete().eq('id', v.id);
+        } else {
+          saveLocal(loadLocal().filter((x) => x.id !== v.id));
+        }
+        await loadVitals();
+      });
+
+      card.append(left, delBtn);
+      list.appendChild(card);
+    });
+  }
+
+  async function loadVitals() {
+    if (currentUser && S.client) {
+      try {
+        let q = S.client.from('patient_vitals').select('*');
+        if (paramSeniorId) q = q.eq('senior_id', paramSeniorId);
+        else if (seniorProfileId) q = q.or(`senior_id.eq.${seniorProfileId},owner_user_id.eq.${currentUser.id}`);
+        else q = q.eq('owner_user_id', currentUser.id);
+        const { data, error } = await q.order('measured_at', { ascending: false }).limit(200);
+        if (!error && Array.isArray(data)) {
+          cloudMode = true;
+          $('storageBadge').textContent = lang === 'fr' ? '☁️ Cloud' : '☁️ حفظ سحابي';
+          allVitals = data;
+          saveLocal(data);
+          renderAll();
+          return;
+        }
+      } catch (_) {}
+    }
+    cloudMode = false;
+    $('storageBadge').textContent = lang === 'fr' ? '📱 Local' : '📱 حفظ محلي';
+    allVitals = loadLocal();
+    renderAll();
+  }
+
+  $('saveVitalBtn').addEventListener('click', async () => {
+    const payload = {
+      vital_type: activeType,
+      measured_at: $('measuredAtInp').value ? new Date($('measuredAtInp').value).toISOString() : new Date().toISOString(),
+      notes: $('vitalNotesInp').value.trim() || null
+    };
+    if (activeType === 'glucose') {
+      const gv = parseFloat($('gluValInp').value);
+      if (!gv || gv <= 0) { toast('يرجى إدخال قيمة السكري', true); return; }
+      payload.glucose_val = gv;
+      payload.glucose_unit = $('gluUnitSel').value;
+      payload.glucose_timing = $('gluTimingSel').value;
+    } else if (activeType === 'bp') {
+      const s = parseInt($('bpSysInp').value, 10);
+      const d = parseInt($('bpDiaInp').value, 10);
+      if (!s || !d) { toast('يرجى إدخال الضغط العالي والمنخفض', true); return; }
+      payload.bp_sys = s;
+      payload.bp_dia = d;
+      payload.pulse = parseInt($('bpPulseInp').value, 10) || null;
+    } else {
+      const tc = parseFloat($('tempInp').value) || null;
+      const o2 = parseInt($('spo2Inp').value, 10) || null;
+      if (!tc && !o2) { toast('يرجى إدخال الحرارة أو الأكسجين', true); return; }
+      payload.temp_c = tc;
+      payload.spo2 = o2;
+    }
+
+    if (cloudMode && currentUser && S.client) {
+      const { error } = await S.client.from('patient_vitals').insert({
+        ...payload,
+        owner_user_id: currentUser.id,
+        senior_id: seniorProfileId
+      });
+      if (error) { toast('⚠️ ' + error.message, true); return; }
+    } else {
+      const cur = loadLocal();
+      cur.unshift({ id: 'loc_' + Date.now(), ...payload, created_at: new Date().toISOString() });
+      saveLocal(cur);
+    }
+
+    $('gluValInp').value = '';
+    $('bpSysInp').value = '';
+    $('bpDiaInp').value = '';
+    $('bpPulseInp').value = '';
+    $('tempInp').value = '';
+    $('spo2Inp').value = '';
+    $('vitalNotesInp').value = '';
+    $('measuredAtInp').value = toNowLocalInput();
+    toast('✓ تم حفظ القياس بنجاح');
+    await loadVitals();
+  });
+
+  $('shareWaBtn').addEventListener('click', () => {
+    if (!allVitals.length) { toast('لا توجد قياسات للمشاركة', true); return; }
+    const lines = allVitals.slice(0, 10).map((v) => {
+      const d = new Date(v.measured_at || v.created_at).toLocaleString('ar-TN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      if (v.vital_type === 'glucose') return `• ${d}: سكري ${v.glucose_val} ${v.glucose_unit}`;
+      if (v.vital_type === 'bp') return `• ${d}: ضغط ${v.bp_sys}/${v.bp_dia}` + (v.pulse ? ` (نبض ${v.pulse})` : '');
+      return `• ${d}: حرارة ${v.temp_c || '-'}° / O2 ${v.spo2 || '-'}%`;
+    });
+    const txt = `📋 تقرير قياسات SoinsDar${paramSeniorName ? ' — ' + paramSeniorName : ''}:\n` + lines.join('\n');
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener,noreferrer');
+  });
+
+  $('exportPdfBtn').addEventListener('click', () => {
+    if (!allVitals.length) { toast('لا توجد قياسات لتصديرها', true); return; }
+    const jspdfNS = window.jspdf;
+    if (!jspdfNS || !jspdfNS.jsPDF) { toast('أداة PDF غير جاهزة بعد', true); return; }
+    const cv = document.createElement('canvas');
+    cv.width = 1200;
+    cv.height = 160 + Math.min(25, allVitals.length) * 52;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#0A4D68';
+    ctx.fillRect(0, 0, cv.width, 95);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'right';
+    ctx.direction = 'rtl';
+    ctx.font = 'bold 34px Cairo, sans-serif';
+    ctx.fillText(`SOINSDAR • دفتر السكري والضغط${paramSeniorName ? ' — ' + paramSeniorName : ''}`, cv.width - 30, 58);
+
+    ctx.font = 'bold 22px Cairo, sans-serif';
+    allVitals.slice(0, 25).forEach((v, idx) => {
+      const y = 145 + idx * 52;
+      ctx.fillStyle = idx % 2 === 0 ? '#F6FAFF' : '#FFFFFF';
+      ctx.fillRect(20, y - 34, cv.width - 40, 44);
+      ctx.fillStyle = '#0B2538';
+      const d = new Date(v.measured_at || v.created_at).toLocaleString('ar-TN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      let desc = '';
+      if (v.vital_type === 'glucose') desc = `سكري: ${v.glucose_val} ${v.glucose_unit || 'g/L'}`;
+      else if (v.vital_type === 'bp') desc = `ضغط الدم: ${v.bp_sys}/${v.bp_dia}` + (v.pulse ? ` • نبض: ${v.pulse}` : '');
+      else desc = `حرارة: ${v.temp_c || '-'}°C • أكسجين: ${v.spo2 || '-'}%`;
+      ctx.fillText(`${d}  —  ${desc}${v.notes ? ' (' + v.notes + ')' : ''}`, cv.width - 35, y - 4);
+    });
+    const pdf = new jspdfNS.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const imgData = cv.toDataURL('image/png');
+    const w = 190;
+    const h = Math.min(277, (cv.height * w) / cv.width);
+    pdf.addImage(imgData, 'PNG', 10, 10, w, h);
+    pdf.save(`SoinsDar-Vitals-${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast('✓ تم تنزيل تقرير PDF للطبيب');
+  });
+
+  $('langBtn').addEventListener('click', () => {
+    lang = lang === 'ar' ? 'fr' : 'ar';
+    localStorage.setItem('cg_lang', lang);
+    applyLang();
+  });
+
+  (async function init() {
+    $('measuredAtInp').value = toNowLocalInput();
+    if (S && S.client) {
+      try {
+        const { data: { user } } = await S.client.auth.getUser();
+        currentUser = user || null;
+        if (currentUser && !seniorProfileId) {
+          const { data: sp } = await S.client.from('senior_profiles').select('id').eq('user_id', currentUser.id).maybeSingle();
+          if (sp && sp.id) seniorProfileId = sp.id;
+        }
+      } catch (_) {}
+    }
+    applyLang();
+    await loadVitals();
+  })();
+})();
+</script>
+</body>
+</html>

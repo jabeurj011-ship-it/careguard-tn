@@ -601,8 +601,9 @@
     const gTxt = gRaw ? (' • 🏛️ ' + S.formatGovLabel(gRaw)) : '';
     const m = distMeters(r);
     if (m === null) return gTxt + (r.senior_lat ? (isFr ? ' • 📍 GPS prêt' : ' • 📍 الموقع جاهز') : '');
-    if (m < 1000) return gTxt + (isFr ? ` • 📍 à ${m} m` : ` • 📍 يبعد ${m} م`);
-    return gTxt + (isFr ? ` • 📍 à ${(Math.round(m / 100) / 10).toFixed(1)} km` : ` • 📍 يبعد ${(Math.round(m / 100) / 10).toFixed(1)} كم`);
+    const nearTag = m <= 2000 ? (isFr ? ' • ⚡ Très proche!' : ' • ⚡ قريب منك جداً!') : '';
+    if (m < 1000) return gTxt + (isFr ? ` • 📍 à ${m} m` : ` • 📍 يبعد ${m} م`) + nearTag;
+    return gTxt + (isFr ? ` • 📍 à ${(Math.round(m / 100) / 10).toFixed(1)} km` : ` • 📍 يبعد ${(Math.round(m / 100) / 10).toFixed(1)} كم`) + nearTag;
   }
 
   function setSubTab(t) {

@@ -1124,6 +1124,17 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
       emDet.appendChild(emBody);
       card.appendChild(emDet);
 
+      const vitBtn = document.createElement('a');
+      vitBtn.href = `./vitals.html?senior_id=${encodeURIComponent(sp.id)}&senior_name=${encodeURIComponent(sp.display_name || '')}&from=family`;
+      vitBtn.className = 'tap-btn flex items-center justify-between gap-2 rounded-2xl border border-rose-300 bg-rose-50/70 px-3.5 py-2 text-xs font-black text-rose-950 shadow-sm';
+      const vitL = document.createElement('span');
+      vitL.textContent = isFr ? '🩺 Carnet Diabète & Tension' : '🩺 دفتر السكري والضغط';
+      const vitR = document.createElement('span');
+      vitR.className = 'shrink-0 rounded-full bg-rose-700 px-2.5 py-0.5 text-[11px] font-black text-white';
+      vitR.textContent = isFr ? 'Ouvrir →' : 'افتح ←';
+      vitBtn.append(vitL, vitR);
+      card.appendChild(vitBtn);
+
       if (canViewArchive) {
         const archBtn = document.createElement('a');
         archBtn.href = `./archive.html?senior_id=${encodeURIComponent(sp.id)}&senior_name=${encodeURIComponent(sp.display_name || '')}&from=family`;

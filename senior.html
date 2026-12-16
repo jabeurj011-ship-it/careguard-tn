@@ -257,6 +257,17 @@
       <span id="tileArchiveBtn" class="shrink-0 rounded-full bg-[#0A4D68] px-3 py-1.5 text-xs font-black text-white">افتح ←</span>
     </a>
 
+    <a id="tileVitals" href="./vitals.html" class="tap-btn flex w-full items-center justify-between gap-3 rounded-[24px] border-2 border-rose-300 bg-gradient-to-r from-rose-50 via-[#FFF8F8] to-[#F2F8FF] px-4 py-3.5 text-start shadow-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-2xl">🩺</span>
+        <div class="min-w-0">
+          <h3 id="tileVitalsLbl" class="text-base font-black text-rose-950">دفتر السكري والضغط</h3>
+          <p id="tileVitalsSub" class="text-xs font-bold text-rose-900/80 break-words">تسجيل يومي للسكري والضغط والحرارة مع رسم بياني للطبيب</p>
+        </div>
+      </div>
+      <span id="tileVitalsBtn" class="shrink-0 rounded-full bg-rose-700 px-3 py-1.5 text-xs font-black text-white">افتح ←</span>
+    </a>
+
   </section>
 
   <!-- TAB 2: MEDICATIONS -->
@@ -406,6 +417,10 @@
       </div>
       <button id="editProfSetBtn" type="button" class="tap-btn w-full rounded-2xl border border-[#C2DBF0] bg-white px-4 py-3 text-base font-extrabold text-[#0B2538]">👤 تحديث معلومات المسنّ والصورة</button>
       <button id="exportReportBtn" type="button" class="tap-btn w-full rounded-2xl border border-emerald-300 bg-[#E8F4FD] px-4 py-3 text-base font-extrabold text-[#0A4D68]">📥 تصدير التقرير الصحي (PDF / HTML)</button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button id="downloadEmergCardBtn" type="button" class="tap-btn w-full rounded-2xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm font-black text-rose-900">🪪 بطاقة الطوارئ كصورة</button>
+        <button id="weeklyWaReportBtn" type="button" class="tap-btn w-full rounded-2xl border border-emerald-400 bg-emerald-50 px-4 py-2.5 text-sm font-black text-emerald-900">📲 ملخص الأسبوع للواتساب</button>
+      </div>
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button id="switchRoleBtn" type="button" class="tap-btn rounded-2xl border border-[#C2DBF0] bg-white px-3 py-3 text-xs font-black text-[#0B2538]">🔄 تغيير الدور</button>
         <button id="signOutBtn" type="button" class="tap-btn rounded-2xl border border-rose-300 bg-rose-50 px-3 py-3 text-xs font-black text-rose-900">🚪 تسجيل الخروج</button>
@@ -741,6 +756,9 @@
     if ($('tileArchiveLbl')) $('tileArchiveLbl').textContent = isFr ? 'Archive Médicale' : 'أرشيف المسنّ الطبي';
     if ($('tileArchiveSub')) $('tileArchiveSub').textContent = isFr ? 'Rapports, analyses & anciennes ordonnances (photo / galerie)' : 'حفظ التقارير الطبية، التحاليل، والوصفات القديمة (تصوير ورفع)';
     if ($('tileArchiveBtn')) $('tileArchiveBtn').textContent = isFr ? 'Ouvrir →' : 'افتح ←';
+    if ($('tileVitalsLbl')) $('tileVitalsLbl').textContent = isFr ? 'Carnet Diabète & Tension' : 'دفتر السكري والضغط';
+    if ($('tileVitalsSub')) $('tileVitalsSub').textContent = isFr ? 'Suivi quotidien glycémie, tension & température (graphique)' : 'تسجيل يومي للسكري والضغط والحرارة مع رسم بياني للطبيب';
+    if ($('tileVitalsBtn')) $('tileVitalsBtn').textContent = isFr ? 'Ouvrir →' : 'افتح ←';
     if ($('srRefreshLbl')) $('srRefreshLbl').textContent = isFr ? 'Actualiser' : 'تحديث';
     if ($('sosModalTitle')) $('sosModalTitle').textContent = isFr ? '🚨 Urgences & SOS' : '🚨 الطوارئ والاستغاثة';
     if ($('sendSosBtn')) $('sendSosBtn').textContent = isFr ? '🚨 Envoyer un SOS avec ma position (Famille & Infirmier)' : '🚨 إرسال استغاثة SOS مع موقعي للعائلة والممرض';
@@ -4440,6 +4458,67 @@
     });
   })();
 
+
+  if ($('downloadEmergCardBtn')) {
+    $('downloadEmergCardBtn').addEventListener('click', () => {
+      const sp = seniorProfile || {};
+      const cv = document.createElement('canvas');
+      cv.width = 1000;
+      cv.height = 600;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#8E0A16';
+      ctx.fillRect(0, 0, cv.width, 110);
+      ctx.fillStyle = '#D49B2A';
+      ctx.fillRect(0, 110, cv.width, 8);
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 38px Cairo, sans-serif';
+      ctx.fillText('🪪 بطاقة الطوارئ الطبية — SOINSDAR', cv.width - 36, 70);
+
+      const rows = [
+        ['الاسم الكامل:', sp.display_name || '—'],
+        ['فصيلة الدم:', sp.blood_type || 'غير محددة'],
+        ['الحساسية:', sp.allergies || 'لا توجد'],
+        ['الأمراض المزمنة:', sp.conditions || 'لا توجد'],
+        ['هاتف الطوارئ:', sp.emergency_phone || sp.senior_phone || '—'],
+        ['العنوان:', sp.home_address || '—']
+      ];
+      ctx.font = 'bold 26px Cairo, sans-serif';
+      rows.forEach(([k, v], i) => {
+        const y = 185 + i * 66;
+        ctx.fillStyle = i % 2 === 0 ? '#F2F8FF' : '#FFFFFF';
+        ctx.fillRect(28, y - 40, cv.width - 56, 54);
+        ctx.fillStyle = '#0A4D68';
+        ctx.fillText(`${k} ${String(v).slice(0, 52)}`, cv.width - 42, y - 4);
+      });
+      const a = document.createElement('a');
+      a.href = cv.toDataURL('image/png');
+      a.download = `SoinsDar-Emergency-${(sp.display_name || 'Card').replace(/\s+/g, '-')}.png`;
+      a.click();
+    });
+  }
+
+  if ($('weeklyWaReportBtn')) {
+    $('weeklyWaReportBtn').addEventListener('click', () => {
+      const sp = seniorProfile || {};
+      const medsList = Array.isArray(meds) ? meds : [];
+      const takenCnt = medsList.filter((m) => takenIds && takenIds.has && takenIds.has(m.id)).length;
+      const wCnt = Number(sp.water_count || 0);
+      const msg = [
+        `📋 ملخص الحالة الصحية — SoinsDar`,
+        `👤 المسنّ: ${sp.display_name || '—'}`,
+        `💊 الأدوية اليوم: ${takenCnt} / ${medsList.length}`,
+        `💧 شرب الماء اليوم: ${wCnt} / 8 أكواب`,
+        `🩸 فصيلة الدم: ${sp.blood_type || '—'}`,
+        `🩺 الأمراض: ${sp.conditions || '—'}`,
+        `📅 التاريخ: ${new Date().toLocaleDateString('ar-TN')}`
+      ].join('\n');
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
+    });
+  }
 })();
 </script>
 <script src="./senior-care-bridge.js?v=3"></script>
