@@ -66,6 +66,10 @@
       <span id="tnClockLbl">🇹🇳 بتوقيت تونس الآن</span>
       <span id="tnClockVal" dir="ltr" class="rounded-lg bg-[#E8F4FD] px-2.5 py-0.5 text-sm font-black text-[#0B2538]">--:--</span>
     </div>
+    <button id="famBgModeBtn" type="button" class="tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-black text-emerald-950 shadow-sm">
+      <span>⚡ تنبيهات الاستغاثة والصوت في الخلفية</span>
+      <span id="famBgModeState" class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-emerald-800 border border-emerald-200">مفعّلة</span>
+    </button>
     <div class="cg-card p-4 space-y-2.5">
       <div class="flex items-center justify-between">
         <p id="linkTitle" class="text-sm font-black text-[#0A4D68]">🔗 ربط المسنّ عبر الرمز</p>
@@ -2339,11 +2343,40 @@ if (resList && resolvedAlerts && resolvedAlerts.length) {
     window.CG_ON_FCM_PUSH = () => { checkSeniorVoiceRings(); };
     window.CG_ON_FCM_OPEN = () => { checkSeniorVoiceRings(); };
     S.initNativeFcm(user.id, 'family');
+    if (S && typeof S.enableProviderBackgroundAlerts === 'function' && localStorage.getItem('cg_bg_guard_off') !== '1') {
+      S.enableProviderBackgroundAlerts(user, 'family').catch(() => {});
+    }
+    const syncFamBgUI = () => {
+      const btn = $('famBgModeBtn');
+      const st = $('famBgModeState');
+      if (!btn || !st) return;
+      const off = localStorage.getItem('cg_bg_guard_off') === '1';
+      const isFr = S.getLang() === 'fr';
+      btn.className = off
+        ? 'tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-slate-300 bg-slate-100 px-4 py-2.5 text-xs font-black text-slate-700 shadow-sm'
+        : 'tap-btn flex w-full items-center justify-between gap-2 rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-black text-emerald-950 shadow-sm';
+      st.textContent = off ? (isFr ? 'Désactivé' : 'متوقفة') : (isFr ? 'Actif' : 'مفعّلة');
+    };
+    syncFamBgUI();
+    if ($('famBgModeBtn')) {
+      $('famBgModeBtn').addEventListener('click', async () => {
+        const off = localStorage.getItem('cg_bg_guard_off') === '1';
+        if (off) {
+          localStorage.removeItem('cg_bg_guard_off');
+          if (S && typeof S.enableProviderBackgroundAlerts === 'function') {
+            await S.enableProviderBackgroundAlerts(user, 'family').catch(() => {});
+          }
+        } else {
+          localStorage.setItem('cg_bg_guard_off', '1');
+        }
+        syncFamBgUI();
+      });
+    }
     connectFamRt();
     checkSeniorVoiceRings();
     setInterval(checkSeniorVoiceRings, 7000);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && famRt) { S.client.removeChannel(famRt); famRt = null; }
+      if (document.hidden && famRt && localStorage.getItem('cg_bg_guard_off') === '1') { S.client.removeChannel(famRt); famRt = null; }
       else if (!document.hidden) { connectFamRt(); checkSeniorVoiceRings(); loadFamilyData(); }
     });
   })();
