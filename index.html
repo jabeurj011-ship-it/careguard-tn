@@ -77,6 +77,12 @@
       <span class="tile-arrow shrink-0 text-lg font-black text-[#0A4D68]">←</span>
     </button>
 
+    <details id="otherServicesDetails" class="rounded-2xl border border-[#CFE3F5] bg-white/80 shadow-sm">
+      <summary class="tap-btn cursor-pointer list-none flex items-center justify-between gap-2 px-4 py-3 text-sm font-black text-[#0A4D68]">
+        <span id="lblOtherServices">➕ خدمات صحية أخرى (إسعاف، معدات، علاج طبيعي)</span>
+        <span class="text-xs font-black text-[#4A657A]">▾</span>
+      </summary>
+      <div class="space-y-2.5 px-3 pb-3 pt-1">
     <a id="btnAmbulance" href="./ambulance.html" class="tap-btn cg-card flex w-full items-center gap-3.5 p-4 text-start hover:border-rose-400">
       <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-2xl border border-rose-200">🚑</div>
       <div class="min-w-0 flex-1 space-y-0.5">
@@ -103,17 +109,24 @@
       </div>
       <span class="tile-arrow shrink-0 text-lg font-black text-[#0A4D68]">←</span>
     </a>
-
-<div class="mt-2 rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] p-3.5 text-center space-y-2">
-      <p id="gwQrTitle" class="text-xs font-black text-[#0A4D68]">📷 شارك التطبيق عبر مسح الـ QR Code</p>
-      <div class="mx-auto inline-flex flex-col items-center gap-1 rounded-2xl border border-[#CFE3F5] bg-white p-2.5 shadow-sm">
-        <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fjabeurj011-ship-it.github.io%2Fcareguard-tn%2F" alt="QR Code SoinsDar" loading="lazy" class="h-32 w-32 rounded-lg" />
-        <span class="text-[10px] font-bold text-[#4A657A]" dir="ltr">jabeurj011-ship-it.github.io/careguard-tn</span>
       </div>
-      <a id="gwApkBtn" href="https://github.com/jabeurj011-ship-it/careguard-tn/releases/latest/download/soinsdar.apk" target="_blank" rel="noopener noreferrer" class="tap-btn mx-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0A4D68] px-4 py-2.5 text-xs font-black text-white shadow-sm">
+    </details>
+
+    <div class="mt-1 space-y-2 text-center">
+      <a id="gwApkBtn" href="https://github.com/jabeurj011-ship-it/careguard-tn/releases/latest/download/soinsdar.apk" target="_blank" rel="noopener noreferrer" class="tap-btn flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0A4D68] px-4 py-3 text-xs font-black text-white shadow-sm">
         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span id="gwApkLbl">تحميل التطبيق على الهاتف (APK)</span>
       </a>
+      <details class="rounded-2xl border border-[#CFE3F5] bg-[#F2F8FF] px-3.5 py-2.5 text-center">
+        <summary class="cursor-pointer list-none flex items-center justify-center gap-2 text-xs font-black text-[#0A4D68]">
+          <span id="gwQrTitle">📷 مشاركة التطبيق عبر مسح الـ QR Code</span>
+          <span class="text-[11px] text-[#4A657A]">▾</span>
+        </summary>
+        <div class="mt-2.5 mx-auto inline-flex flex-col items-center gap-1 rounded-2xl border border-[#CFE3F5] bg-white p-2.5 shadow-sm">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Fjabeurj011-ship-it.github.io%2Fcareguard-tn%2F" alt="QR Code SoinsDar" loading="lazy" class="h-32 w-32 rounded-lg" />
+          <span class="text-[10px] font-bold text-[#4A657A]" dir="ltr">jabeurj011-ship-it.github.io/careguard-tn</span>
+        </div>
+      </details>
     </div>
   </section>
 
