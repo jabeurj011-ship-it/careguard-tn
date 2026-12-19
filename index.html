@@ -20,13 +20,30 @@
 <body class="min-h-screen flex flex-col">
 
 <header class="sticky top-0 z-30 border-b border-[#CFE3F5] bg-white/95 backdrop-blur">
-  <div id="coverVisitBar" class="hidden border-b border-[#CFE3F5] bg-[#EAF4FF]/95">
+  <div id="coverVisitBar" class="border-b border-[#CFE3F5] bg-[#EAF4FF]/95">
     <div class="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-1.5 text-[11px] font-black text-[#0A4D68]">
-      <span id="cvTotal">👁️ الزيارات: 0</span>
-      <span id="cvDevices" class="text-emerald-700">📱 الهواتف: 0</span>
-      <span id="cvToday" class="rounded-full bg-white px-2.5 py-0.5 text-[#0A4D68] border border-[#CFE3F5]">اليوم: 0</span>
+      <span id="cvTotal">👁️ الزيارات: —</span>
+      <span id="cvDevices" class="text-emerald-700">📱 الهواتف: —</span>
+      <span id="cvToday" class="rounded-full bg-white px-2.5 py-0.5 text-[#0A4D68] border border-[#CFE3F5]">اليوم: —</span>
     </div>
   </div>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('cg_public_visit_stats');
+        if (!raw) return;
+        var st = JSON.parse(raw);
+        if (!st) return;
+        var isFr = (localStorage.getItem('cg_lang') || 'ar') === 'fr';
+        var elT = document.getElementById('cvTotal');
+        var elD = document.getElementById('cvDevices');
+        var elDay = document.getElementById('cvToday');
+        if (elT) elT.textContent = (isFr ? '👁️ Visites : ' : '👁️ الزيارات: ') + (st.total_visits || 0);
+        if (elD) elD.textContent = (isFr ? '📱 Appareils : ' : '📱 الهواتف: ') + (st.unique_devices || 0);
+        if (elDay) elDay.textContent = (isFr ? 'Aujourd’hui : ' : 'اليوم: ') + (st.today_visits || 0);
+      } catch (_) {}
+    })();
+  </script>
   <div class="mx-auto flex max-w-md items-center justify-between px-4 py-2.5">
     <div class="flex items-center gap-2.5">
       <img src="./emblem-soinsdar.png" alt="SoinsDar" class="h-9 w-9 rounded-xl border border-[#CFE3F5] bg-[#F2F8FF] object-contain p-0.5 shadow-sm" onerror="this.style.display='none'" />
@@ -386,6 +403,23 @@
 })();
 
   (function trackIndexVisit() {
+    const renderCoverStats = (st) => {
+      if (!st) return;
+      const bar = document.getElementById('coverVisitBar');
+      if (!bar) return;
+      const isFr = (localStorage.getItem('cg_lang') || 'ar') === 'fr';
+      const elT = document.getElementById('cvTotal');
+      const elD = document.getElementById('cvDevices');
+      const elDay = document.getElementById('cvToday');
+      if (elT) elT.textContent = (isFr ? '👁️ Visites : ' : '👁️ الزيارات: ') + (st.total_visits || 0);
+      if (elD) elD.textContent = (isFr ? '📱 Appareils : ' : '📱 الهواتف: ') + (st.unique_devices || 0);
+      if (elDay) elDay.textContent = (isFr ? 'Aujourd’hui : ' : 'اليوم: ') + (st.today_visits || 0);
+      bar.classList.remove('hidden');
+    };
+    try {
+      const cachedSt = localStorage.getItem('cg_public_visit_stats');
+      if (cachedSt) renderCoverStats(JSON.parse(cachedSt));
+    } catch (_) {}
     if (typeof sbClient === 'undefined' || !sbClient) return;
     try {
       const alreadyLogged = sessionStorage.getItem('cg_v_logged_index.html') === '1';
@@ -400,32 +434,7 @@
         : /android/i.test(ua) ? 'Android'
         : /iphone|ipad|ipod/i.test(ua) ? 'iOS'
         : 'Desktop';
-      const renderCoverStats = (st) => {
-        if (!st) return;
-        const bar = document.getElementById('coverVisitBar');
-        if (!bar) return;
-        const isFr = (localStorage.getItem('cg_lang') || 'ar') === 'fr';
-        document.getElementById('cvTotal').textContent = (isFr ? '👁️ Visites : ' : '👁️ الزيارات: ') + (st.total_visits || 0);
-        document.getElementById('cvDevices').textContent = (isFr ? '📱 Appareils : ' : '📱 الهواتف: ') + (st.unique_devices || 0);
-        document.getElementById('cvToday').textContent = (isFr ? 'Aujourd’hui : ' : 'اليوم: ') + (st.today_visits || 0);
-        bar.classList.remove('hidden');
-      };
-      try {
-        const cachedSt = localStorage.getItem('cg_public_visit_stats');
-        if (cachedSt) renderCoverStats(JSON.parse(cachedSt));
-      } catch (_) {}
-      setTimeout(async () => {
-        try {
-          let ignoreSelf = false;
-          try { ignoreSelf = localStorage.getItem('cg_ignore_analytics') === '1'; } catch (_) {}
-          if (!alreadyLogged && !ignoreSelf) {
-            await sbClient.from('app_visits').insert({
-              device_id: did,
-              page: 'index.html',
-              device_type: dtype
-            });
-          }
-        } catch (_) {}
+      const fetchAndRender = async () => {
         try {
           const { data: st } = await sbClient.rpc('get_app_visit_stats');
           if (st) {
@@ -433,7 +442,20 @@
             renderCoverStats(st);
           }
         } catch (_) {}
-      }, 450);
+      };
+      // Fetch immediately in parallel without waiting for insert or artificial delay
+      fetchAndRender();
+      let ignoreSelf = false;
+      try { ignoreSelf = localStorage.getItem('cg_ignore_analytics') === '1'; } catch (_) {}
+      if (!alreadyLogged && !ignoreSelf) {
+        sbClient.from('app_visits').insert({
+          device_id: did,
+          page: 'index.html',
+          device_type: dtype
+        }).then(({ error }) => {
+          if (!error) fetchAndRender();
+        }).catch(() => {});
+      }
     } catch (_) {}
   })();
 </script>
