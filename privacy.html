@@ -81,6 +81,15 @@
     .note strong.title { display: block; font-size: 1rem; margin-bottom: 6px; }
     .note ul { margin: 4px 0 0 0; }
     .note li { font-size: 0.92rem; }
+    .accept-box {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #78350F;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.93rem;
+      margin: 12px 0 16px 0;
+    }
     .contact {
       background: #E8F4FD;
       border: 1px solid var(--border);
@@ -130,21 +139,27 @@
         <ul>
           <li><strong>ليس جهازاً طبياً أو بديلاً عن الطبيب:</strong> تطبيق <strong>SoinsDar</strong> أداة رقمية مساعدة فقط للتنظيم والتذكير بالأدوية والتنسيق العائلي وربط المستخدمين بمقدّمي خدمات مستقلين، ولا يقدّم أي تشخيص أو استشارة أو وصفة طبية أو رعاية إسعافية.</li>
           <li><strong>الذكاء الاصطناعي والمؤشرات الحيوية:</strong> قراءة الوصفات الطبية بالكاميرا والتقييم اللوني داخل سجل المؤشرات الحيوية هي مؤشرات إرشادية أولية فقط وقد تحتمل الخطأ؛ يجب التحقق من جميع الأدوية والجرعات والقياسات مع طبيب أو صيدلي مؤهل قبل أي تصرف طبي.</li>
-          <li><strong>دور الوسيط التقني فقط (التمريض، الإسعاف الخاص، المعدات الطبية، العلاج الطبيعي):</strong> يقتصر دور <strong>SoinsDar</strong> على توفير منصة تقنية للربط بين طالب الخدمة ومقدّمي الخدمات المستقلين. المنصة ليست مشغّلاً ولا طرفاً في أي عقد أو اتفاق، ولا تتحمل أي مسؤولية قانونية أو مالية أو مدنية عن الأسعار، المدفوعات، الخلافات المالية، التأخير، توفر الخدمة، جودة التنفيذ، أو أي أخطاء أو أضرار قد تنتج عن الخدمة أو المعدات المؤجرة.</li>
-          <li><strong>عدم ضمان الاستجابة التقنية أو الطوارئ:</strong> منبّهات الأدوية، كشف السقوط، مراقبة المنطقة الآمنة، تنبيهات الخلفية، وتحديد الموقع <code>GPS</code> تعتمد كلياً على إعدادات الهاتف، حالة البطارية، نظام التشغيل، واتصال الإنترنت، ولا تضمن الوصول أو الاستجابة في جميع الظروف. في أي حالة طارئة أو خطر على الحياة، يجب الاتصال فوراً بالطوارئ الوطنية (<strong>190 / 198 في تونس</strong>).</li>
-          <li><strong>الإعلانات والمحتوى الخارجي:</strong> أي إعلانات أو روابط خارجية تظهر داخل التطبيق تعود ملكيتها ومسؤوليتها الكاملة لأصحابها ولا تمثل تزكية أو ضماناً من <strong>SoinsDar</strong>.</li>
+          <li><strong>إخلاء المسؤولية عن مقدّمي الخدمات:</strong> يتعامل المستخدم <strong>مباشرة</strong> مع الممرض المستقل، أو سيارة الإسعاف الخاصة، أو مؤجر/بائع المعدات الطبية، أو أخصائي العلاج الطبيعي. ويتم أي اتفاق على <strong>السعر أو التوقيت أو طريقة الدفع خارج المنصة وعلى مسؤولية الطرفين وحدهما</strong>. كما أن المنصة ليست مشغّلاً ولا طرفاً في أي عقد أو اتفاق، <strong>ولا تضمن توفر الخدمة ولا جودة التنفيذ ولا سلامة المعدات</strong>، ولا تتحمل أي مسؤولية عن الأخطاء المهنية أو التأخير أو الخلافات المالية أو الأضرار الناتجة عن التعامل بين الأطراف.</li>
+          <li><strong>طبيعة التحقق من مقدّمي الخدمات:</strong> أي مراجعة أو تحقق تقوم به المنصة للوثائق المهنية هو <strong>تحقق إداري أولي فقط</strong>، وليس اعتماداً طبياً أو ضماناً مهنياً أو قانونياً لكفاءة مقدّم الخدمة؛ ويبقى على المستخدم التأكد بنفسه من الهوية والتراخيص المهنية السارية عند اللقاء قبل بدء أي تدخل أو استلام أي معدات.</li>
+          <li><strong>حدود المسؤولية المالية:</strong> لا تتحمل منصة <strong>SoinsDar</strong> أو القائمون عليها أي تعويض عن أضرار مباشرة أو غير مباشرة أو عرضية أو فوات منفعة. وفي جميع الأحوال التي تثبت فيها مسؤولية قانونية آمرة (إن وُجدت)، فإن <strong>الحد الأقصى لأي مسؤولية مالية لا يتجاوز رسوم الاستخدام المدفوعة مباشرة للمنصة (إن وُجدت)، وإلا يكون صفراً (0 د.ت)</strong>.</li>
+          <li><strong>الاتصال والطوارئ:</strong> <strong>لا يحل التطبيق محل الاتصال بالطوارئ الوطنية (190 / 198 في تونس)، ولا يضمن وصول أي تنبيه إلى العائلة أو الممرض أو مقدّم الخدمة في كل الظروف</strong>؛ لأن منبّهات الأدوية، كشف السقوط، المنطقة الآمنة، تنبيهات الخلفية، وتحديد الموقع <code>GPS</code> تعتمد كلياً على إعدادات الهاتف، البطارية، نظام التشغيل، واتصال الإنترنت.</li>
+          <li><strong>الإعلانات والروابط الخارجية:</strong> أي إعلانات أو روابط خارجية تظهر داخل التطبيق تعود ملكيتها ومسؤوليتها الكاملة لأصحابها، ولا تمثل تزكية أو ضماناً من <strong>SoinsDar</strong>، وأي نقرة على رابط خارجي أو تعامل مع معلن تكون <strong>على مسؤولية المستخدم وحده</strong>.</li>
           <li><strong>حفظ النسخ الأصلية:</strong> رغم اتخاذ تدابير الأمان، يبقى المستخدم مسؤولاً عن الاحتفاظ بالنسخ الأصلية من وثائقه وفحوصاته الطبية خارج التطبيق.</li>
         </ul>
+      </div>
+
+      <div class="accept-box">
+        <strong>الموافقة على المخاطر (Acceptance of Risk):</strong> باستخدامك لتطبيق <strong>SoinsDar</strong>، فإنك تقرّ وتوافق صراحةً على أنك تفهم حدود المنصة كوسيط تقني فقط، وتتحمل كامل مسؤولية التحقق من هوية وتراخيص مقدّم الخدمة، وقراراتك الصحية والمالية، قبل بدء أي تدخل أو استلام أي معدات أو خدمة.
       </div>
 
       <h2>1. المعطيات الشخصية والصحية التي نجمعها</h2>
       <p>نجمع فقط البيانات التي يقدّمها المستخدم طوعاً وبموافقته الصريحة لتشغيل الخدمات التي يختارها:</p>
       <ul>
         <li><strong>بيانات الحساب:</strong> الاسم، البريد الإلكتروني، رقم الهاتف، الدور، والصورة الشخصية (اختيارية).</li>
-        <li><strong>المعطيات الصحية الحساسة:</strong> فصيلة الدم، الحساسية، الأمراض المزمنة، جدول الأدوية والمواعيد الطبية، سجل شرب الماء، وسجل المؤشرات الحيوية (السكري، ضغط الدم، الحرارة، ونسبة الأكسجين <code>SpO2</code>).</li>
-        <li><strong>الأرشيف الطبي:</strong> صور الوصفات والتحاليل والتقارير الطبية التي يرفعها المريض طوعاً، وتبقى محجوبة عن العائلة ما لم يفعّل المريض صلاحية الاطلاع (<code>can_view_archive</code>).</li>
+        <li><strong>المعطيات الصحية الحساسة والمؤشرات الحيوية:</strong> فصيلة الدم، الحساسية، الأمراض المزمنة، جدول الأدوية والمواعيد الطبية، سجل شرب الماء، وسجل المؤشرات الحيوية (السكري، ضغط الدم، الحرارة، ونسبة الأكسجين <code>SpO2</code>). <strong>المستخدم وحده مسؤول عن دقة وصحة جميع البيانات والقياسات التي يدخلها.</strong></li>
+        <li><strong>الأرشيف الطبي:</strong> <strong>رفع صور الوصفات والتحاليل والتقارير الطبية اختياري بالكامل</strong>، وتبقى جميع الوثائق محجوبة عن العائلة ولا تتم مشاركتها إلا بموافقة المريض الصريحة عبر تفعيل صلاحية الاطلاع (<code>can_view_archive</code>).</li>
         <li><strong>الموقع الجغرافي (GPS):</strong> يُستخدم فقط عند إرسال استغاثة <code>SOS</code>، أو تفعيل مراقبة المنطقة الآمنة، أو طلب أقرب ممرض/سيارة إسعاف/أخصائي علاج طبيعي/معدات طبية.</li>
-        <li><strong>الرسائل وملفات التحقق:</strong> الرسائل النصية والصوتية الخاصة بين المسنّ والعائلة أو مقدّم الخدمة، والوثائق المهنية لمقدّمي الخدمات لغرض التحقق الأولي.</li>
+        <li><strong>الرسائل وملفات التحقق:</strong> الرسائل النصية والصوتية الخاصة بين المسنّ والعائلة أو مقدّم الخدمة، والوثائق المهنية لمقدّمي الخدمات لغرض التحقق الإداري الأولي فقط.</li>
         <li><strong>إشعارات الدفع وعداد الزيارات:</strong> معرّفات إشعارات الأجهزة (<code>FCM</code>)، ومعرّف جهاز عشوائي ونوع الجهاز (<code>Android / iOS / APK / Desktop</code>) لإحصائيات الزيارات العامة دون حفظ أسماء أو بيانات صحية.</li>
       </ul>
 
@@ -159,7 +174,7 @@
       <h2>3. التفويض العائلي، رمز التحقق (PIN)، والتقارير</h2>
       <ul>
         <li><strong>تفويض تعديل الأدوية:</strong> يختار المسنّ أو المريض فرداً واحداً فقط من عائلته لإضافة الأدوية أو تعديلها، وتُحفظ جميع التغييرات والتفويضات في سجل تدقيق مؤرّخ لضمان الشفافية.</li>
-        <li><strong>الأرشيف الطبي:</strong> يمكن للمريض تفعيل أو إيقاف مشاركة أرشيفه الطبي مع العائلة في أي لحظة.</li>
+        <li><strong>الأرشيف الطبي:</strong> يمكن للمريض تفعيل أو إيقاف مشاركة أرشيفه الطبي مع العائلة في أي لحظة عبر <code>can_view_archive</code>.</li>
         <li><strong>رمز إتمام الخدمة (PIN):</strong> تعتمد خدمات التمريض والإسعاف والمعدات والعلاج الطبيعي على رمز تأكيد من 3 أرقام يمنع إغلاق الطلب دون تأكيد طالب الخدمة.</li>
         <li><strong>التقرير اليومي (21:00):</strong> يصدر للمتابعة العائلية حول الأدوية وشرب الماء والحالة اليومية.</li>
       </ul>
@@ -193,14 +208,20 @@
         <ul>
           <li><strong>Outil non médical :</strong> SoinsDar est un outil numérique d'aide à la coordination familiale, au rappel de médicaments et de mise en relation uniquement. Ce n'est pas un dispositif médical certifié et il ne fournit ni diagnostic, ni avis médical, ni prescription.</li>
           <li><strong>IA et constantes vitales :</strong> La lecture d'ordonnance par IA et les indicateurs colorés du journal des constantes sont purement indicatifs et susceptibles d'erreur. Vérifiez toujours vos traitements et mesures auprès d'un médecin ou d'un pharmacien.</li>
-          <li><strong>Rôle strict d'intermédiaire technique :</strong> Pour les soins infirmiers, ambulances privées, location/vente de matériel médical et kinésithérapie à domicile, SoinsDar agit uniquement comme plateforme technique de mise en relation entre le demandeur et des prestataires indépendants. SoinsDar n'est ni employeur ni partie aux contrats conclus et décline toute responsabilité concernant les tarifs, paiements, litiges financiers, retards, disponibilité, qualité des soins/équipements ou tout dommage direct ou indirect.</li>
-          <li><strong>Dépendance technique et urgences :</strong> Les rappels, la détection de chute, la zone de sécurité, les alertes en arrière-plan et le GPS dépendent du téléphone, de la batterie et du réseau. En cas d'urgence, appelez immédiatement les secours (<strong>190 / 198 en Tunisie</strong>).</li>
-          <li><strong>Publicités et sauvegardes :</strong> Les annonces ou liens tiers relèvent de la seule responsabilité de leurs auteurs. Les utilisateurs doivent conserver les originaux de leurs documents médicaux hors de l'application.</li>
+          <li><strong>Intermédiaire technique uniquement :</strong> L'utilisateur traite <strong>directement</strong> avec l'infirmier indépendant, l'ambulance privée, le loueur/vendeur de matériel médical ou le kinésithérapeute. Tout accord sur le prix, l'horaire ou le mode de paiement est conclu <strong>hors de la plateforme et sous la seule responsabilité des parties</strong>. SoinsDar ne garantit ni la disponibilité du service, ni la qualité d'exécution, ni la sécurité du matériel.</li>
+          <li><strong>Vérification administrative préliminaire :</strong> Toute vérification des pièces justificatives effectuée par la plateforme est purement administrative et préliminaire ; elle ne constitue ni une accréditation médicale ni une garantie professionnelle. L'utilisateur doit vérifier l'identité et les autorisations légales du prestataire lors de la rencontre.</li>
+          <li><strong>Limitation de responsabilité financière :</strong> SoinsDar décline toute indemnisation pour dommages directs, indirects ou perte de profit. En tout état de cause, la responsabilité financière maximale éventuelle est limitée au montant des frais d'utilisation payés directement à la plateforme (le cas échéant), et à défaut égale à <strong>zéro (0 TND)</strong>.</li>
+          <li><strong>Urgences et alertes :</strong> L'application ne remplace jamais l'appel aux secours nationaux (<strong>190 / 198 en Tunisie</strong>) et ne garantit pas la réception d'une alerte par la famille ou le prestataire en toutes circonstances.</li>
+          <li><strong>Publicités et liens externes :</strong> Tout clic sur un lien externe ou interaction avec un annonceur s'effectue sous la seule responsabilité de l'utilisateur. Les utilisateurs doivent conserver les originaux de leurs documents médicaux hors de l'application.</li>
         </ul>
       </div>
 
+      <div class="accept-box">
+        <strong>Acceptation des risques :</strong> En utilisant SoinsDar, vous reconnaissez comprendre les limites de la plateforme en tant que simple intermédiaire technique et vous assumez la responsabilité de vérifier l'identité et les licences du prestataire avant toute intervention ou réception de matériel.
+      </div>
+
       <h2>1. Données collectées</h2>
-      <p>Avec votre consentement explicite, SoinsDar collecte uniquement les données nécessaires aux services choisis : profil (nom, e-mail, téléphone, photo optionnelle), données de santé (groupe sanguin, allergies, pathologies, médicaments, rendez-vous, hydratation, constantes vitales : glycémie, tension, température, <code>SpO2</code>), archive médicale (documents protégés par l'autorisation <code>can_view_archive</code> contrôlée par le patient), position GPS (SOS, zone sûre, mise en relation), messages privés temporaires, justificatifs des prestataires, jetons de notification (<code>FCM</code>) et statistiques anonymisées de visites (<code>app_visits</code> : identifiant aléatoire et type d'appareil).</p>
+      <p>Avec votre consentement explicite, SoinsDar collecte uniquement les données nécessaires aux services choisis : profil (nom, e-mail, téléphone, photo optionnelle), données de santé et constantes vitales (saisies sous la responsabilité d'exactitude de l'utilisateur), archive médicale (<strong>téléversement entièrement facultatif</strong>, partagé uniquement avec l'accord du patient via <code>can_view_archive</code>), position GPS, messages privés temporaires, justificatifs administratifs des prestataires, jetons de notification (<code>FCM</code>) et statistiques anonymisées de visites (<code>app_visits</code>).</p>
 
       <h2>2. Hébergement, sécurité et conservation</h2>
       <p>Les données sont hébergées sur <strong>Supabase</strong> (chiffrement <code>HTTPS/TLS</code> et contrôle d'accès <code>RLS</code>). L'interface statique est hébergée sur <strong>GitHub Pages</strong> sans stockage de données patients, et les notifications passent par <strong>Firebase Cloud Messaging</strong> sans exposer de détails médicaux sensibles. Les messages directs et vocaux sont automatiquement supprimés après 24 à 48 heures. Aucune donnée personnelle ou de santé n'est vendue à des tiers.</p>
@@ -222,14 +243,20 @@
         <ul>
           <li><strong>Not a Medical Device:</strong> SoinsDar is solely a digital coordination, medication reminder, and service-matching tool. It is not a certified medical device and provides no medical advice, diagnosis, or prescriptions.</li>
           <li><strong>AI &amp; Vitals Indicators:</strong> AI prescription scanning and color indicators in the vitals log are preliminary aids only and may contain errors. Always verify medications, dosages, and readings with a licensed doctor or pharmacist.</li>
-          <li><strong>Technical Intermediary Only:</strong> For home nursing, private ambulances, medical equipment, and home physiotherapy, SoinsDar serves strictly as a technical platform connecting requesters with independent providers. SoinsDar is not a healthcare provider or a party to any agreement between users and disclaims liability for fees, payments, financial disputes, delays, service availability, care quality, equipment defects, or direct/indirect damages arising from user interactions.</li>
-          <li><strong>Technical Reliability &amp; Emergencies:</strong> Medication alarms, fall detection, geofencing, background alerts, and GPS rely on device settings, battery, OS rules, and network availability. In any emergency, contact local emergency services immediately (<strong>190 / 198 in Tunisia / 112 / 911</strong>).</li>
-          <li><strong>Ads &amp; Backups:</strong> Third-party ads or external links belong solely to their respective owners. Users remain responsible for keeping original copies of their medical records outside the app.</li>
+          <li><strong>Technical Intermediary Only:</strong> Users deal <strong>directly</strong> with independent nurses, private ambulances, medical equipment providers, or home physiotherapists. Any agreement on price, timing, or payment occurs <strong>outside the platform at the parties' sole risk</strong>. SoinsDar does not guarantee service availability, execution quality, or equipment safety.</li>
+          <li><strong>Preliminary Administrative Check Only:</strong> Any review of provider documents by SoinsDar is strictly a preliminary administrative check—not medical accreditation or a professional guarantee. Users remain responsible for verifying the provider's identity and licenses in person before any intervention.</li>
+          <li><strong>Financial Liability Cap:</strong> SoinsDar disclaims liability for any direct, indirect, or consequential damages or loss of profit. To the maximum extent permitted by law, any aggregate liability shall not exceed the usage fees actually paid directly to the platform (if any), and otherwise <strong>zero (0 TND)</strong>.</li>
+          <li><strong>Emergencies &amp; Alerts:</strong> The app does not replace calling national emergency services (<strong>190 / 198 in Tunisia / 112 / 911</strong>) and does not guarantee delivery of any alert to family members or providers under all conditions.</li>
+          <li><strong>External Links &amp; Backups:</strong> Clicking any external link or interacting with advertisers is strictly at the user's own risk. Users remain responsible for keeping original copies of their medical records outside the app.</li>
         </ul>
       </div>
 
+      <div class="accept-box">
+        <strong>Acceptance of Risk:</strong> By using SoinsDar, you acknowledge its limits as a technical intermediary only and accept full responsibility for verifying provider identity and licenses before starting any intervention or accepting equipment.
+      </div>
+
       <h2>1. Data Collected</h2>
-      <p>With explicit consent, SoinsDar collects only user-provided data required for active features: account details (name, email, phone, optional photo), health records (blood type, allergies, conditions, medication schedules, appointments, hydration, vitals logs including glucose, BP, temperature, and <code>SpO2</code>), patient medical archive (documents gated by the patient's <code>can_view_archive</code> toggle), GPS location (SOS, safe-zone alerts, nearby provider matching), temporary private messages, provider verification documents, push tokens (<code>FCM</code>), and anonymized visit counters (random device ID and device type only).</p>
+      <p>With explicit consent, SoinsDar collects only user-provided data required for active features: account details, health records and vitals logs (user is solely responsible for data accuracy), patient medical archive (<strong>uploading prescriptions/labs is strictly optional</strong> and shared with family only via the patient's explicit <code>can_view_archive</code> toggle), GPS location, temporary private messages, provider verification documents, push tokens (<code>FCM</code>), and anonymized visit counters.</p>
 
       <h2>2. Hosting, Security &amp; Retention</h2>
       <p>Data is stored on <strong>Supabase</strong> with encrypted transport (<code>HTTPS/TLS</code>) and Row Level Security (<code>RLS</code>). Static files are served via <strong>GitHub Pages</strong> with no patient database, and push alerts use <strong>Firebase Cloud Messaging</strong> without sensitive clinical details. Direct text/voice messages auto-delete after 24–48 hours. We never sell personal or health data.</p>
